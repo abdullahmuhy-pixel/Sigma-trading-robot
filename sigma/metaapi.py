@@ -71,7 +71,7 @@ def create_account(name: str, login: str, password: str, server: str, platform: 
     tx = secrets.token_hex(16)
     body = {"name": name[:60], "login": str(login).strip(), "password": password, "server": server.strip(),
             "platform": platform, "magic": 0, "type": "cloud-g2", "region": config.METAAPI_REGION,
-            "reliability": "regular", "manualTrades": read_only}
+            "reliability": "high", "manualTrades": read_only}
     for _ in range(12):
         h = {"transaction-id": tx, "Content-Type": "application/json"}
         r = _session().post(PROVISIONING + "/users/current/accounts", json=body, timeout=60,
