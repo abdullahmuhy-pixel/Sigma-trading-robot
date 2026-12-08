@@ -269,6 +269,31 @@ async def admin_restore(request: Request, confirm: str = ""):
         raise HTTPException(400, str(e))
 
 
+SNAPSHOT = ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD", "XAGUSD", "GBPJPY", "BTCUSD", "ETHUSD"]
+
+
+@app.get("/api/snapshot")
+def snapshot():
+    """Home screen: price and change since the daily open for the main markets (cached a minute)."""
+    from .data import market
+    from .data.http import cached
+    from .symbols import resolve
+
+    def load():
+        out = []
+        for sym in SNAPSHOT:
+            try:
+                d = market.candles(sym, "D1", 3)
+                last = float(market.last_price(sym))
+                op = float(d["open"].iloc[-1])
+                out.append({"symbol": sym, "name": resolve(sym).display, "price": last,
+                            "change_pct": round(100 * (last / op - 1), 2) if op else None})
+            except Exception as e:
+                out.append({"symbol": sym, "name": sym, "price": None, "error": str(e)[:80]})
+        return out
+    return {"markets": cached("home_snapshot", 60, load), "at": time.time()}
+
+
 @app.get("/api/saved")
 def saved_list(hours: float = 24):
     """Analyses you ran recently, newest first, with what happened to their paper trade."""

@@ -91,7 +91,8 @@ table.grid td{border-bottom:1px solid #1a2230;padding:6px;font-family:var(--mono
 .wbar{display:flex;align-items:center;gap:8px;margin:4px 0;font:12.5px var(--mono)}
 .wbar .lbl{width:150px;color:var(--dim)}.wbar .track{flex:1;height:10px;background:var(--panel2);border-radius:5px;position:relative}
 .wbar .fill{position:absolute;top:0;height:10px;border-radius:5px}
-a.btn{display:inline-block;padding:8px 14px;border-radius:8px;background:var(--accent);color:#111;font-weight:600;text-decoration:none}
+a.btn,label.btn{display:inline-block;cursor:pointer;padding:8px 14px;border-radius:8px;background:var(--accent);color:#111;font-weight:600;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
 .prog{height:12px;background:var(--panel2);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
 .prog i{display:block;height:100%;background:var(--up)}
 .logl{font:12px var(--mono);color:var(--dim);max-height:260px;overflow:auto;white-space:pre-wrap}
@@ -127,6 +128,21 @@ a.btn{display:inline-block;padding:8px 14px;border-radius:8px;background:var(--a
 #notif h2{margin:0 0 8px;font-size:19px}#notif p{color:var(--dim);margin:0 0 14px}
 #notif .row{display:flex;gap:8px;justify-content:flex-end}
 body.member .owner-only{display:none!important}
+.home .hero{display:flex;align-items:center;gap:14px;padding:18px 0 6px}
+.av{width:56px;height:56px;border-radius:50%;background:var(--panel2) center/cover no-repeat;border:2px solid var(--line);display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--accent);flex:0 0 auto}
+.home .hi{font-size:20px;font-weight:700}#h_edit{white-space:nowrap}.small{font-size:12px}
+.snap{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.tile .n{color:var(--dim);font-size:12px}.tile .p{font:600 16px var(--mono)}.tile .c{font:12px var(--mono)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qbtn{display:block;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);text-decoration:none;font-weight:600}
+.lnk{color:var(--blue);text-decoration:none;display:inline-block;margin-top:8px}
+.soon{background:linear-gradient(135deg,#1a2230,#121821)}
+.sigrow{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.sigrow:last-child{border:0}
+#prof{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:80;padding:16px}#prof.on{display:grid}
+#prof .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(480px,100%);max-height:92vh;overflow:auto}
+#prof label{display:block;color:var(--dim);font-size:13px;margin:10px 0 4px}#prof input,#prof select,#prof textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+#prof .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 #acct{position:relative}#acctmenu{display:none;position:absolute;right:0;top:110%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:200px;z-index:50}
 #acctmenu.on{display:block}#acctmenu div{padding:6px 8px;color:var(--dim);font-size:13px}#acctmenu button{width:100%;text-align:left;margin-top:4px}
 </style>
@@ -134,9 +150,24 @@ body.member .owner-only{display:none!important}
 <script src="/session.js"></script>
 </head>
 <body>
+<div id="prof"><div class="card">
+  <h2 id="pf_title" style="margin:0 0 4px">Your profile</h2><p class="muted" id="pf_sub" style="margin:0">This is how other traders see you.</p>
+  <div style="display:flex;gap:14px;align-items:center;margin-top:14px"><div class="av" id="pf_av"></div>
+    <label class="btn ghost" style="cursor:pointer;margin:0">Change photo<input type="file" id="pf_file" accept="image/*" style="display:none"></label></div>
+  <label>Username</label><input id="pf_user" maxlength="20">
+  <label>Display name</label><input id="pf_name" maxlength="50" placeholder="optional">
+  <label>About you</label><textarea id="pf_bio" maxlength="300" rows="3" placeholder="Your style, markets, sessions… (optional)"></textarea>
+  <label>Country</label><select id="pf_country"></select>
+  <label>Experience</label><select id="pf_exp"><option value="">Choose…</option><option value="beginner">Beginner (under 1 year)</option>
+    <option value="intermediate">Intermediate (1-3 years)</option><option value="advanced">Advanced (3+ years)</option><option value="professional">Professional</option></select>
+  <label>Markets you trade</label><div class="chips" id="pf_mk"></div>
+  <p id="pf_msg" class="muted"></p>
+  <div class="row"><button class="ghost" id="pf_later">Later</button><button id="pf_save">Save profile</button></div>
+</div></div>
 <header>
   <div class="logo">Σ <b>SIGMA</b><span class="hide-sm"> Trading Robot</span></div>
   <nav id="nav">
+    <a href="#home" data-p="home"><span>🏠</span>Home</a>
     <a href="#chat" data-p="chat"><span>💬</span>Chat</a>
     <a href="#chart" data-p="chart"><span>📈</span>Chart</a>
     <a href="#paper" data-p="paper"><span>💰</span>Paper trading</a>
@@ -149,9 +180,27 @@ body.member .owner-only{display:none!important}
   <button id="bell" class="ghost" title="Opportunity alerts">🔔<span class="n" id="belln">0</span></button>
   <button id="install" class="ghost">Install app</button>
   <span id="acct"><button id="acctbtn" class="ghost" title="Your account">👤</button>
-    <span id="acctmenu"><div id="acctwho">Signed in</div><button class="ghost" id="signout">Sign out</button></span></span>
+    <span id="acctmenu"><div id="acctwho">Signed in</div><button class="ghost" id="myprof">Edit profile</button><button class="ghost" id="signout">Sign out</button></span></span>
 </header>
 <main>
+  <section class="page" id="page-home"><div class="wrap home">
+    <div class="hero"><div class="av" id="h_av"></div><div><div class="hi" id="h_hi">Welcome to Sigma</div>
+      <div class="muted" id="h_sub">Your trading community with an AI analyst built in.</div></div>
+      <span class="spacer"></span><button class="ghost" id="h_edit">Edit profile</button></div>
+    <h3>Markets now</h3><div class="snap" id="h_snap"><span class="muted">Loading prices…</span></div>
+    <div class="cols">
+      <div class="box"><h4>Your demo account</h4><div id="h_acct" class="muted">…</div>
+        <a class="lnk" href="#paper">Open demo account →</a></div>
+      <div class="box"><h4>Quick actions</h4><div class="qa">
+        <a class="qbtn" href="#chart">📈 Analyse a market</a><a class="qbtn" href="#chat">💬 Ask Sigma</a>
+        <a class="qbtn" href="#markets">📡 Sigma's signals</a><a class="qbtn" href="#paper">💰 Paper trade</a></div></div>
+    </div>
+    <div class="box"><h4>Sigma's latest signals</h4><div id="h_sig" class="muted">…</div></div>
+    <div class="box soon"><h4>🌍 Community - coming soon</h4><p class="muted">Live rooms for every market and session, an ideas feed
+      where every call is graded automatically, verified track records and leaderboards.</p></div>
+    <p class="muted small">Sigma is a community and analysis tool for education, not financial advice. Trading carries a high risk of loss.</p>
+  </div></section>
+
   <section class="page" id="page-chat">
     <div id="msgs"></div>
     <div class="quick">
@@ -334,12 +383,12 @@ const dirTxt=(d,o)=>`<span class="${d>0?'long':'short'}">${esc(o||(d>0?'BUY':'SE
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString('en-ZA',{timeZone:TZ})+' SAST',1000);
 
 // ---------------- pages (each has its own address: #chat, #chart, #paper, #markets)
-const PAGES=['chat','chart','paper','markets','bot'];
-function show(){const p=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'chat';
+const PAGES=['home','chat','chart','paper','markets','bot'];
+function show(){const p=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'home';
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.p===p));
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
-  if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='chat')$('#msgs').scrollTop=1e9}
+  if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='chat')$('#msgs').scrollTop=1e9}
 window.addEventListener('hashchange',show);
 // ---------------- demo account markets
 const MK=[['forex','Forex'],['metal','Gold & metals'],['crypto','Crypto'],['index','Stock indices'],['commodity','Oil & commodities'],['synthetic','Synthetic indices']];
@@ -365,9 +414,66 @@ $('#ta_save').onclick=async e=>{const n=id=>$(id).value===''?null:+String($(id).
   try{await post('/api/trade-alerts',{real_balance:n('#ta_bal'),currency:$('#ta_cur').value.trim()||null,risk_pct:n('#ta_risk')});
     ['#ta_bal','#ta_cur','#ta_risk'].forEach(id=>delete $(id).dataset.dirty);toast('Saved');loadTA()}catch(err){toast(esc(err.message))}};
 
+
+// ---------------- home
+function avatarHTML(el,p){if(p&&p.avatar_url){el.style.backgroundImage=`url("${p.avatar_url}")`;el.textContent=''}
+  else{el.style.backgroundImage='';el.textContent=((p&&(p.display_name||p.username))||'Σ').slice(0,1).toUpperCase()}}
+async function loadHome(){avatarHTML($('#h_av'),PROF);
+  api('/api/snapshot').then(r=>{$('#h_snap').innerHTML=r.markets.map(m=>`<div class="tile" data-sym="${esc(m.symbol)}"><div class="n">${esc(m.name)}</div>
+    <div class="p">${m.price==null?'–':fx(m.price)}</div><div class="c ${cls(m.change_pct)}">${m.change_pct==null?'':(m.change_pct>0?'+':'')+m.change_pct.toFixed(2)+'% today'}</div></div>`).join('')}).catch(()=>{});
+  api('/api/account').then(a=>{$('#h_acct').innerHTML=`<div class="big">${money(a.equity,a.currency)}</div>
+    <div class="${cls(a.pnl.today)}">${money(a.pnl.today,a.currency)} today</div><div class="muted">${a.open.length} open · ${a.pending.length} pending · win rate ${pct(a.stats.win_rate)}</div>`}).catch(()=>{});
+  api('/api/signals?limit=6').then(rows=>{$('#h_sig').innerHTML=rows.length?rows.map(r=>`<div class="sigrow"><span class="muted small">${fmtT(r.created_at)}</span>
+    ${dirTxt(r.direction,r.order_type)} <b>${esc(r.symbol)}</b> <span class="muted">${esc(r.timeframe)}</span><span class="spacer"></span>
+    <span class="small">${r.status?esc(r.status):''}${r.r_multiple!=null&&r.status!=='open'?` ${r.r_multiple>0?'+':''}${r.r_multiple.toFixed(1)}R`:''}</span></div>`).join(''):'No signals yet today.'}).catch(()=>{});
+  const p=await myProfile();if(p){avatarHTML($('#h_av'),p);$('#h_hi').textContent=`Welcome back, ${p.display_name||'@'+p.username}`}}
+$('#h_snap').onclick=e=>{const t=e.target.closest('.tile');if(!t)return;const i=(SYMS||[]).find(x=>x.symbol.replace(/^frx/,'')===t.dataset.sym||x.symbol===t.dataset.sym);
+  setSymbol(i?i.symbol:t.dataset.sym);location.hash='#chart'};
+
+// ---------------- profile & welcome
+let PROF=null;
+const PF_MK=[['forex','Forex'],['metal','Gold & metals'],['crypto','Crypto'],['index','Indices'],['commodity','Oil & commodities'],['synthetic','Synthetics']];
+const COUNTRIES=[['NG','Nigeria'],['ZA','South Africa'],['GH','Ghana'],['KE','Kenya'],['EG','Egypt'],['MA','Morocco'],['CM','Cameroon'],['UG','Uganda'],['TZ','Tanzania'],['ZW','Zimbabwe'],['ZM','Zambia'],['BW','Botswana'],['NA','Namibia'],['GB','United Kingdom'],['US','United States'],['CA','Canada'],['AE','United Arab Emirates'],['SA','Saudi Arabia'],['IN','India'],['PK','Pakistan'],['PH','Philippines'],['MY','Malaysia'],['SG','Singapore'],['ID','Indonesia'],['AU','Australia'],['DE','Germany'],['FR','France'],['ES','Spain'],['IT','Italy'],['NL','Netherlands'],['BR','Brazil'],['MX','Mexico'],['TR','Türkiye'],['JP','Japan'],['CN','China']].sort((a,b)=>a[1].localeCompare(b[1]));
+$('#pf_country').innerHTML='<option value="">Choose…</option>'+COUNTRIES.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
+async function myProfile(force){if(PROF&&!force)return PROF;if(!window.Sigma)return null;
+  const {sb,session}=await Sigma.ready;if(!sb||!session)return null;
+  const {data}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();PROF=data;return data}
+function drawPfMk(sel){$('#pf_mk').innerHTML=PF_MK.map(([k,l])=>`<button type="button" class="tfb ${sel.includes(k)?'on':''}" data-k="${k}">${l}</button>`).join('')}
+$('#pf_mk').onclick=e=>{const b=e.target.closest('[data-k]');if(b)b.classList.toggle('on')};
+async function openProfile(welcome){const p=await myProfile(true);
+  if(!p){toast('Sign in with your Sigma account to set up a profile.');return}
+  $('#pf_title').textContent=welcome?'Welcome to Sigma 👋':'Your profile';
+  $('#pf_sub').textContent=welcome?'Set up your trader profile - it takes a minute. Other traders see this.':'This is how other traders see you.';
+  $('#pf_user').value=p.username||'';$('#pf_name').value=p.display_name||'';$('#pf_bio').value=p.bio||'';
+  $('#pf_country').value=p.country||'';$('#pf_exp').value=p.experience||'';drawPfMk(p.markets||[]);avatarHTML($('#pf_av'),p);
+  $('#pf_msg').textContent='';$('#prof').classList.add('on')}
+$('#h_edit').onclick=()=>openProfile(false);
+$('#pf_later').onclick=()=>{$('#prof').classList.remove('on');try{localStorage.setItem('sigma_welcome_later',Date.now())}catch(e){}};
+$('#pf_save').onclick=async()=>{const {sb,session}=await Sigma.ready;const b=$('#pf_save');
+  const upd={username:$('#pf_user').value.trim(),display_name:$('#pf_name').value.trim()||null,bio:$('#pf_bio').value.trim()||null,
+    country:$('#pf_country').value||null,experience:$('#pf_exp').value||null,markets:[...$('#pf_mk').querySelectorAll('.on')].map(x=>x.dataset.k)};
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(upd.username)){$('#pf_msg').textContent='Username: 3-20 letters, numbers or _.';return}
+  b.disabled=true;const {error}=await sb.from('profiles').update(upd).eq('id',session.user.id);b.disabled=false;
+  if(error){$('#pf_msg').textContent=/duplicate|unique/i.test(error.message)?'That username is taken.':error.message;return}
+  PROF=null;$('#prof').classList.remove('on');toast('Profile saved');loadHome()};
+// photo: shrink to 256 px on the device, then upload to avatars/<your id>/
+$('#pf_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const {sb,session}=await Sigma.ready;
+  try{const img=await createImageBitmap(f);const c=document.createElement('canvas');const S=256,k=Math.max(S/img.width,S/img.height);
+    c.width=c.height=S;c.getContext('2d').drawImage(img,(S-img.width*k)/2,(S-img.height*k)/2,img.width*k,img.height*k);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));const path=`${session.user.id}/avatar-${Date.now()}.jpg`;
+    const up=await sb.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg',upsert:true});if(up.error)throw up.error;
+    const url=sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+    const {error}=await sb.from('profiles').update({avatar_url:url}).eq('id',session.user.id);if(error)throw error;
+    PROF=null;avatarHTML($('#pf_av'),{avatar_url:url});toast('Photo updated')}
+  catch(err){$('#pf_msg').textContent='Photo upload failed: '+(err.message||err)}finally{e.target.value=''}};
+// first visit after signing up: welcome flow
+setTimeout(async()=>{const p=await myProfile();let later=0;try{later=+localStorage.getItem('sigma_welcome_later')||0}catch(e){}
+  if(p&&!p.experience&&Date.now()-later>3*86400000)openProfile(true)},1500);
+
 // ---------------- account
 $('#acctbtn').onclick=e=>{e.stopPropagation();$('#acctmenu').classList.toggle('on')};
 document.addEventListener('click',()=>$('#acctmenu').classList.remove('on'));
+$('#myprof').onclick=()=>openProfile(false);
 $('#signout').onclick=()=>window.Sigma?Sigma.signOut():fetch('/api/logout',{method:'POST'}).then(()=>location.href='/login');
 if(window.Sigma)Sigma.me().then(u=>{if(u&&!u.owner&&u.role!=='admin'){document.body.classList.add('member');
     if(['#bot'].includes(location.hash))location.hash='#chat'}

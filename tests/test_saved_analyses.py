@@ -61,3 +61,19 @@ def test_saved_and_reopened(monkeypatch):
     db.prune()
     with pytest.raises(HTTPException):
         server.saved_get(other["saved_id"])
+
+
+def test_home_snapshot(monkeypatch):
+    import pandas as pd
+    db.connect(os.path.join(tempfile.mkdtemp(), "snap.db"))
+    server, _ = stub_server(monkeypatch)
+    from sigma.data import http, market
+    http._cache.clear()
+    idx = pd.date_range("2026-12-06", periods=3, freq="1D", tz="UTC")
+    monkeypatch.setattr(market, "candles", lambda s, tf, n=500: pd.DataFrame(
+        {"open": [1.0, 1.0, 2.0], "high": 1.0, "low": 1.0, "close": 1.0, "volume": 0.0}, index=idx))
+    monkeypatch.setattr(market, "last_price", lambda s, max_age=2.0: 2.05 if s != "ETHUSD" else (_ for _ in ()).throw(RuntimeError("down")))
+    out = server.snapshot()["markets"]
+    assert [m["symbol"] for m in out] == server.SNAPSHOT
+    assert out[0]["price"] == 2.05 and out[0]["change_pct"] == 2.5           # vs today's open of 2.0
+    assert out[-1]["price"] is None                                           # one market failing doesn't break the rest
