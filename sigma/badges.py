@@ -13,6 +13,7 @@ _cache: dict = {"t": 0, "totm": {}}
 
 CATALOGUE = [
     # id, icon, name, how to earn
+    ("verified_live", "✅", "Verified live account", "A real-money MT5 account connected and verified (Platinum)"),
     ("first_call", "🎯", "First call", "Post your first trade idea"),
     ("graded_10", "📊", "Ten graded", "10 ideas graded"),
     ("graded_50", "📈", "Fifty graded", "50 ideas graded"),
@@ -77,7 +78,7 @@ def traders_of_the_month(now: float | None = None) -> dict[str, list[str]]:
 
 
 def for_user(uid: str, profile: dict | None = None, owned_groups: list[dict] | None = None,
-             top10: set | None = None) -> list[dict]:
+             top10: set | None = None, live: dict | None = None) -> list[dict]:
     rows = db.q("SELECT status, r_multiple, closed_at, sigma_dir, direction FROM ideas WHERE user_id=? AND hidden=0 "
                 "AND status<>'withdrawn'", (uid,))
     graded = [r for r in rows if r["status"] in CLOSED]
@@ -101,6 +102,7 @@ def for_user(uid: str, profile: dict | None = None, owned_groups: list[dict] | N
         joined_ts = None
     n, g = len(rows), len(graded)
     earned = {
+        "verified_live": (bool(live and live.get("account_type") == "real"), None),
         "first_call": (n >= 1, f"{min(n, 1)}/1"),
         "graded_10": (g >= 10, f"{min(g, 10)}/10"), "graded_50": (g >= 50, f"{min(g, 50)}/50"),
         "graded_100": (g >= 100, f"{min(g, 100)}/100"),

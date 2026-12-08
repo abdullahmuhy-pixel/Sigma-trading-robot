@@ -10,7 +10,10 @@ This policy explains how **{company}** ("we", "us") collects and uses personal i
 
 ## 2. What we collect
 
-**You give us:** your email address and password (stored securely by our authentication provider; we never see your password in plain text); your username, display name, profile photo, bio, country, trading experience and markets; messages, trade ideas, group trades, photos, chart screenshots and voice notes you post; questions and chart images you send to Sigma; the real account balance and risk settings you choose to enter for position-size calculations; and messages you send to us.
+**You give us:** your email address and password (stored securely by our authentication provider; we never see your password in plain text); your username, display name, profile photo, bio, country, trading experience and markets; messages, trade ideas, group trades, photos, chart screenshots and voice notes you post; questions and chart images you send to Sigma; the real account balance and risk settings you choose to enter for position-size calculations; if you connect a
+verified MT5 account (Platinum): your MT5 login, server and **investor (read-only) password**, which we pass directly to
+MetaApi to read your trade history and never store ourselves - we then keep your closed trades and the statistics
+worked out from them (shown on your profile as percentages, never money amounts); and messages you send to us.
 
 **We collect automatically:** when you sign in and use features (for example, ideas posted, daily usage counts for plan limits), device and browser type, push-notification subscriptions you allow, IP address and basic logs used for security and troubleshooting. We do not use advertising trackers.
 
@@ -33,7 +36,7 @@ We do not sell your personal information, and we do not use it for automated dec
 ## 4. Who we share it with
 
 - **Other members**, as described in the app: your public profile, public ideas, public group membership and messages in rooms you post in. Private group content is visible only to that group's members and admins.
-- **Service providers** that process data for us under contract: Supabase (database, sign-in and file storage, hosted in the European Union - Ireland), Render (application hosting), Anthropic (AI processing of what you send to Sigma; not used to train their models under their commercial terms), Paystack (payments), and Google, Apple or Mozilla push services (delivering notifications). The website uses Google Fonts, which receives your IP address when it loads.
+- **Service providers** that process data for us under contract: Supabase (database, sign-in and file storage, hosted in the European Union - Ireland), Render (application hosting), Anthropic (AI processing of what you send to Sigma; not used to train their models under their commercial terms), MetaApi (reading the trade history of MT5 accounts you choose to connect, read-only), Paystack (payments), and Google, Apple or Mozilla push services (delivering notifications). The website uses Google Fonts, which receives your IP address when it loads.
 - **Authorities**, where the law requires it, or to protect the rights and safety of members and others.
 - A buyer or successor if Pipdesk is sold or restructured, subject to this policy.
 

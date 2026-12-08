@@ -495,9 +495,11 @@ def profile_page(p: dict, viewer: str | None) -> dict:
     owned = [g for g in gl if g["their_role"] == "owner"]
     top10 = {b["user_id"] for b in leaderboard(30)[:10]}
     clean = {k: (str(v) if k == "created_at" and v is not None else v) for k, v in p.items()}
-    return {"profile": clean, "all_time": stats(rows), "last_30d": stats(month),
+    from . import live_accounts
+    live = live_accounts.public(uid)
+    return {"profile": clean, "all_time": stats(rows), "last_30d": stats(month), "live": live,
             "streak": {"best": best, "current": current},
-            "curve": badges.curve(uid), "badges": badges.for_user(uid, p, owned, top10),
+            "curve": badges.curve(uid), "badges": badges.for_user(uid, p, owned, top10, live),
             "groups": gl, "ideas": feed(viewer, user_id=uid, limit=30)}
 
 

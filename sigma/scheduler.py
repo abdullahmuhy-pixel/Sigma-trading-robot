@@ -94,6 +94,11 @@ def _monitor() -> None:
             except Exception as e:
                 _err(f"ideas: {e}")
             try:
+                from . import live_accounts
+                live_accounts.sync_due()
+            except Exception as e:
+                _err(f"live accounts: {e}")
+            try:
                 from . import outlook
                 outlook.check()
             except Exception as e:

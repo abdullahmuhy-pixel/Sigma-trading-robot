@@ -1393,3 +1393,70 @@ def assetlinks():
     return JSONResponse([{"relation": ["delegate_permission/common.handle_all_urls"],
                           "target": {"namespace": "android_app", "package_name": config.ANDROID_PACKAGE,
                                      "sha256_cert_fingerprints": fps}}])
+
+
+
+# ---------------------------------------------------------------- MT5 (MetaApi)
+
+@app.get("/api/admin/mt5/test")
+def mt5_test():
+    """Owner: check the MT5 connection used by the bot and copy trading (no trade is placed)."""
+    from .autobot import brokers
+    try:
+        return brokers.MT5Broker().test()
+    except brokers.BrokerError as e:
+        raise HTTPException(400, str(e))
+
+
+
+# ---------------------------------------------------------------- members' verified live MT5 accounts
+
+def _live_call(fn, *a):
+    from . import live_accounts, plans
+    try:
+        return fn(*a)
+    except plans.PlanLimit as e:
+        raise _plan_limit(e)
+    except live_accounts.LiveError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/live")
+def live_status(request: Request):
+    from . import live_accounts, metaapi
+    return {"account": live_accounts.status(_user(request)["id"]), "enabled": metaapi.enabled()}
+
+
+class LiveIn(BaseModel):
+    login: str
+    password: str                         # the INVESTOR password - passed to MetaApi, never stored
+    server: str
+
+
+@app.post("/api/live/connect")
+def live_connect(body: LiveIn, request: Request):
+    from . import live_accounts
+    return _live_call(live_accounts.connect, _user(request), body.login, body.password, body.server)
+
+
+@app.post("/api/live/sync")
+def live_sync(request: Request):
+    from . import live_accounts, members
+    uid = _user(request)["id"]
+    if not live_accounts.row(uid):
+        raise HTTPException(400, "No connected account.")
+    members.spawn(live_accounts.sync_safe, uid)
+    return {"ok": True}
+
+
+@app.post("/api/live/disconnect")
+def live_disconnect(request: Request):
+    from . import live_accounts
+    live_accounts.disconnect(_user(request)["id"])
+    return {"ok": True}
+
+
+@app.get("/api/leaderboard/live")
+def live_leaderboard():
+    from . import live_accounts
+    return {"rows": live_accounts.leaderboard(), "min_trades": live_accounts.MIN_RANKED}

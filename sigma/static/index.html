@@ -220,6 +220,7 @@ body.store #install,body.store .store-hide{display:none!important}
 #side_prof,#install,#side_out,#h_edit{display:none!important}
 .sgseg{margin:10px auto 8px;max-width:900px;width:calc(100% - 20px)}#page-chart .sgseg{margin:8px 10px}
 .mecard{display:flex;gap:16px;align-items:center;margin:6px 0 16px}.mecard h2{margin:0;font-size:22px}
+.livebox{border-color:#1f4d33}
 .melist{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 14px}
 .melist a{display:grid;grid-template-columns:34px 1fr;column-gap:8px;padding:13px 14px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none;align-items:center}
 .melist a:last-child{border-bottom:0}.melist a:hover{background:var(--panel2)}.melist a span{font-size:19px;grid-row:span 2;text-align:center}
@@ -336,6 +337,13 @@ body.store #install,body.store .store-hide{display:none!important}
   <div class="row"><button class="ghost" id="gc_cancel">Cancel</button><button id="gc_go">Create group</button></div>
 </div></div>
 <div id="gview" class="modal"><div class="card wide"><div class="row" style="margin:0 0 6px"><button class="ghost" id="gv_close">✕ Close</button></div><div id="gv_body"></div></div></div>
+<div id="livem" class="modal"><div class="card">
+  <h2 style="margin:0 0 4px">✅ Verified MT5 account</h2>
+  <p class="muted small" style="margin:0">Connect your MT5 account <b>read-only</b> and your real closed trades become a verified record on your
+    profile - win rate and returns in %, never your balance. Pipdesk can't place trades on it.</p>
+  <div id="lv_body"></div>
+  <div class="row"><button class="ghost" id="lv_close">Close</button></div>
+</div></div>
 <div id="trd" class="modal"><div class="card"><div class="row" style="margin:0 0 6px"><button class="ghost" id="trd_close">✕ Close</button></div><div id="trd_body"></div></div></div>
 <div id="prof"><div class="card">
   <h2 id="pf_title" style="margin:0 0 4px">Your profile</h2><p class="muted" id="pf_sub" style="margin:0">This is how other traders see you.</p>
@@ -430,9 +438,10 @@ body.store #install,body.store .store-hide{display:none!important}
 
   <section class="page" id="page-leaders"><div class="wrap ideas">
     <div class="seg cmseg"><a href="#community" data-p="community">💬 Rooms</a><a href="#ideas" data-p="ideas">💡 Ideas</a><a href="#groups" data-p="groups">👥 Groups</a><a href="#leaders" data-p="leaders">🏆 Leaders</a></div>
-    <div class="idbar"><h3 style="margin:0">Top traders</h3><span class="spacer"></span><div class="chips" id="ld_days">
+    <div class="idbar"><div class="chips" id="ld_kind"><button class="tfb on" data-k="ideas">💡 Ideas</button><button class="tfb" data-k="live">✅ Live accounts</button></div>
+      <span class="spacer"></span><div class="chips" id="ld_days">
       <button class="tfb" data-d="7">7 days</button><button class="tfb on" data-d="30">30 days</button><button class="tfb" data-d="90">90 days</button><button class="tfb" data-d="365">1 year</button></div></div>
-    <p class="muted small">Ranked by total R from ideas graded automatically against real prices. 1R = the amount risked, so a +2R win made twice the risk - fair across any account size.</p>
+    <p class="muted small" id="ld_note">Ranked by total R from ideas graded automatically against real prices. 1R = the amount risked, so a +2R win made twice the risk - fair across any account size.</p>
     <div id="ld_list"></div>
   </div></section>
 
@@ -522,7 +531,7 @@ body.store #install,body.store .store-hide{display:none!important}
         real account's balance (the loss at the stop = your risk %). Once a copy is in profit its stop trails behind price.</p>
       <div class="grid4" id="ckpi"></div>
       <div class="form">
-        <label>Copy to<select id="c_acct"><option value="paper">Test account (no real money)</option><option value="deriv">Deriv real/demo account (API)</option></select></label>
+        <label>Copy to<select id="c_acct"><option value="paper">Test account (no real money)</option><option value="deriv">Deriv real/demo account (API)</option><option value="mt5">MT5 account (MetaApi)</option></select></label>
         <label>Risk per trade %<input id="c_risk" type="number" min="0.1" max="3" step="0.1" style="width:80px"></label>
         <label>Max open<input id="c_max" type="number" min="1" max="10" step="1" style="width:70px"></label>
         <label>Daily loss limit %<input id="c_dl" type="number" min="0.5" max="10" step="0.5" style="width:80px"></label>
@@ -585,6 +594,7 @@ body.store #install,body.store .store-hide{display:none!important}
       <a href="#" id="me_edit"><span>✏️</span><b>Edit profile</b><em>Name, photo, country, markets</em></a>
       <a href="#plans"><span>💎</span><b>Plan &amp; usage</b><em id="me_planline">See what's included</em></a>
       <a href="#" id="me_notif"><span>🔔</span><b>Notifications</b><em id="me_notifline">Alerts for setups and your groups</em></a>
+      <a href="#" id="me_live"><span>✅</span><b>Verified MT5 account</b><em id="me_liveline">Show your real results on your profile (Platinum)</em></a>
       <a href="#" id="me_install" class="store-hide"><span>⬇</span><b>Install the app</b><em>Home screen, full screen, notifications</em></a>
       <a href="#admin" class="owner-only"><span>🛠️</span><b>Admin</b><em>Auto bot, robot, owner tools</em></a>
     </div>
@@ -603,6 +613,7 @@ body.store #install,body.store .store-hide{display:none!important}
     <div class="melist">
       <a href="#bot"><span>🤖</span><b>Auto bot</b><em>Real-account bot, copy trading</em></a>
       <a href="#markets"><span>📡</span><b>Robot</b><em>Watchlist, sessions, data sources, learning, backtest, backup</em></a>
+      <a href="#" id="ad_mt5"><span>🔌</span><b>Test MT5 connection</b><em id="ad_mt5_line">For the bot and copy trading - needs METAAPI_TOKEN and METAAPI_ACCOUNT_ID in Render</em></a>
       <a href="#community"><span>🛡️</span><b>Community &amp; reports</b><em>Open/close the community, reports queue (top of Rooms)</em></a>
     </div>
     <div id="ad_owner"></div>
@@ -637,7 +648,7 @@ body.store #install,body.store .store-hide{display:none!important}
       <button class="ghost" id="baddsym">+ Add market</button></div>
     <div class="box"><h4>Account</h4>
       <div class="form">
-        <label>Trade on<select id="b_acct"><option value="paper">Bot paper account (no real money)</option><option value="deriv">Deriv (live API)</option></select></label>
+        <label>Trade on<select id="b_acct"><option value="paper">Bot paper account (no real money)</option><option value="deriv">Deriv (live API)</option><option value="mt5">MT5 account (MetaApi)</option></select></label>
         <label>Paper starting balance<input id="b_pbal" type="number" min="10" step="any" style="width:110px"></label>
         <button id="b_acsave" class="ghost">Switch account</button><button id="b_reset" class="danger">Reset paper account</button></div>
       <p class="muted" id="b_acnote">Deriv needs <code>DERIV_API_TOKEN</code> (a token with the Trade scope) set in Render → Environment. Use a Deriv <b>demo</b> token first.
@@ -787,6 +798,38 @@ $('#me_edit').onclick=e=>{e.preventDefault();openProfile(false)};
 $('#me_notif').onclick=e=>{e.preventDefault();if(typeof askNotifications==='function')askNotifications();setTimeout(loadMe,1500)};
 $('#me_install').onclick=e=>{e.preventDefault();if(typeof installEvt!=='undefined'&&installEvt)$('#install').click();
   else toast(/iPhone|iPad/.test(navigator.userAgent)?'In Safari: Share → Add to Home Screen.':'Open your browser menu (⋮) and choose Install app / Add to Home screen.')};
+$('#ad_mt5').onclick=async e=>{e.preventDefault();$('#ad_mt5_line').textContent='Connecting to MT5…';
+  try{const r=await api('/api/admin/mt5/test');const miss=Object.entries(r.symbols).filter(([k,v])=>!v).map(([k])=>k);
+    $('#ad_mt5_line').textContent=`✓ ${r.broker||''} ${r.server||''} · balance ${r.balance} ${r.currency}${r.trade_allowed===false?' · ⚠️ trading not allowed (investor password?)':''} · `+
+      Object.entries(r.symbols).filter(([k,v])=>v).map(([k,v])=>k===v?k:`${k}→${v}`).join(', ')+(miss.length?` · not found: ${miss.join(', ')}`:'')}
+  catch(err){$('#ad_mt5_line').textContent='✗ '+err.message}};
+$('#me_live').onclick=e=>{e.preventDefault();$('#livem').classList.add('on');liveDraw()};
+$('#lv_close').onclick=()=>$('#livem').classList.remove('on');
+async function liveDraw(){const box=$('#lv_body');box.innerHTML='<p class="muted">Loading…</p>';let d;
+  try{d=await api('/api/live')}catch(e){box.innerHTML=`<p class="warn">${esc(e.message)}</p>`;return}
+  if(!d.enabled){box.innerHTML='<p class="muted">Verified accounts are switching on soon.</p>';return}
+  const a=d.account;
+  if(!a){box.innerHTML=`<label>MT5 login (account number)</label><input id="lv_login" inputmode="numeric" placeholder="e.g. 81234567">
+      <label>Investor password (read-only)</label><input id="lv_pw" type="password" autocomplete="off">
+      <label>Server</label><input id="lv_srv" placeholder="e.g. Exness-MT5Real8">
+      <p class="muted small">Use the <b>investor</b> password, not your main one. In your broker's portal (Exness: Personal Area → your account → ⚙ → Change investor password)
+      set one; the server name is shown there and in the MT5 app (☰ → your account). Your password goes straight to MetaApi, our MT5 connector - Pipdesk never stores it.
+      If it turns out to allow trading, we refuse it.</p>
+      <p class="warn small" id="lv_msg"></p><button id="lv_go">Connect read-only</button>`;
+    $('#lv_go').onclick=async()=>{$('#lv_go').disabled=true;$('#lv_msg').textContent='Connecting to your broker - this can take a minute…';
+      try{await post('/api/live/connect',{login:$('#lv_login').value,password:$('#lv_pw').value,server:$('#lv_srv').value});liveDraw();setTimeout(liveDraw,60000)}
+      catch(err){$('#lv_msg').textContent=err.message;$('#lv_go').disabled=false}};return}
+  const s=a.stats||{},st={connecting:'Connecting…',syncing:'Syncing your trades…',active:'Verified',error:'Problem'}[a.status]||a.status;
+  box.innerHTML=`<div class="lv"><div><span>Status</span><b>${esc(st)}</b></div><div><span>Account</span><b>${esc((a.account_type||'?').toUpperCase())}</b></div>
+      <div><span>Broker</span><b>${esc(a.broker||a.server||'')}</b></div><div><span>Login</span><b>…${esc(a.login_end||'')}</b></div></div>
+    ${a.error?`<p class="warn small">${esc(a.error)}</p>`:''}
+    ${s.trades!=null?`<div class="lv" style="margin-top:8px"><div><span>Closed trades</span><b>${s.trades}</b></div><div><span>Win rate</span><b>${s.win_rate==null?'-':Math.round(s.win_rate*100)+'%'}</b></div>
+      <div><span>Return</span><b class="${s.return_pct>=0?'long':'short'}">${s.return_pct>0?'+':''}${s.return_pct}%</b></div><div><span>Max drawdown</span><b>${s.max_drawdown_pct}%</b></div></div>`:''}
+    <p class="muted small">${a.last_sync?'Last synced '+new Date(a.last_sync*1000).toLocaleString()+' · ':''}Updates every 6 hours.</p>
+    <div class="row" style="justify-content:flex-start"><button class="ghost" id="lv_sync">Sync now</button><button class="ghost danger" id="lv_off">Disconnect</button></div>`;
+  $('#lv_sync').onclick=async()=>{try{await post('/api/live/sync',{});toast('Syncing - check back in a minute');setTimeout(liveDraw,60000)}catch(err){toast(esc(err.message))}};
+  $('#lv_off').onclick=async()=>{if(!confirm('Disconnect your MT5 account? Your verified record is removed from your profile.'))return;
+    try{await post('/api/live/disconnect',{});liveDraw()}catch(err){toast(esc(err.message))}}}
 $('#me_out').onclick=e=>{e.preventDefault();$('#signout').onclick()};
 $('#me_delete').onclick=e=>{e.preventDefault();$('#pf_delete').click()};
 $('#pf_delete').onclick=async e=>{e.preventDefault();

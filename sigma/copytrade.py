@@ -37,7 +37,7 @@ log = logging.getLogger("sigma.copy")
 
 DEFAULTS = {
     "running": False,
-    "account": "paper",          # paper = the copier's own test account | deriv = real Deriv account
+    "account": "paper",          # paper = the copier's own test account | deriv = Deriv API | mt5 = MT5 via MetaApi
     "risk_pct": 1.0,             # loss at the stop, % of the real balance
     "max_open": 3,
     "daily_loss_pct": 3.0,
@@ -83,8 +83,8 @@ def update_settings(**kw) -> dict:
                 raise ValueError(f"{k.replace('_', ' ')} must be between {lo:g} and {hi:g}")
             if k == "max_open":
                 v = int(v)
-        if k == "account" and v not in ("paper", "deriv"):
-            raise ValueError("account must be paper or deriv")
+        if k == "account" and v not in ("paper", "deriv", "mt5"):
+            raise ValueError("account must be paper, deriv or mt5")
         if k == "copy" and v not in ("all", "signals"):
             raise ValueError("copy must be all or signals")
         s[k] = v
@@ -98,6 +98,8 @@ def broker(s: dict | None = None):
     s = s or settings()
     if s["account"] == "deriv":
         return brokers.DerivBroker()
+    if s["account"] == "mt5":
+        return brokers.MT5Broker()
     return brokers.PaperBroker(float(s["paper_start_balance"]), "USD", key="copy_paper")
 
 
@@ -194,8 +196,9 @@ def copy_new(b, s: dict, now: float | None = None) -> int:
             "stake": size.stake, "multiplier": size.multiplier, "exposure": size.exposure, "cost": size.cost_usd,
             "tp_usd": size.tp_usd, "sl_usd": size.sl_usd, "opened_at": time.time(), "status": "open",
             "best_r": 0.0, "broker_ref": o["ref"]})
-        say(f"Copied {'BUY' if d > 0 else 'SELL'} {t['symbol']} at {entry:.5g}: risk {size.sl_usd:.2f}, "
-            f"target {size.tp_usd:.2f} (stake {size.stake:.2f} x{size.multiplier})")
+        how = f"{o['volume']} lots" if o.get("volume") else f"stake {size.stake:.2f} x{size.multiplier}"
+        say(f"Copied {'BUY' if d > 0 else 'SELL'} {t['symbol']} at {entry:.5g}: risk {o.get('risk', size.sl_usd):.2f}, "
+            f"target {size.tp_usd:.2f} ({how})")
         done += 1
     return done
 
@@ -233,6 +236,12 @@ def manage(b, s: dict, close_all: str | None = None) -> None:
         stop = trail_stop_r(best, s)
         if best > (c.get("best_r") or 0) or stop != c.get("trail_r"):
             db.update("copy_trades", c["id"], {"best_r": round(best, 3), "trail_r": stop})
+            if stop is not None and stop != c.get("trail_r") and hasattr(b, "modify_sl"):
+                lvl = c["entry"] + c["direction"] * stop * c["risk_dist"]
+                try:
+                    b.modify_sl(c["broker_ref"], lvl, c["tp_price"], c["symbol"])
+                except Exception as e:
+                    say(f"{c['symbol']}: couldn't move the stop on the broker ({e}) - Sigma still trails it", "warn")
             if stop is not None and c.get("trail_r") is None:
                 say(f"{c['symbol']} copy is +{best:.1f}R: stop moved to {'breakeven' if stop <= BE_LOCK_R else f'+{stop:.1f}R'}")
         tp_r = abs(c["tp_price"] - c["entry"]) / c["risk_dist"]

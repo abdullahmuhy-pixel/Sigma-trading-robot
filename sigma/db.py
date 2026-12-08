@@ -193,6 +193,24 @@ CREATE TABLE IF NOT EXISTS payments (
     created_at REAL NOT NULL
 );
 
+-- members' verified live MT5 accounts (read-only, via MetaApi) - stats JSON holds the computed record
+CREATE TABLE IF NOT EXISTS live_accounts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL UNIQUE,
+    metaapi_id TEXT NOT NULL,
+    login TEXT, server TEXT, broker TEXT, currency TEXT, account_type TEXT,
+    status TEXT NOT NULL,           -- connecting | syncing | active | error
+    error TEXT, stats TEXT, last_sync REAL,
+    created_at REAL NOT NULL, updated_at REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS live_trades (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL, position_id TEXT NOT NULL, symbol TEXT, direction INTEGER, volume REAL,
+    open_time REAL, close_time REAL, open_price REAL, close_price REAL, pct REAL
+);
+CREATE INDEX IF NOT EXISTS ix_live_trades_user ON live_trades(user_id, close_time);
+
 CREATE TABLE IF NOT EXISTS push_subs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     endpoint TEXT NOT NULL UNIQUE,  -- one row per device/browser that allowed notifications

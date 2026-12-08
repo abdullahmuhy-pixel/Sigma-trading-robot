@@ -27,6 +27,11 @@ def delete(uid: str) -> dict:
             out["subscription"] = "cancelled"
     except Exception as e:
         log.warning("cancel subscription for %s: %s", uid, e)
+    try:                                       # a connected MT5 account: remove it from MetaApi too
+        from . import live_accounts
+        live_accounts.disconnect(uid)
+    except Exception as e:
+        log.warning("live account for %s: %s", uid, e)
     owned: list[str] = []
     if db.backend() == "postgres":
         owned = [r["id"] for r in db.q("SELECT id FROM public.rooms WHERE kind='group' AND owner_id=?::uuid", (uid,))]

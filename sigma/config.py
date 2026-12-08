@@ -64,6 +64,11 @@ IG_ACCOUNT_TYPE = (_get("IG_ACCOUNT_TYPE", "live") or "live").lower()
 DERIV_API_TOKEN = _get("DERIV_API_TOKEN")     # auto bot live trading on Deriv (token with 'trade' scope)
 DERIV_ACCOUNT_ID = _get("DERIV_ACCOUNT_ID")   # optional: Deriv new-API options account id
 DERIV_MIN_STAKE = float(_get("DERIV_MIN_STAKE", "1") or 1)
+# --- MT5 through MetaApi (metaapi.cloud): the owner's bot/copy trading AND members' read-only verified accounts
+METAAPI_TOKEN = (_get("METAAPI_TOKEN") or "").strip()            # API token from app.metaapi.cloud - Render only
+METAAPI_ACCOUNT_ID = (_get("METAAPI_ACCOUNT_ID") or "").strip()  # the owner's MT5 account id in MetaApi
+METAAPI_REGION = (_get("METAAPI_REGION", "new-york") or "new-york").strip()
+MT5_SYMBOL_SUFFIX = (_get("MT5_SYMBOL_SUFFIX") or "").strip()    # e.g. "m" for Exness Standard (XAUUSDm); auto-detected if empty
 
 # --- Storage -----------------------------------------------------------------
 DB_PATH = Path(_get("SIGMA_DB", str(ROOT / "sigma.db")))

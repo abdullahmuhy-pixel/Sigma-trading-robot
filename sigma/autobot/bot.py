@@ -100,8 +100,8 @@ def update_settings(**kw) -> dict:
                 raise ValueError("daily target must be positive")
         if k == "symbols":
             v = [resolve(x).name for x in v if str(x).strip()][:12]
-        if k == "account" and v not in ("paper", "deriv"):
-            raise ValueError("account must be paper or deriv")
+        if k == "account" and v not in ("paper", "deriv", "mt5"):
+            raise ValueError("account must be paper, deriv or mt5")
         s[k] = v
     if s["account"] != "paper" and not s.get("live_confirmed"):
         s["running"] = False

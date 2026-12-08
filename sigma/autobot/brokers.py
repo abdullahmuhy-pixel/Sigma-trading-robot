@@ -7,6 +7,7 @@
   multipliers(symbol) -> list[int] ; min_stake(symbol) -> float
 
 PaperBroker  - the bot's own demo account (default). Fills at the live Deriv price, charges costs.
+MT5Broker    - any MT5 account (Exness, Deriv MT5, IC Markets...) through MetaApi, sized in lots.
 DerivBroker  - a real Deriv account (or a Deriv demo account) through Deriv's API, using
                Multipliers contracts with take profit and stop loss set on Deriv's side too,
                so positions stay protected even if the bot is offline.
@@ -232,8 +233,178 @@ class DerivBroker:
                 "sold_for": float(sold.get("sold_for", 0))}
 
 
+class MT5Broker:
+    """An MT5 account (any broker) through MetaApi - the owner's bot and copy trading.
+
+    Credentials (Render -> Environment): METAAPI_TOKEN and METAAPI_ACCOUNT_ID (the account added at
+    app.metaapi.cloud with the MASTER password so it can trade). Use a demo account first.
+
+    Sizing: the bot works out the money it may lose at the stop (size.sl_usd); here that becomes lots,
+    using the broker's own tick value: lots = money_at_risk / (stop_distance / tick_size x loss_per_tick).
+    Stop loss and take profit are placed on MT5's side, so they work even if Pipdesk is offline."""
+    name = "mt5"
+    live = True
+
+    def __init__(self, account_id: str | None = None):
+        from .. import metaapi
+        if not metaapi.enabled() or not (account_id or config.METAAPI_ACCOUNT_ID):
+            raise BrokerError("MetaApi isn't set up: add METAAPI_TOKEN and METAAPI_ACCOUNT_ID in Render")
+        self.api = metaapi
+        self.acc = account_id or config.METAAPI_ACCOUNT_ID
+        self.currency = "USD"
+        self._syms: list[str] | None = None
+        self._map: dict[str, str] = {}
+        self._spec: dict[str, dict] = {}
+
+    def _do(self, fn, *a):
+        try:
+            return fn(self.acc, *a)
+        except self.api.MetaApiError as e:
+            raise BrokerError(f"MT5: {e}")
+
+    # ---- symbols ---------------------------------------------------------------------------
+    def symbol(self, symbol: str) -> str:
+        """Pipdesk's name (XAUUSD) -> this broker's name (XAUUSD, XAUUSDm, XAUUSD.raw, GOLD...)."""
+        base = resolve(symbol).name
+        if base in self._map:
+            return self._map[base]
+        if self._syms is None:
+            self._syms = [x if isinstance(x, str) else x.get("symbol", "") for x in self._do(self.api.symbols)]
+        names = set(self._syms)
+        alias = {"XAUUSD": ["GOLD"], "XAGUSD": ["SILVER"], "BTCUSD": ["BTCUSDT", "BITCOIN"], "ETHUSD": ["ETHUSDT"]}
+        options = [base + config.MT5_SYMBOL_SUFFIX] if config.MT5_SYMBOL_SUFFIX else []
+        options += [base] + [n for n in sorted(names, key=len) if n.upper().startswith(base) and len(n) <= len(base) + 5]
+        options += alias.get(base, [])
+        for o in options:
+            if o in names:
+                self._map[base] = o
+                return o
+        raise BrokerError(f"{base} isn't available on this MT5 account")
+
+    def spec(self, sym: str) -> dict:
+        if sym not in self._spec:
+            self._spec[sym] = self._do(self.api.specification, sym) or {}
+        return self._spec[sym]
+
+    # ---- account & prices -----------------------------------------------------------------
+    def balance(self) -> float:
+        info = self._do(self.api.account_information)
+        self.currency = info.get("currency") or self.currency
+        return float(info.get("balance") or 0)
+
+    def quote(self, symbol: str) -> dict:
+        return self._do(self.api.current_price, self.symbol(symbol))
+
+    def price(self, symbol: str) -> float:
+        q = self.quote(symbol)
+        return (float(q["bid"]) + float(q["ask"])) / 2
+
+    def multipliers(self, symbol: str) -> list[int]:
+        return [1]                      # MT5 uses lots, not multipliers: sizing is done in lots_for()
+
+    def min_stake(self, symbol: str) -> float:
+        return 0.0
+
+    def cost_fraction(self, symbol: str) -> float:
+        try:
+            q = self.quote(symbol)
+            mid = (float(q["bid"]) + float(q["ask"])) / 2
+            return max((float(q["ask"]) - float(q["bid"])) / mid, 0.00002)
+        except Exception:
+            return COST_FRACTION.get(resolve(symbol).asset_class, 0.0003)
+
+    def lots_for(self, symbol: str, entry: float, sl_price: float, risk_money: float) -> tuple[float, float]:
+        """(lots, money actually at risk). Rounds DOWN to the broker's lot step; uses the minimum lot only if
+        it risks at most 1.5x the planned amount."""
+        sym = self.symbol(symbol)
+        sp, q = self.spec(sym), self.quote(symbol)
+        tick = float(sp.get("tickSize") or 0) or 10 ** -int(sp.get("digits") or 5)
+        per_tick = float(q.get("lossTickValue") or q.get("profitTickValue") or 0)
+        if per_tick <= 0:
+            raise BrokerError(f"{sym}: the broker didn't give a tick value")
+        loss_per_lot = abs(entry - sl_price) / tick * per_tick
+        if loss_per_lot <= 0:
+            raise BrokerError("stop loss is at the entry price")
+        step = float(sp.get("volumeStep") or 0.01)
+        vmin, vmax = float(sp.get("minVolume") or step), float(sp.get("maxVolume") or 100)
+        lots = int(risk_money / loss_per_lot / step + 1e-9) * step
+        if lots < vmin:
+            if vmin * loss_per_lot <= risk_money * 1.5:
+                lots = vmin
+            else:
+                raise BrokerError(f"{sym}: the minimum {vmin} lot would risk {vmin * loss_per_lot:.2f}, "
+                                  f"more than the planned {risk_money:.2f}")
+        lots = round(min(lots, vmax), 8)
+        return lots, round(lots * loss_per_lot, 2)
+
+    # ---- trading --------------------------------------------------------------------------
+    def open(self, symbol: str, direction: int, size, tp_price: float, sl_price: float) -> dict:
+        sym = self.symbol(symbol)
+        q = self.quote(symbol)
+        entry = float(q["ask"] if direction > 0 else q["bid"])
+        lots, risk = self.lots_for(symbol, entry, sl_price, float(size.sl_usd))
+        digits = int(self.spec(sym).get("digits") or 5)
+        r = self._do(self.api.trade, {"actionType": "ORDER_TYPE_BUY" if direction > 0 else "ORDER_TYPE_SELL",
+                                      "symbol": sym, "volume": lots, "stopLoss": round(sl_price, digits),
+                                      "takeProfit": round(tp_price, digits), "comment": "Pipdesk"})
+        pid = str(r.get("positionId") or r.get("orderId"))
+        fill = entry
+        for _ in range(3):              # read the real fill price
+            p = self._do(self.api.position, pid)
+            if p:
+                fill = float(p.get("openPrice") or entry)
+                break
+            time.sleep(1)
+        return {"ref": pid, "entry": fill, "volume": lots, "risk": risk}
+
+    def _closed(self, ref: str) -> dict:
+        deals = self._do(self.api.deals_for_position, ref) or []
+        pnl = sum(float(d.get("profit") or 0) + float(d.get("swap") or 0) + float(d.get("commission") or 0) for d in deals)
+        outs = [d for d in deals if d.get("entryType") in ("DEAL_ENTRY_OUT", "DEAL_ENTRY_INOUT", "DEAL_ENTRY_OUT_BY")]
+        exit_px = float(outs[-1].get("price") or 0) if outs else 0.0
+        return {"pnl": pnl, "exit": exit_px}
+
+    def mark(self, pos: dict) -> dict:
+        p = self._do(self.api.position, pos["broker_ref"])
+        if not p:                       # gone from open positions: closed on MT5 (stop, target or by hand)
+            c = self._closed(pos["broker_ref"])
+            return {"price": c["exit"], "pnl": c["pnl"], "closed": True, "exit": c["exit"]}
+        pnl = float(p.get("profit") or 0) + float(p.get("swap") or 0) + float(p.get("commission") or 0)
+        return {"price": float(p.get("currentPrice") or 0), "pnl": pnl, "closed": False, "exit": None}
+
+    def close(self, ref: str, pos: dict) -> dict:
+        self._do(self.api.trade, {"actionType": "POSITION_CLOSE_ID", "positionId": str(ref)})
+        time.sleep(1)
+        c = self._closed(ref)
+        return {"exit": c["exit"], "pnl": c["pnl"]}
+
+    def modify_sl(self, ref: str, sl_price: float, tp_price: float | None = None, symbol: str | None = None) -> None:
+        """Moves the stop on MT5's side (trailing / breakeven), so it holds even if Pipdesk is offline."""
+        digits = int(self.spec(self.symbol(symbol)).get("digits") or 5) if symbol else 5
+        body = {"actionType": "POSITION_MODIFY", "positionId": str(ref), "stopLoss": round(sl_price, digits)}
+        if tp_price:
+            body["takeProfit"] = round(tp_price, digits)
+        self._do(self.api.trade, body)
+
+    def test(self) -> dict:
+        """Connection check for the Admin page: balance, currency and a few symbol names - no trade."""
+        info = self._do(self.api.account_information)
+        self.currency = info.get("currency") or "USD"
+        found = {}
+        for s in ("XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"):
+            try:
+                found[s] = self.symbol(s)
+            except BrokerError:
+                found[s] = None
+        return {"balance": info.get("balance"), "equity": info.get("equity"), "currency": self.currency,
+                "broker": info.get("broker"), "server": info.get("server"), "trade_allowed": info.get("tradeAllowed"),
+                "symbols": found}
+
+
 def get(name: str):
     if name == "deriv":
         return DerivBroker()
+    if name == "mt5":
+        return MT5Broker()
     s = db.kv_get("bot_settings") or {}
     return PaperBroker(float(s.get("paper_start_balance", 100.0)), s.get("currency", "USD"))
