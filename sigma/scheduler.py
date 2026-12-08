@@ -94,6 +94,13 @@ def _monitor() -> None:
             except Exception as e:
                 _err(f"ideas: {e}")
             try:
+                from . import planwatch
+                n = planwatch.maybe_run()
+                if n:
+                    log.info("plan watch: %d warnings", n)
+            except Exception as e:
+                _err(f"plan watch: {e}")
+            try:
                 from . import practice
                 n = practice.monitor_once()
                 if n:

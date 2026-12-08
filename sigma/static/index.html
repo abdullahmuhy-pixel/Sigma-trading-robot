@@ -454,6 +454,7 @@ button.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
 .paperask{display:flex;flex-direction:column;gap:10px;border-color:var(--accent-line);background:var(--accent-bg)}
 .sharebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}.sharebar button{display:inline-flex;gap:6px;align-items:center}
 .shc{width:min(460px,100%);max-height:calc(100dvh - 40px);overflow:auto;display:flex;flex-direction:column;gap:10px}.shc img{width:100%;border-radius:10px;border:1px solid var(--line)}
+.prwarn{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--down-bg);border:1px solid var(--down-line);font-size:12.5px}.prwarn svg.i{color:var(--down);width:17px;height:17px;flex:none;margin-top:1px}
 /* theme switch */
 .themeseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
 .themeseg button{background:none;color:var(--dim);min-height:30px;padding:4px 11px;border-radius:7px;font-weight:500;font-size:13px}
@@ -1445,7 +1446,7 @@ function paperAskHTML(a){PA=null;
   if(!document.body.classList.contains('member')||!a||!a.entry||!a.stop_loss||!(a.take_profit||(a.take_profits||[]).length)||a.market_closed)return'';
   PA=a;return `<div class="box paperask" id="paperask"><div><b>Paper-trade this analysis?</b>
     <p class="muted small" style="margin:2px 0 0">Puts Sigma's ${esc(a.order_type)} on your demo account with this entry, stop and main target. It's your choice - paper money, not advice.
-    You can close it any time.</p></div>
+    You can close it any time, and Sigma's plan watch will alert you if the price action turns against it.</p></div>
     <div class="row" style="margin:0;justify-content:flex-start"><button id="pa_yes">Yes, paper-trade it</button><button class="ghost" id="pa_no">No thanks</button></div></div>`}
 document.addEventListener('click',async e=>{
   if(e.target.id==='pa_no'){$('#paperask').innerHTML='<p class="muted small" style="margin:0">Not paper-traded. You can still place your own trade with the <b>Trade</b> button.</p>';return}

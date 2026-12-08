@@ -137,7 +137,7 @@ def since(after_id: int = 0, limit: int = 50) -> list[dict]:
     from . import members
     cond, params = members.mine("user_id")
     if members.is_member():      # Sigma's market-scan alerts are for everyone
-        cond = f"({cond} OR (user_id IS NULL AND COALESCE(kind,'scan') IN ('scan','session')))"
+        cond = f"({cond} OR (user_id IS NULL AND COALESCE(kind,'scan') IN ('scan','session','update')))"
     if after_id:
         return db.q(f"SELECT * FROM alerts WHERE id>? AND {cond} ORDER BY id", (after_id, *params))
     return db.q(f"SELECT * FROM alerts WHERE {cond} ORDER BY id DESC LIMIT ?", (*params, limit))[::-1]

@@ -349,6 +349,12 @@ def mine(uid: str) -> dict:
     """The member's practice trades: running ones and the latest closed, plus their record."""
     rows = db.q("SELECT t.*, a.sl plan_sl FROM trades t JOIN analyses a ON a.id=t.analysis_id "
                 "WHERE t.user_id=? AND a.source='manual' ORDER BY t.opened_at DESC LIMIT 100", (uid,))
+    from . import planwatch
+    warn = planwatch.notes([t["id"] for t in rows if t["status"] in ("open", "pending")])
+    for t in rows:
+        if t["id"] in warn:
+            t["watch"] = [{"reason": r, "kind": (planwatch.TEXT[r][0] or ("cancel" if t["status"] == "pending" else "close"))}
+                          for r in warn[t["id"]]]
     return {"running": [t for t in rows if t["status"] in ("open", "pending")],
             "closed": [t for t in rows if t["status"] not in ("open", "pending")][:50],
             "record": record(uid), "max_live": MAX_LIVE}

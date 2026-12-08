@@ -6,6 +6,9 @@
   const f = (x, ref) => x == null ? '-' : (+x).toFixed(dp(ref || x));
   const R = x => x == null ? '-' : `${x > 0 ? '+' : ''}${(+x).toFixed(2)}R`;
   const ic = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
+  const WATCH = { stop_broken: 'price broke the stop level before filling', ran_away: 'price ran toward the target without filling and is turning back',
+    target_hit: 'price reached the target without filling', giveback: 'the profit is being given back - momentum reversing',
+    ema_break: 'candles closing against the 20 EMA - trend turning', read_flipped: "Sigma's fresh read now points the other way" };
 
   // ---------------------------------------------------------------- page section
   function mount() {
@@ -175,6 +178,8 @@
       <div class="pr2 muted small">Entry ${f(t.entry)} · SL ${f(t.sl, t.entry)} · TP ${f(t.tp, t.entry)}${t.exit_price ? ' · exit ' + f(t.exit_price, t.entry) : ''}
         · ${new Date((t.closed_at || t.opened_at) * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
       ${t.note ? `<div class="pr2 small">${esc(t.note)}</div>` : ''}
+      ${(t.watch || []).length ? `<div class="prwarn"><svg class="i"><use href="#i-alert"/></svg><span><b>Sigma's plan watch:</b> ${t.watch.map(w => esc(WATCH[w.reason] || w.reason)).join(' · ')}.
+        Consider ${t.watch.some(w => w.kind === 'cancel') ? 'cancelling the order' : 'closing the trade or moving the stop'} - analysis, not advice.</span></div>` : ''}
       ${live || pend ? `<div class="pr3"><button class="ghost" data-a="edit">Edit stop / target</button><button class="ghost" data-a="close">${live ? 'Close at market' : 'Cancel order'}</button></div>
         <div class="pred" hidden><label>Stop loss<input data-f="sl" type="number" step="any" value="${t.sl}"></label><label>Take profit<input data-f="tp" type="number" step="any" value="${t.tp}"></label>
         <button data-a="save">Save</button></div>` : ''}</div>`;
