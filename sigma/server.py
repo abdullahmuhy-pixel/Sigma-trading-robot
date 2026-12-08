@@ -1411,6 +1411,45 @@ def assetlinks():
 
 # ---------------------------------------------------------------- MT5 (MetaApi)
 
+@app.get("/api/admin/mt5/status")
+def mt5_status():
+    """Owner: what's set up on MetaApi - the bot's account and members' verified accounts."""
+    from . import config, metaapi
+    out = {"token": bool(config.METAAPI_TOKEN), "account_id": bool(config.METAAPI_ACCOUNT_ID), "account": None,
+           "members": {"connected": 0, "active": 0}}
+    try:
+        rows = db.q("SELECT status FROM live_accounts")
+        out["members"] = {"connected": len(rows), "active": sum(r["status"] == "active" for r in rows)}
+    except Exception:
+        pass
+    if out["token"] and out["account_id"]:
+        try:
+            a = metaapi.account(config.METAAPI_ACCOUNT_ID)
+            if a:
+                out["account"] = {k: a.get(k) for k in ("name", "login", "server", "platform", "state", "connectionStatus",
+                                                       "region", "reliability", "type")}
+            else:
+                out["error"] = "MetaApi has no account with that METAAPI_ACCOUNT_ID."
+        except metaapi.MetaApiError as e:
+            out["error"] = str(e)
+    return out
+
+
+@app.post("/api/admin/mt5/{action}")
+def mt5_switch(action: str):
+    """Owner: switch the bot's MetaApi account on (deploy - billed per hour) or off (undeploy)."""
+    from . import config, metaapi
+    if action not in ("deploy", "undeploy"):
+        raise HTTPException(404, "Unknown action.")
+    if not (config.METAAPI_TOKEN and config.METAAPI_ACCOUNT_ID):
+        raise HTTPException(400, "Add METAAPI_TOKEN and METAAPI_ACCOUNT_ID in Render first.")
+    try:
+        (metaapi.deploy if action == "deploy" else metaapi.undeploy)(config.METAAPI_ACCOUNT_ID)
+    except metaapi.MetaApiError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
 @app.get("/api/admin/mt5/test")
 def mt5_test():
     """Owner: check the MT5 connection used by the bot and copy trading (no trade is placed)."""

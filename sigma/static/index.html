@@ -234,7 +234,7 @@ body.store #install,body.store .store-hide{display:none!important}
 .sgseg{margin:10px auto 8px;max-width:900px;width:calc(100% - 20px)}#page-chart .sgseg{margin:8px 10px}
 .mecard{display:flex;gap:16px;align-items:center;margin:6px 0 16px}.mecard h2{margin:0;font-size:22px}
 .livebox{border-color:var(--up-line)}.practicebox{border-color:var(--accent-line)}
-body:not(.live-on) .live-only{display:none!important}
+body.member:not(.live-on) .live-only{display:none!important}
 .melist{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 14px}
 .melist a{display:grid;grid-template-columns:34px 1fr;column-gap:8px;padding:13px 14px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none;align-items:center}
 .melist a:last-child{border-bottom:0}.melist a:hover{background:var(--panel2)}.melist a span{font-size:19px;grid-row:span 2;text-align:center}
@@ -414,6 +414,7 @@ button.wide{width:100%}
 .notice{display:flex;gap:10px;background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:10px;padding:10px 12px;margin:10px 0}
 .notice svg.i{color:var(--accent-ink);margin-top:2px}.notice p{margin:4px 0 0;font-size:13px;color:var(--text);line-height:1.45}
 .notice.warnbox{background:var(--down-bg);border-color:var(--down-line)}.notice.warnbox svg.i{color:var(--down)}
+.mrow{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:13.5px}
 /* theme switch */
 .themeseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
 .themeseg button{background:none;color:var(--dim);min-height:30px;padding:4px 11px;border-radius:7px;font-weight:500;font-size:13px}
@@ -760,9 +761,10 @@ button.wide{width:100%}
     <div class="melist">
       <a href="#bot"><span><svg class="i"><use href="#i-bot"/></svg></span><b>Auto bot</b><em>Real-account bot, copy trading</em></a>
       <a href="#markets"><span><svg class="i"><use href="#i-radar"/></svg></span><b>Robot</b><em>Watchlist, sessions, data sources, learning, backtest, backup</em></a>
-      <a href="#" id="ad_mt5"><span><svg class="i"><use href="#i-plug"/></svg></span><b>Test MT5 connection</b><em id="ad_mt5_line">For the bot and copy trading - needs METAAPI_TOKEN and METAAPI_ACCOUNT_ID in Render</em></a>
       <a href="#community"><span><svg class="i"><use href="#i-shield"/></svg></span><b>Community &amp; reports</b><em>Open/close the community, reports queue (top of Rooms)</em></a>
     </div>
+    <div class="box" id="ad_meta"><h4 style="display:flex;gap:8px;align-items:center;margin-top:0"><svg class="i"><use href="#i-plug"/></svg>MetaApi · MT5 connection</h4>
+      <div id="ad_meta_body"><p class="muted small">Loading…</p></div></div>
     <div id="ad_owner"></div>
   </div></section>
 
@@ -843,7 +845,7 @@ function show(){if(/^#saved\/\d+$/.test(location.hash)){const id=+location.hash.
   document.querySelectorAll('#nav a,#tabbar a,.cmseg a').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(a.dataset.g||'').split(' ').includes(p)));
   document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`)||[...document.querySelectorAll('#nav a')].find(a=>(a.dataset.g||'').split(' ').includes(p))?.querySelector('em');$('#ptitle').textContent=nl?nl.textContent:(p==='profile'?'@'+decodeURIComponent(h.slice(1)):'');
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
-  if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='me')loadMe();if(p==='admin'&&window.SigmaPlans)SigmaPlans.ownerTools('#ad_owner');if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
+  if(p==='admin'&&!document.body.classList.contains('member'))loadMeta();if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='me')loadMe();if(p==='admin'&&window.SigmaPlans)SigmaPlans.ownerTools('#ad_owner');if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
 window.addEventListener('hashchange',show);
 // ---------------- demo account markets
 const MK=[['forex','Forex'],['metal','Gold & metals'],['crypto','Crypto'],['index','Stock indices'],['commodity','Oil & commodities'],['synthetic','Synthetic indices']];
@@ -1001,11 +1003,30 @@ $('#me_edit').onclick=e=>{e.preventDefault();openProfile(false)};
 $('#me_notif').onclick=e=>{e.preventDefault();if(typeof askNotifications==='function')askNotifications();setTimeout(loadMe,1500)};
 $('#me_install').onclick=e=>{e.preventDefault();if(typeof installEvt!=='undefined'&&installEvt)$('#install').click();
   else toast(/iPhone|iPad/.test(navigator.userAgent)?'In Safari: Share → Add to Home Screen.':'Open your browser menu (⋮) and choose Install app / Add to Home screen.')};
-$('#ad_mt5').onclick=async e=>{e.preventDefault();$('#ad_mt5_line').textContent='Connecting to MT5…';
-  try{const r=await api('/api/admin/mt5/test');const miss=Object.entries(r.symbols).filter(([k,v])=>!v).map(([k])=>k);
-    $('#ad_mt5_line').textContent=`✓ ${r.broker||''} ${r.server||''} · balance ${r.balance} ${r.currency}${r.trade_allowed===false?' · ⚠️ trading not allowed (investor password?)':''} · `+
-      Object.entries(r.symbols).filter(([k,v])=>v).map(([k,v])=>k===v?k:`${k}→${v}`).join(', ')+(miss.length?` · not found: ${miss.join(', ')}`:'')}
-  catch(err){$('#ad_mt5_line').textContent='✗ '+err.message}};
+async function loadMeta(){const box=$('#ad_meta_body');let d;
+  try{d=await api('/api/admin/mt5/status')}catch(e){box.innerHTML=`<p class="warn small">${esc(e.message)}</p>`;return}
+  const ok=(b,t)=>`<div class="mrow"><span class="${b?'long':'short'}">${b?'✓':'✗'}</span><span>${t}</span></div>`;
+  const a=d.account,on=a&&a.state==='DEPLOYED';
+  box.innerHTML=ok(d.token,'METAAPI_TOKEN set in Render')+ok(d.account_id,'METAAPI_ACCOUNT_ID set in Render')
+    +(a?`<div class="lv" style="margin-top:8px"><div><span>Account</span><b>${esc(a.name||'')}</b></div><div><span>Login</span><b>${esc(a.login||'')}</b></div>
+       <div><span>Server</span><b>${esc(a.server||'')}</b></div><div><span>Region</span><b>${esc(a.region||'')} · ${esc(a.type||'')} ${esc(a.reliability||'')}</b></div>
+       <div><span>State</span><b class="${on?'long':''}">${on?'Switched on':esc((a.state||'').toLowerCase().replace('_',' '))}</b></div>
+       <div><span>Broker link</span><b class="${a.connectionStatus==='CONNECTED'?'long':'short'}">${esc((a.connectionStatus||'').toLowerCase())}</b></div></div>`:'')
+    +(d.error?`<p class="warn small">${esc(d.error)}</p>`:'')
+    +(!d.token?`<p class="muted small">To connect: sign in at app.metaapi.cloud → API Access → copy the token; MT Accounts → copy the account ID. Paste both into Render → Environment.</p>`:'')
+    +`<div class="mrow"><span>👥</span><span>Members' verified accounts: <b>${d.members.connected}</b> connected, ${d.members.active} verified${d.token?'':' (hidden from members until the token is set)'}</span></div>
+    <p class="muted small" id="ad_mt5_line"></p>
+    <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
+      <button class="ghost" id="ad_mt5" ${d.token&&d.account_id?'':'disabled'}>Test connection</button>
+      ${a?(on?'<button class="ghost danger" id="ad_off">Switch off (stop hourly billing)</button>':'<button class="ghost" id="ad_on">Switch on</button>'):''}</div>
+    <p class="muted small">While switched on MetaApi bills per hour; switch it off when the bot isn't running.</p>`;
+  const t=$('#ad_mt5');if(t)t.onclick=async()=>{$('#ad_mt5_line').textContent='Connecting to MT5 - up to 2 minutes if it was off…';
+    try{const r=await api('/api/admin/mt5/test');const miss=Object.entries(r.symbols).filter(([k,v])=>!v).map(([k])=>k);
+      $('#ad_mt5_line').textContent=`✓ ${r.broker||''} ${r.server||''} · balance ${r.balance} ${r.currency}${r.trade_allowed===false?' · ⚠️ trading not allowed (investor password?)':''} · `+
+        Object.entries(r.symbols).filter(([k,v])=>v).map(([k,v])=>k===v?k:`${k}→${v}`).join(', ')+(miss.length?` · not found: ${miss.join(', ')}`:'');loadMeta()}
+    catch(err){$('#ad_mt5_line').textContent='✗ '+err.message}};
+  const sw=async act=>{try{await post('/api/admin/mt5/'+act,{});toast(act==='deploy'?'Switching on - takes a minute':'Switched off');setTimeout(loadMeta,act==='deploy'?20000:1500)}catch(e){toast(esc(e.message))}};
+  if($('#ad_on'))$('#ad_on').onclick=()=>sw('deploy');if($('#ad_off'))$('#ad_off').onclick=()=>{if(confirm('Switch the MT5 account off? The bot and copy trading to MT5 stop until you switch it on.'))sw('undeploy')}}
 $('#me_live').onclick=e=>{e.preventDefault();$('#livem').classList.add('on');liveDraw()};
 $('#lv_close').onclick=()=>$('#livem').classList.remove('on');
 async function liveDraw(){const box=$('#lv_body');box.innerHTML='<p class="muted">Loading…</p>';let d;
