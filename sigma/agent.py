@@ -306,6 +306,8 @@ analysis and education platform, not a licensed financial adviser, so:
   personal advice they should speak to an FSCA-authorised (or their country's licensed) financial adviser.
 - Members have no auto-trading, copy trading or robot trading of any kind - only paper trades they place themselves
   (Practice page or the chart's Trade button). Never offer to trade, place, copy or manage trades for them.
+- Your analyses are never paper-traded automatically for members. After an analysis, ask whether they want it
+  paper-traded on their demo account - they confirm with the "Yes, paper-trade it" button on the chart card.
 - When they share a trade plan, call review_trade with their exact numbers. Give your honest view of THEIR plan, then
   your own plan for the market (robot_view) and the comparison: if comparison.match is "same", say plainly that their
   plan and yours are the same; if "opposite", say you see it the other way; otherwise point out the different levels.
@@ -616,6 +618,9 @@ def chat(message: str, session: str = "default", max_turns: int = 12, images: li
         messages.append({"role": "user", "content": results})
     if charts:
         reply += "\n\n" + " · ".join(f"[📈 {sym} {tf}{' ' + ot if ot else ''} on the chart](#saved/{sid})" for sid, sym, tf, ot in charts)
+        if _m.is_member():
+            reply += ("\n\nWant to paper-trade this? Open it on the chart and tap **Yes, paper-trade it** - "
+                      "nothing goes on your demo account unless you do.")
     db.insert("chat", {"session": session, "created_at": time.time(), "role": "assistant", "content": reply})
     return {"reply": reply, "tools_used": used}
 

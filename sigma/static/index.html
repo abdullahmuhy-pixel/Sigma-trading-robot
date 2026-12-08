@@ -451,6 +451,7 @@ button.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
 .revh{display:flex;flex-direction:column;gap:2px}.revh b{font-size:15px}
 .revg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.revg>div{background:var(--panel);border-radius:8px;padding:6px 8px}.revg span{display:block;font-size:10.5px;color:var(--dim)}.revg b{font-size:13.5px}
 .revi{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:var(--text)}.revi li{margin:3px 0}
+.paperask{display:flex;flex-direction:column;gap:10px;border-color:var(--accent-line);background:var(--accent-bg)}
 /* theme switch */
 .themeseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
 .themeseg button{background:none;color:var(--dim);min-height:30px;padding:4px 11px;border-radius:7px;font-weight:500;font-size:13px}
@@ -1435,6 +1436,24 @@ function routesHTML(a){const rs=a.entry_routes;if(!rs||!rs.length)return'';
     <div class="rl"><span>Entry</span><b>${f(r.entry)}</b></div><div class="rl"><span>R:R</span><b>${r.rr==null?'-':'1:'+r.rr.toFixed(2)}</b></div>
     <div class="rl"><span>Position size</span><b>${r.size_vs_planned==null?'-':r.size_vs_planned.toFixed(2)+'×'}</b></div>
     <div class="muted small">${esc(r.valid?r.fill:r.note)}</div></div>`).join('')}</div>`}
+// members: after an analysis, ask whether to paper-trade it (nothing is traded unless they say yes)
+let PA=null;
+function paperAskHTML(a){PA=null;
+  if(!document.body.classList.contains('member')||!a||!a.entry||!a.stop_loss||!(a.take_profit||(a.take_profits||[]).length)||a.market_closed)return'';
+  PA=a;return `<div class="box paperask" id="paperask"><div><b>Paper-trade this analysis?</b>
+    <p class="muted small" style="margin:2px 0 0">Puts Sigma's ${esc(a.order_type)} on your demo account with this entry, stop and main target. It's your choice - paper money, not advice.
+    You can close it any time.</p></div>
+    <div class="row" style="margin:0;justify-content:flex-start"><button id="pa_yes">Yes, paper-trade it</button><button class="ghost" id="pa_no">No thanks</button></div></div>`}
+document.addEventListener('click',async e=>{
+  if(e.target.id==='pa_no'){$('#paperask').innerHTML='<p class="muted small" style="margin:0">Not paper-traded. You can still place your own trade with the <b>Trade</b> button.</p>';return}
+  if(e.target.id!=='pa_yes'||!PA)return;const a=PA,b=e.target;b.disabled=true;
+  const side=/^BUY|LONG/.test(a.order_type||a.direction)?'BUY':'SELL',kind=/LIMIT/.test(a.order_type)?'limit':/STOP/.test(a.order_type)?'stop':'market';
+  const tp=a.take_profit||((a.take_profits||[]).find(t=>t.main)||a.take_profits[0]).price;
+  try{const t=await post('/api/practice/order',{symbol:a.code||$('#sym').value,side,kind,entry:a.entry,sl:a.stop_loss,tp,timeframe:a.timeframe,note:"From Sigma's analysis"});
+    $('#paperask').innerHTML=`<p class="small" style="margin:0">✓ ${t.status==='open'?`Paper-traded: ${esc(t.order_type)} filled at ${fx(t.entry)}`:`Paper order placed: ${esc(t.order_type)} at ${fx(t.entry)} - waits for price`}.
+      Find it on the Practice page, where you can close it any time.</p>`;
+    if(window.ChartTools)ChartTools.refreshTrades()}
+  catch(err){b.disabled=false;toast(esc(err.message))}});
 function showCard(a){const ex=a.explanation||{},d=a.deep||{},buy=a.direction==='LONG',look=(d.lookalike_history||{});
   const rr=a.stop_loss&&a.entry?Math.abs(a.take_profit-a.entry)/Math.abs(a.entry-a.stop_loss):null;
   $('#card').innerHTML=`
@@ -1444,6 +1463,7 @@ function showCard(a){const ex=a.explanation||{},d=a.deep||{},buy=a.direction==='
   ${a.blocked_reason?`<p class="warn">Held back: ${esc(a.blocked_reason)}</p>`:''}
   ${a.live_price?`<p class="muted">Live price when the analysis finished: <b>${fx(a.live_price)}</b>${a.live_adjustment?` · order ${esc(a.live_adjustment)} to match it`:''}</p>`:''}
   <div class="grid4">${kv('Entry',fx(a.entry))}${kv('Stop loss',fx(a.stop_loss),'short')}${kv('P(win) at main TP',pct(a.p_win_calibrated))}${kv('Expected R',fx(a.expected_R_after_costs,2),cls(a.expected_R_after_costs))}</div>
+  ${paperAskHTML(a)}
   <div class="box"><h4>Take profits - choose where to close</h4><div class="scroll">${table([['TP',t=>`<b>${t.name}</b>${t.main?' <span class="muted">(main)</span>':''}`],['Price',t=>`<span class="long">${fx(t.price)}</span>`],['Reward',t=>t.r+'R'],
      ['Chance to reach',t=>`<b>${pct(t.p_reach)}</b>`],['Expected R if you close here',t=>`<span class="${cls(t.expected_r_if_closed_here)}">${fx(t.expected_r_if_closed_here,2)}</span>`],['Past look-alikes that got there',t=>t.history_hits||'–']],a.take_profits||[])}</div>
    <p class="muted">Chance to reach = probability price gets to that level before the stop loss. Further targets pay more but are reached less often.</p></div>
