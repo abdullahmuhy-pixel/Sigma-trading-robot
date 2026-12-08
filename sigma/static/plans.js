@@ -30,7 +30,6 @@
     try { d = await api('/api/plans' + (P.cur ? '?currency=' + P.cur : '')); } catch (e) { $('#pl_body').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
     P.data = d;
     draw();
-    if (P.owner) owner();
     const q = new URLSearchParams(location.search);
     if (q.has('paid')) {
       history.replaceState(null, '', '/#plans');
@@ -94,12 +93,12 @@
        <p class="disc">⚠️ ${esc(d.disclaimer || '')} Plans pay for community access and the analysis tools - not for trade calls.</p>`;
   }
 
-  async function owner() {
+  async function owner(target = '#ad_owner') {
     let rev = null;
     try { rev = await api('/api/admin/revenue'); } catch (e) {}
     const subs = rev ? rev.subscriptions.filter(s => s.status === 'active').reduce((a, s) => (a[s.plan] = (a[s.plan] || 0) + s.n, a), {}) : {};
     const month = rev ? rev.last_30_days.map(m => money(m.currency, Math.round(m.total)) + ` (${m.n} payments)`).join(', ') || 'none yet' : '-';
-    $('#pl_owner').innerHTML = `<div class="box"><h4>👑 Owner tools</h4>
+    $(target).innerHTML = `<div class="box"><h4>👑 Owner tools</h4>
       <div class="muted small">Active subscribers: Gold ${subs.gold || 0} · Platinum ${subs.platinum || 0} · Revenue last 30 days: ${month}</div>
       <div class="grant"><input id="gr_user" placeholder="@username"><select id="gr_plan"><option value="gold">Gold</option><option value="platinum">Platinum</option><option value="free">Free (remove)</option></select>
       <input id="gr_days" type="number" min="1" value="30" title="Days"><span class="muted small">days</span><button id="gr_go">Give plan</button></div>
@@ -150,6 +149,10 @@
       } catch (err) { toast(esc(err.message)); }
     }
   });
-  window.SigmaPlans = { init: load };
+  async function ownerTools(target) {
+    const me = window.Sigma ? await Sigma.me().catch(() => null) : null;
+    if (me && me.owner) owner(target);
+  }
+  window.SigmaPlans = { init: load, ownerTools };
   if (location.hash === '#plans') load();
 })();

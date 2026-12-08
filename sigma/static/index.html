@@ -217,6 +217,15 @@ body.member .owner-only{display:none!important}
 .lgimg{width:26px;height:26px;border-radius:7px;vertical-align:-6px;margin-right:2px}
 .pf-danger{margin-top:14px;font-size:12.5px;color:var(--dim)}.pf-danger a{color:var(--dim)}#pf_delete{color:var(--down)}
 body.store #install,body.store .store-hide{display:none!important}
+#side_prof,#install,#side_out,#h_edit{display:none!important}
+.sgseg{margin:10px auto 8px;max-width:900px;width:calc(100% - 20px)}#page-chart .sgseg{margin:8px 10px}
+.mecard{display:flex;gap:16px;align-items:center;margin:6px 0 16px}.mecard h2{margin:0;font-size:22px}
+.melist{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 14px}
+.melist a{display:grid;grid-template-columns:34px 1fr;column-gap:8px;padding:13px 14px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none;align-items:center}
+.melist a:last-child{border-bottom:0}.melist a:hover{background:var(--panel2)}.melist a span{font-size:19px;grid-row:span 2;text-align:center}
+.melist a em{grid-column:2;font-style:normal;color:var(--dim);font-size:12.5px}.melist a.danger b{color:var(--down)}
+.lnkrow{color:var(--text);text-decoration:none}.sigma{font-weight:800;font-size:19px;line-height:1}
+@media(max-width:900px){#burger{display:none!important}.hlogo{display:inline-flex!important}}
 .planb{display:inline-block;margin-top:4px;font:700 11px var(--mono);padding:2px 8px;border-radius:20px;text-decoration:none}
 .planb.free{background:#2a2410;color:var(--accent)}.planb.gold{background:#3a2a07;color:#fcd34d}.planb.platinum{background:#1f2a3d;color:#c7d2fe}
 .plans{max-width:1050px}.plan-now{display:flex;gap:24px;justify-content:space-between;flex-wrap:wrap;align-items:center}
@@ -349,21 +358,16 @@ body.store #install,body.store .store-hide{display:none!important}
   <div class="me" id="sideme"><div class="av sm" id="side_av"></div><div><b id="side_name">Pipdesk</b><div class="muted small" id="side_sub">Trading community</div><a href="#plans" class="planb free" id="side_plan">Free · Upgrade</a></div></div>
   <nav id="nav">
     <a href="#home" data-p="home"><span>🏠</span><em>Home</em></a>
-    <a href="#community" data-p="community"><span>🌍</span><em>Rooms</em></a>
-    <a href="#ideas" data-p="ideas"><span>💡</span><em>Trade ideas</em></a>
-    <a href="#groups" data-p="groups"><span>👥</span><em>Groups</em></a>
-    <a href="#leaders" data-p="leaders"><span>🏆</span><em>Leaderboard</em></a>
-    <a href="#chat" data-p="chat"><span>💬</span><em>Ask Sigma</em></a>
-    <a href="#chart" data-p="chart"><span>📈</span><em>Chart &amp; analysis</em></a>
-    <a href="#paper" data-p="paper"><span>💰</span><em>Paper trading</em></a>
-    <a href="#markets" data-p="markets"><span>📡</span><em>Markets &amp; signals</em></a>
-    <a href="#bot" data-p="bot" class="owner-only"><span>🤖</span><em>Auto bot</em></a>
-    <a href="#plans" data-p="plans"><span>💎</span><em>Plans</em></a>
+    <a href="#community" data-p="community" data-g="community ideas groups leaders"><span>👥</span><em>Community</em></a>
+    <a href="#chat" data-p="chat" data-g="chat chart markets"><span>Σ</span><em>Sigma</em></a>
+    <a href="#paper" data-p="paper"><span>💰</span><em>Practice</em></a>
+    <a href="#me" data-p="me" data-g="me plans profile"><span>👤</span><em>Me</em></a>
+    <a href="#admin" data-p="admin" data-g="admin bot" class="owner-only"><span>🛠️</span><em>Admin</em></a>
   </nav>
   <div class="sidefoot">
-    <button class="ghost wide" id="side_prof"><span>👤</span><em>Edit profile</em></button>
-    <button class="ghost wide" id="install"><span>⬇</span><em>Install app</em></button>
-    <button class="ghost wide" id="side_out"><span>↩</span><em>Sign out</em></button>
+    <button class="ghost wide" id="side_prof" hidden><span>👤</span><em>Edit profile</em></button>
+    <button class="ghost wide" id="install" hidden><span>⬇</span><em>Install app</em></button>
+    <button class="ghost wide" id="side_out" hidden><span>↩</span><em>Sign out</em></button>
     <p class="sidedisc">Analysis & education, not financial advice. Trading is high risk.</p>
   </div>
 </aside>
@@ -380,11 +384,10 @@ body.store #install,body.store .store-hide{display:none!important}
 </header>
 <nav id="tabbar">
   <a href="#home" data-p="home"><span>🏠</span>Home</a>
-  <a href="#ideas" data-p="ideas" data-g="community ideas groups leaders"><span>🌍</span>Community</a>
-  <a href="#chat" data-p="chat"><span>💬</span>Ask</a>
-  <a href="#chart" data-p="chart"><span>📈</span>Chart</a>
-  <a href="#markets" data-p="markets"><span>📡</span>Markets</a>
-  <a href="#" id="tabmore"><span>☰</span>More</a>
+  <a href="#community" data-p="community" data-g="community ideas groups leaders"><span>👥</span>Community</a>
+  <a href="#chat" data-p="chat" data-g="chat chart markets"><span class="sigma">Σ</span>Sigma</a>
+  <a href="#paper" data-p="paper"><span>💰</span>Practice</a>
+  <a href="#me" data-p="me" data-g="me plans profile admin bot"><span>👤</span>Me</a>
 </nav>
 <main>
   <section class="page" id="page-home"><div class="wrap home">
@@ -395,14 +398,14 @@ body.store #install,body.store .store-hide{display:none!important}
     <div class="cols">
       <div class="box"><h4>Your demo account</h4><div id="h_acct" class="muted">…</div>
         <a class="lnk" href="#paper">Open demo account →</a></div>
-      <div class="box"><h4>Quick actions</h4><div class="qa">
-        <a class="qbtn" href="#chart">📈 Analyse a market</a><a class="qbtn" href="#chat">💬 Ask Sigma</a>
-        <a class="qbtn" href="#markets">📡 Sigma's signals</a><a class="qbtn" href="#paper">💰 Paper trade</a></div></div>
+      <div class="box"><h4>Do something</h4><div class="qa">
+        <a class="qbtn" href="#chat">Σ Ask Sigma</a><a class="qbtn" href="#ideas" id="h_post">💡 Post an idea</a>
+        <a class="qbtn" href="#community">👥 Open the chat</a></div></div>
     </div>
-    <div class="box"><h4>Sigma's latest signals</h4><div id="h_sig" class="muted">…</div></div>
-    <div class="box soon"><h4>🌍 Community rooms are here</h4><p class="muted">Live rooms for gold, the majors, JPY pairs, crypto and every
-      session. Share trade ideas that Sigma grades automatically, build a verified track record and climb the leaderboard.</p>
-      <a class="lnk" href="#community">Open the rooms →</a> · <a class="lnk" href="#ideas">Trade ideas →</a> · <a class="lnk" href="#leaders">Leaderboard →</a></div>
+    <div class="cols">
+      <div class="box"><h4>Sigma's latest setups</h4><div id="h_sig" class="muted">…</div><a class="lnk" href="#markets">All setups →</a></div>
+      <div class="box"><h4>Trending ideas</h4><div id="h_ideas" class="muted">…</div><a class="lnk" href="#ideas">All ideas →</a></div>
+    </div>
     <p class="muted small">Pipdesk is a community and analysis tool for education, not financial advice. Trading carries a high risk of loss.</p>
   </div></section>
 
@@ -452,16 +455,17 @@ body.store #install,body.store .store-hide{display:none!important}
   </div></section>
 
   <section class="page" id="page-chat">
+    <div class="seg sgseg"><a href="#chat" data-p="chat">💬 Ask</a><a href="#chart" data-p="chart">📈 Chart</a><a href="#markets" data-p="markets">📡 Setups</a></div>
     <div id="msgs"></div>
     <div class="quick">
       <button class="ghost" data-q="Scan the watchlist on H1 and give me the best signals with order types">Scan H1</button>
-      <button class="ghost" data-q="Scan the Deriv synthetic indices (Volatility, Boom/Crash, Jump, Step) on M15 and rank the best setups">Scan synthetics</button>
+      <button class="ghost owner-only" data-q="Scan the Deriv synthetic indices (Volatility, Boom/Crash, Jump, Step) on M15 and rank the best setups">Scan synthetics</button>
       <button class="ghost" data-q="Scan BTCUSD, ETHUSD and the other main Deriv crypto pairs on H1 and give me the best setup">Scan crypto</button>
-      <button class="ghost" data-fill="My real account has 10000 ZAR. I want to make 1000 ZAR this week. Make a plan and find me trades.">Set my goal</button>
+      <button class="ghost owner-only" data-fill="My real account has 10000 ZAR. I want to make 1000 ZAR this week. Make a plan and find me trades.">Set my goal</button>
       <button class="ghost" data-fill="Review my trade: BUY EURUSD on H1, entry 1.0850, stop loss 1.0820, take profit 1.0920">Review my trade</button>
       <button class="ghost" data-q="How is the demo account doing? Show balance, profit today, this week and open trades.">Demo account</button>
       <button class="ghost" data-q="What high-impact news is coming in the next 24 hours?">News today</button>
-      <button class="ghost" data-q="What have you learned so far? Include the long vs short balance.">What have you learned?</button>
+      <button class="ghost owner-only" data-q="What have you learned so far? Include the long vs short balance.">What have you learned?</button>
     </div>
     <div id="attach"></div>
     <form id="chatform"><label title="Attach chart screenshot" style="cursor:pointer;align-self:center;font-size:22px;padding:0 4px">📎<input id="file" type="file" accept="image/*" multiple hidden></label>
@@ -469,6 +473,7 @@ body.store #install,body.store .store-hide{display:none!important}
   </section>
 
   <section class="page" id="page-chart">
+    <div class="seg sgseg"><a href="#chat" data-p="chat">💬 Ask</a><a href="#chart" data-p="chart">📈 Chart</a><a href="#markets" data-p="markets">📡 Setups</a></div>
     <div class="bar">
       <input type="hidden" id="sym" value="frxEURUSD">
       <button type="button" class="ghost" id="symbtn">🔍 <span id="symname">EUR/USD</span> ▾</button>
@@ -485,7 +490,7 @@ body.store #install,body.store .store-hide{display:none!important}
   </section>
 
   <section class="page" id="page-paper"><div class="wrap">
-    <h3>Demo account</h3>
+    <h3>Practice · demo account</h3><p class="muted small" style="margin-top:-6px">Paper money that follows Sigma's setups and every market you analyse - learn without risking a cent.</p>
     <div class="grid4" id="acctkpi"></div>
     <canvas id="eq"></canvas>
     <div class="box"><h4>Account settings</h4>
@@ -546,10 +551,11 @@ body.store #install,body.store .store-hide{display:none!important}
   </div></section>
 
   <section class="page" id="page-markets"><div class="wrap">
+    <div class="seg sgseg"><a href="#chat" data-p="chat">💬 Ask</a><a href="#chart" data-p="chart">📈 Chart</a><a href="#markets" data-p="markets">📡 Setups</a></div>
     <p class="disc top">⚠️ Sigma's market scan is automated analysis for education - not financial advice or a recommendation to trade. Past results don't guarantee future ones.</p>
     <div class="tabs">
-      <div class="tab on" data-s="opps">Opportunities</div><div class="tab owner-only" data-s="watch">Watchlist</div><div class="tab owner-only" data-s="sessions">Sessions</div><div class="tab" data-s="journal">Journal</div><div class="tab" data-s="signals">All signals</div>
-      <div class="tab" data-s="perf">Robot performance</div><div class="tab" data-s="learn">Learning</div>
+      <div class="tab on" data-s="opps">Live setups</div><div class="tab owner-only" data-s="watch">Watchlist</div><div class="tab owner-only" data-s="sessions">Sessions</div><div class="tab" data-s="journal">Journal</div><div class="tab" data-s="signals">All signals</div>
+      <div class="tab" data-s="perf">Track record</div><div class="tab owner-only" data-s="learn">Learning</div>
       <div class="tab owner-only" data-s="bt">Backtest</div><div class="tab" data-s="cal">Calendar</div><div class="tab owner-only" data-s="src">Sources</div>
     </div>
     <div class="sub on" id="s-opps"></div>
@@ -570,6 +576,37 @@ body.store #install,body.store .store-hide{display:none!important}
     <div class="sub" id="s-src"></div>
   </div></section>
   <section class="page" id="page-profile"><div class="wrap ideas" id="pf_page"></div></section>
+
+  <section class="page" id="page-me"><div class="wrap ideas">
+    <div class="mecard"><div class="av lg" id="me_av"></div><div><h2 id="me_name">Me</h2><div class="muted" id="me_user"></div>
+      <a href="#plans" class="planb free" id="me_plan">Free · Upgrade</a></div></div>
+    <div class="melist">
+      <a href="#" id="me_profile"><span>🪪</span><b>My public profile</b><em>Stats, badges, ideas, groups</em></a>
+      <a href="#" id="me_edit"><span>✏️</span><b>Edit profile</b><em>Name, photo, country, markets</em></a>
+      <a href="#plans"><span>💎</span><b>Plan &amp; usage</b><em id="me_planline">See what's included</em></a>
+      <a href="#" id="me_notif"><span>🔔</span><b>Notifications</b><em id="me_notifline">Alerts for setups and your groups</em></a>
+      <a href="#" id="me_install" class="store-hide"><span>⬇</span><b>Install the app</b><em>Home screen, full screen, notifications</em></a>
+      <a href="#admin" class="owner-only"><span>🛠️</span><b>Admin</b><em>Auto bot, robot, owner tools</em></a>
+    </div>
+    <div class="melist">
+      <a href="/guidelines" target="_blank"><span>🤝</span><b>Community guidelines</b></a>
+      <a href="/terms" target="_blank"><span>📄</span><b>Terms</b></a><a href="/privacy" target="_blank"><span>🔒</span><b>Privacy</b></a>
+      <a href="/risk" target="_blank"><span>⚠️</span><b>Risk disclosure</b></a>
+      <a href="mailto:info.pipdesk@gmail.com"><span>✉️</span><b>Contact support</b><em>info.pipdesk@gmail.com</em></a>
+    </div>
+    <div class="melist"><a href="#" id="me_out"><span>↩</span><b>Sign out</b></a><a href="#" id="me_delete" class="danger"><span>🗑️</span><b>Delete my account</b></a></div>
+    <p class="muted small">Pipdesk is a community and analysis tool for education, not financial advice. Trading carries a high risk of loss.</p>
+  </div></section>
+
+  <section class="page" id="page-admin"><div class="wrap ideas">
+    <h3>Admin</h3><p class="muted small" style="margin-top:-6px">Only you see this.</p>
+    <div class="melist">
+      <a href="#bot"><span>🤖</span><b>Auto bot</b><em>Real-account bot, copy trading</em></a>
+      <a href="#markets"><span>📡</span><b>Robot</b><em>Watchlist, sessions, data sources, learning, backtest, backup</em></a>
+      <a href="#community"><span>🛡️</span><b>Community &amp; reports</b><em>Open/close the community, reports queue (top of Rooms)</em></a>
+    </div>
+    <div id="ad_owner"></div>
+  </div></section>
 
   <section class="page" id="page-plans"><div class="wrap plans">
     <div id="pl_owner"></div><div id="pl_body"><p class="muted">Loading…</p></div>
@@ -642,13 +679,13 @@ const dirTxt=(d,o)=>`<span class="${d>0?'long':'short'}">${esc(o||(d>0?'BUY':'SE
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString('en-ZA',{timeZone:TZ})+' SAST',1000);
 
 // ---------------- pages (each has its own address: #chat, #chart, #paper, #markets)
-const PAGES=['home','profile','community','ideas','groups','leaders','plans','chat','chart','paper','markets','bot'];
+const PAGES=['home','me','admin','profile','community','ideas','groups','leaders','plans','chat','chart','paper','markets','bot'];
 function show(){const h=location.hash.slice(1);const p=h.startsWith('@')?'profile':PAGES.includes(h)?h:'home';
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
   document.querySelectorAll('#nav a,#tabbar a,.cmseg a').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(a.dataset.g||'').split(' ').includes(p)));
-  document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`);$('#ptitle').textContent=nl?nl.textContent:(p==='profile'?'@'+decodeURIComponent(h.slice(1)):'');
+  document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`)||[...document.querySelectorAll('#nav a')].find(a=>(a.dataset.g||'').split(' ').includes(p))?.querySelector('em');$('#ptitle').textContent=nl?nl.textContent:(p==='profile'?'@'+decodeURIComponent(h.slice(1)):'');
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
-  if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
+  if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='me')loadMe();if(p==='admin'&&window.SigmaPlans)SigmaPlans.ownerTools('#ad_owner');if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
 window.addEventListener('hashchange',show);
 // ---------------- demo account markets
 const MK=[['forex','Forex'],['metal','Gold & metals'],['crypto','Crypto'],['index','Stock indices'],['commodity','Oil & commodities'],['synthetic','Synthetic indices']];
@@ -686,6 +723,10 @@ async function loadHome(){avatarHTML($('#h_av'),PROF);
   api('/api/signals?limit=6').then(rows=>{$('#h_sig').innerHTML=rows.length?rows.map(r=>`<div class="sigrow"><span class="muted small">${fmtT(r.created_at)}</span>
     ${dirTxt(r.direction,r.order_type)} <b>${esc(r.symbol)}</b> <span class="muted">${esc(r.timeframe)}</span><span class="spacer"></span>
     <span class="small">${r.status?esc(r.status):''}${r.r_multiple!=null&&r.status!=='open'?` ${r.r_multiple>0?'+':''}${r.r_multiple.toFixed(1)}R`:''}</span></div>`).join(''):'No signals yet today.'}).catch(()=>{});
+  api('/api/ideas').then(rows=>{rows=rows.filter(r=>!(window.PIPDESK_BLOCKED&&PIPDESK_BLOCKED.has(r.author.id))).sort((a,b)=>(b.likes||0)-(a.likes||0)).slice(0,5);
+    $('#h_ideas').innerHTML=rows.length?rows.map(r=>`<a class="sigrow lnkrow" href="#@${esc(r.author.username)}"><b>${esc(r.symbol)}</b>
+      <span class="${r.direction==='BUY'?'long':'short'}">${r.direction}</span><span class="muted small">@${esc(r.author.username)}</span><span class="spacer"></span>
+      <span class="small">${r.r_multiple!=null&&r.status!=='open'&&r.status!=='pending'?(r.r_multiple>0?'+':'')+r.r_multiple.toFixed(1)+'R':esc(r.status)} · ♥ ${r.likes||0}</span></a>`).join(''):'No ideas yet - be the first to post one.'}).catch(()=>{$('#h_ideas').textContent='–'});
   const p=await myProfile();if(p){avatarHTML($('#h_av'),p);$('#h_hi').textContent=`Welcome back, ${p.display_name||'@'+p.username}`}}
 $('#h_snap').onclick=e=>{const t=e.target.closest('.tile');if(!t)return;const i=(SYMS||[]).find(x=>x.symbol.replace(/^frx/,'')===t.dataset.sym||x.symbol===t.dataset.sym);
   setSymbol(i?i.symbol:t.dataset.sym);location.hash='#chart'};
@@ -733,10 +774,21 @@ setTimeout(async()=>{const p=await myProfile();let later=0;try{later=+localStora
 // ---------------- menu (phones & tablets)
 const openMenu=on=>document.body.classList.toggle('menu',on);
 $('#burger').onclick=()=>openMenu(true);$('#sideclose').onclick=()=>openMenu(false);$('#backdrop').onclick=()=>openMenu(false);
-$('#tabmore').onclick=e=>{e.preventDefault();openMenu(true)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)});
 $('#side_prof').onclick=()=>{openMenu(false);openProfile(false)};
 window.openProfile=openProfile;
+async function loadMe(){const p=await myProfile().catch(()=>null);if(p){avatarHTML($('#me_av'),p);$('#me_name').textContent=p.display_name||'@'+p.username;
+    $('#me_user').textContent='@'+p.username+(p.country?' · '+p.country:'')}
+  await drawPlanBadge().catch(()=>{});const b=$('#side_plan'),m=$('#me_plan');if(b){m.className=b.className;m.textContent=b.textContent}
+  api('/api/plans').then(d=>{const u=d.usage;$('#me_planline').textContent=`Today: ${u.chat.used}/${u.chat.limit} Ask Sigma · ${u.analysis.used}/${u.analysis.limit} chart analyses`}).catch(()=>{});
+  const on=('Notification' in window)&&Notification.permission==='granted';$('#me_notifline').textContent=on?'On for this device':'Off - tap to turn on'}
+$('#me_profile').onclick=async e=>{e.preventDefault();const p=await myProfile().catch(()=>null);if(p&&p.username)location.hash='#@'+p.username};
+$('#me_edit').onclick=e=>{e.preventDefault();openProfile(false)};
+$('#me_notif').onclick=e=>{e.preventDefault();if(typeof askNotifications==='function')askNotifications();setTimeout(loadMe,1500)};
+$('#me_install').onclick=e=>{e.preventDefault();if(typeof installEvt!=='undefined'&&installEvt)$('#install').click();
+  else toast(/iPhone|iPad/.test(navigator.userAgent)?'In Safari: Share → Add to Home Screen.':'Open your browser menu (⋮) and choose Install app / Add to Home screen.')};
+$('#me_out').onclick=e=>{e.preventDefault();$('#signout').onclick()};
+$('#me_delete').onclick=e=>{e.preventDefault();$('#pf_delete').click()};
 $('#pf_delete').onclick=async e=>{e.preventDefault();
   const t=prompt('This permanently deletes your Pipdesk account: your profile, messages, photos, voice notes, ideas and groups you own. Trades you posted in other people\'s groups stay there anonymously. An active subscription is cancelled.\n\nType DELETE to confirm.');
   if(!t||t.trim().toUpperCase()!=='DELETE')return;
