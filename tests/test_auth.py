@@ -61,3 +61,26 @@ def test_request_header_or_cookie(supa):
     assert auth.from_request({"authorization": "Bearer tok-owner"}, {})["owner"]
     assert auth.from_request({}, {"sigma_at": "tok-member"})["id"] == "u2"
     assert auth.from_request({}, {}) is None
+
+
+def test_community_switch_opens_waitlist(supa, monkeypatch):
+    from sigma import db
+    store = {"community_open": False}
+    monkeypatch.setattr(db, "q1", lambda sql, a=(): {"value": store["community_open"]} if "app_settings" in sql else None)
+    monkeypatch.setattr(db, "execute", lambda sql, a=(): store.update(community_open=a[0] == "true"))
+    auth._open_cache.update(t=0, v=False)
+    assert auth.verify("tok-member")["access"] == "waitlist"
+    auth.set_community_open(True)
+    assert store["community_open"] is True
+    assert auth.verify("tok-member")["access"] == "full"      # token cache was cleared by the switch
+    auth.set_community_open(False)
+    assert auth.verify("tok-member")["access"] == "waitlist"
+
+
+def test_settings_read_failure_keeps_last_value(supa, monkeypatch):
+    from sigma import db
+    def boom(*a, **k):
+        raise RuntimeError("db down")
+    monkeypatch.setattr(db, "q1", boom)
+    auth._open_cache.update(t=0, v=True)
+    assert auth.community_open() is True

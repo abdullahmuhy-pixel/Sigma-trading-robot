@@ -150,6 +150,34 @@ a.btn,label.btn{display:inline-block;cursor:pointer;padding:8px 14px;border-radi
 #notif h2{margin:0 0 8px;font-size:19px}#notif p{color:var(--dim);margin:0 0 14px}
 #notif .row{display:flex;gap:8px;justify-content:flex-end}
 body.member .owner-only{display:none!important}
+#page-community.on{display:block;overflow:hidden}
+.cm{display:grid;grid-template-columns:240px minmax(0,1fr);height:100%}
+.cm-rooms{border-right:1px solid var(--line);overflow:auto;padding:10px 8px;background:var(--panel)}
+.rg{color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:12px 10px 4px}
+.room{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;color:var(--dim);padding:8px 10px;border-radius:8px;font-weight:600}
+.room:hover{background:var(--panel2);color:var(--text)}.room.on{background:var(--panel2);color:var(--text);box-shadow:inset 3px 0 0 var(--accent)}
+.cm-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.cm-head{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}.cm-title{font-weight:700;font-size:16px}
+#cm_pick{display:none}.cm-staff{display:none;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 14px;border-bottom:1px solid var(--line);background:#16130a}
+.cm-msgs{flex:1;overflow:auto;padding:8px 6px}.pad{padding:14px}.pad-x{padding:0 14px 8px}.tiny{font-size:11px}
+.cm-m{display:flex;gap:10px;padding:8px 10px;border-radius:10px}.cm-m:hover{background:#ffffff06}
+.cm-m .b{min-width:0;flex:1}.cm-m .h{font-size:13px}.cm-m .t{font-size:11px;margin-left:4px}.cm-m .txt{margin-top:2px;word-wrap:break-word;white-space:normal}
+.cm-m.mine .h b{color:var(--accent)}.cm-m.del{opacity:.6}
+.av.xs{width:34px;height:34px;font-size:14px;border-width:1px}
+.quote{border-left:3px solid var(--line);padding:2px 8px;margin:3px 0;color:var(--dim);font-size:12.5px}
+.acts{display:flex;gap:4px;margin-top:3px;opacity:0;transition:opacity .15s}.cm-m:hover .acts,.rep .acts{opacity:1}
+.acts button{background:none;border:0;color:var(--dim);font-size:12px;padding:2px 6px;font-weight:600}.acts button:hover{color:var(--text)}
+@media(hover:none){.acts{opacity:1}}
+.bdg{font:700 10px var(--mono);padding:1px 5px;border-radius:5px;vertical-align:1px}.bdg.adm{background:#3a2a07;color:var(--accent)}
+.bdg.mod{background:#0f2c47;color:var(--blue)}.bdg.ver{background:#123622;color:var(--up)}
+.cm-reply{display:none;padding:6px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--dim)}.cm-reply .x{background:none;border:0;color:var(--dim);padding:0 6px}
+.cm-compose{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}.cm-compose textarea{height:46px}
+.more{display:block;margin:6px auto 10px}
+@media(max-width:900px){
+ .cm{grid-template-columns:minmax(0,1fr)}#cm_pick{display:inline-block}
+ .cm-rooms{position:fixed;top:0;bottom:0;left:0;width:min(280px,80vw);z-index:58;transform:translateX(-105%);transition:transform .2s;box-shadow:0 0 40px #0008}
+ body.rooms-open .cm-rooms{transform:none}
+}
 .home .hero{display:flex;align-items:center;gap:14px;padding:18px 0 6px}
 .av{width:56px;height:56px;border-radius:50%;background:var(--panel2) center/cover no-repeat;border:2px solid var(--line);display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--accent);flex:0 0 auto}
 .home .hi{font-size:20px;font-weight:700}#h_edit{white-space:nowrap}.small{font-size:12px}
@@ -170,6 +198,7 @@ body.member .owner-only{display:none!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/session.js"></script>
+<script src="/community.js" defer></script>
 </head>
 <body>
 <div id="prof"><div class="card">
@@ -192,6 +221,7 @@ body.member .owner-only{display:none!important}
   <div class="me" id="sideme"><div class="av sm" id="side_av"></div><div><b id="side_name">Sigma</b><div class="muted small" id="side_sub">Trading community</div></div></div>
   <nav id="nav">
     <a href="#home" data-p="home"><span>🏠</span><em>Home</em></a>
+    <a href="#community" data-p="community"><span>🌍</span><em>Community</em></a>
     <a href="#chat" data-p="chat"><span>💬</span><em>Ask Sigma</em></a>
     <a href="#chart" data-p="chart"><span>📈</span><em>Chart &amp; analysis</em></a>
     <a href="#paper" data-p="paper"><span>💰</span><em>Paper trading</em></a>
@@ -217,9 +247,9 @@ body.member .owner-only{display:none!important}
 </header>
 <nav id="tabbar">
   <a href="#home" data-p="home"><span>🏠</span>Home</a>
+  <a href="#community" data-p="community"><span>🌍</span>Rooms</a>
   <a href="#chat" data-p="chat"><span>💬</span>Ask</a>
   <a href="#chart" data-p="chart"><span>📈</span>Chart</a>
-  <a href="#paper" data-p="paper"><span>💰</span>Paper</a>
   <a href="#markets" data-p="markets"><span>📡</span>Markets</a>
   <a href="#" id="tabmore"><span>☰</span>More</a>
 </nav>
@@ -237,9 +267,24 @@ body.member .owner-only{display:none!important}
         <a class="qbtn" href="#markets">📡 Sigma's signals</a><a class="qbtn" href="#paper">💰 Paper trade</a></div></div>
     </div>
     <div class="box"><h4>Sigma's latest signals</h4><div id="h_sig" class="muted">…</div></div>
-    <div class="box soon"><h4>🌍 Community - coming soon</h4><p class="muted">Live rooms for every market and session, an ideas feed
-      where every call is graded automatically, verified track records and leaderboards.</p></div>
+    <div class="box soon"><h4>🌍 Community rooms are here</h4><p class="muted">Live rooms for gold, the majors, JPY pairs, crypto and every
+      session. Coming next: an ideas feed where every call is graded automatically, verified track records and leaderboards.</p>
+      <a class="lnk" href="#community">Open the rooms →</a></div>
     <p class="muted small">Sigma is a community and analysis tool for education, not financial advice. Trading carries a high risk of loss.</p>
+  </div></section>
+
+  <section class="page" id="page-community"><div class="cm">
+    <aside class="cm-rooms" id="cm_rooms"></aside>
+    <div class="cm-main">
+      <div class="cm-head"><button class="ghost" id="cm_pick" title="Rooms">☰ Rooms</button>
+        <div><div class="cm-title" id="cm_title">Community</div><div class="muted small" id="cm_desc"></div></div></div>
+      <div class="cm-staff" id="cm_staff"></div>
+      <div class="cm-msgs" id="cm_msgs"><p class="muted pad">Loading…</p></div>
+      <div class="cm-reply" id="cm_reply"></div>
+      <div class="cm-compose"><textarea id="cm_text" maxlength="2000" placeholder="Message the room…"></textarea>
+        <button id="cm_send">Send</button></div>
+      <div class="muted tiny pad-x">Be respectful. No financial advice for money, no "send me funds to manage", no spam - report anything suspicious.</div>
+    </div>
   </div></section>
 
   <section class="page" id="page-chat">
@@ -424,13 +469,13 @@ const dirTxt=(d,o)=>`<span class="${d>0?'long':'short'}">${esc(o||(d>0?'BUY':'SE
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString('en-ZA',{timeZone:TZ})+' SAST',1000);
 
 // ---------------- pages (each has its own address: #chat, #chart, #paper, #markets)
-const PAGES=['home','chat','chart','paper','markets','bot'];
+const PAGES=['home','community','chat','chart','paper','markets','bot'];
 function show(){const p=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'home';
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
   document.querySelectorAll('#nav a,#tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.p===p));
   document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`);$('#ptitle').textContent=nl?nl.textContent:'';
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
-  if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='chat')$('#msgs').scrollTop=1e9}
+  if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='chat')$('#msgs').scrollTop=1e9}
 window.addEventListener('hashchange',show);
 // ---------------- demo account markets
 const MK=[['forex','Forex'],['metal','Gold & metals'],['crypto','Crypto'],['index','Stock indices'],['commodity','Oil & commodities'],['synthetic','Synthetic indices']];

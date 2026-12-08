@@ -89,6 +89,11 @@ def me(request: Request):
     return u
 
 
+@app.get("/community.js")
+def community_js():
+    return FileResponse(STATIC / "community.js", media_type="application/javascript")
+
+
 @app.get("/session.js")
 def session_js():
     return FileResponse(STATIC / "session.js", media_type="application/javascript")
@@ -292,6 +297,80 @@ def snapshot():
                 out.append({"symbol": sym, "name": sym, "price": None, "error": str(e)[:80]})
         return out
     return {"markets": cached("home_snapshot", 60, load), "at": time.time()}
+
+
+@app.get("/api/admin/community")
+def community_state():
+    from . import auth
+    return {"open": auth.community_open(), "env_forced": config.SIGNUPS_OPEN}
+
+
+class CommunityIn(BaseModel):
+    open: bool
+
+
+@app.post("/api/admin/community")
+def community_switch(body: CommunityIn):
+    from . import auth
+    return {"open": auth.set_community_open(body.open)}
+
+
+def _staff(request: Request) -> dict:
+    u = getattr(request.state, "user", None)
+    legacy = u is None                      # owner on the device password
+    if not legacy and not (u.get("owner") or u.get("role") in ("admin", "moderator")):
+        raise HTTPException(403, "moderators only")
+    return u or {"id": None, "owner": True}
+
+
+class BanIn(BaseModel):
+    user_id: str
+    days: float | None = 1                  # None = permanently
+    message_id: int | None = None           # also remove this message
+
+
+@app.post("/api/mod/ban")
+def mod_ban(body: BanIn, request: Request):
+    me_ = _staff(request)
+    target = db.q1("SELECT id, role FROM public.profiles WHERE id = ?::uuid", (body.user_id,))
+    if not target:
+        raise HTTPException(404, "member not found")
+    if target["role"] in ("admin", "moderator") and not me_.get("owner"):
+        raise HTTPException(403, "only the owner can ban staff")
+    until = "infinity" if body.days is None else None
+    if until:
+        db.execute("UPDATE public.profiles SET banned_until = 'infinity' WHERE id = ?::uuid", (body.user_id,))
+    else:
+        db.execute("UPDATE public.profiles SET banned_until = now() + make_interval(secs => ?) WHERE id = ?::uuid",
+                   (float(body.days) * 86400, body.user_id))
+    if body.message_id:
+        db.execute("UPDATE public.messages SET deleted_at = now(), deleted_by = ?::uuid WHERE id = ?",
+                   (me_.get("id"), body.message_id))
+    return {"ok": True}
+
+
+@app.post("/api/mod/unban")
+def mod_unban(body: BanIn, request: Request):
+    _staff(request)
+    db.execute("UPDATE public.profiles SET banned_until = NULL WHERE id = ?::uuid", (body.user_id,))
+    return {"ok": True}
+
+
+class RoleIn(BaseModel):
+    user_id: str
+    role: str
+
+
+@app.post("/api/admin/role")
+def admin_role(body: RoleIn):
+    """Owner makes a member a moderator (or back)."""
+    if body.role not in ("member", "moderator"):
+        raise HTTPException(400, "role must be member or moderator")
+    db.execute("UPDATE public.profiles SET role = ? WHERE id = ?::uuid AND role <> 'admin'", (body.role, body.user_id))
+    from . import auth
+    with auth._lock:
+        auth._cache.clear()
+    return {"ok": True}
 
 
 @app.get("/api/saved")

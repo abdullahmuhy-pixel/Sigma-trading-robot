@@ -62,6 +62,33 @@ def verify(token: str | None) -> dict | None:
     return user
 
 
+_open_cache = {"t": 0.0, "v": False}
+
+
+def community_open() -> bool:
+    """One switch for everything: SIGNUPS_OPEN in Render, or the 'community_open' setting you flip in the app."""
+    if config.SIGNUPS_OPEN:
+        return True
+    now = time.time()
+    if now - _open_cache["t"] > 60:
+        try:
+            r = db.q1("SELECT value FROM public.app_settings WHERE key = 'community_open'")
+            v = r["value"] if r else False
+            _open_cache.update(t=now, v=(v is True or str(v).lower() == "true"))
+        except Exception:
+            _open_cache.update(t=now)
+    return _open_cache["v"]
+
+
+def set_community_open(flag: bool) -> bool:
+    db.execute("UPDATE public.app_settings SET value = ?::jsonb, updated_at = now() WHERE key = 'community_open'",
+               ("true" if flag else "false",))
+    _open_cache.update(t=time.time(), v=flag)
+    with _lock:
+        _cache.clear()                      # everyone's access is re-checked
+    return flag
+
+
 def describe(uid: str | None, email: str) -> dict | None:
     if not uid:
         return None
@@ -75,7 +102,7 @@ def describe(uid: str | None, email: str) -> dict | None:
     except Exception as e:
         log.debug("profile lookup: %s", e)
     role = "admin" if owner else (prof or {}).get("role", "member")
-    access = "full" if (owner or role in ("admin", "moderator") or config.SIGNUPS_OPEN) else "waitlist"
+    access = "full" if (owner or role in ("admin", "moderator") or community_open()) else "waitlist"
     return {"id": uid, "email": email, "owner": owner, "role": role, "access": access,
             "username": (prof or {}).get("username"), "display_name": (prof or {}).get("display_name"),
             "plan": (prof or {}).get("plan", "free")}
