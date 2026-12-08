@@ -440,10 +440,10 @@ def test_web_push(offline, monkeypatch):
     got = []
     r = push.send_all("T", "B", sender=lambda info, data: got.append(json.loads(data)) or
                       (410 if info["endpoint"].endswith("tablet") else 201))
-    assert r == {"sent": 1, "removed": 1, "failed": 0} and got[0]["title"] == "T" and got[0]["url"] == "/#markets"
+    assert r == {"sent": 1, "removed": 1, "failed": 0} and got[0]["title"] == "T" and got[0]["url"] == "/app/#markets"
     assert [s["endpoint"] for s in push.subscriptions()] == ["https://push.example/phone"]   # dead device removed
     sent = []
-    monkeypatch.setattr(push, "notify", lambda title, body, url="/#markets", tag=None: sent.append((title, body)))
+    monkeypatch.setattr(push, "notify", lambda title, body, url="/app/#markets", tag=None: sent.append((title, body)))
     res = engine.analyze("EURUSD", "H1", source="live", journal=False)
     alerts.session_opportunity("London", res)
     assert sent and sent[0][0].startswith("⏰ London open:") and "Entry" in sent[0][1]
