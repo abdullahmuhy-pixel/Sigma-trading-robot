@@ -16,7 +16,7 @@ MOD = {"id": "u-mod", "plan": "free", "role": "moderator"}
 @pytest.fixture(autouse=True)
 def fresh():
     db.connect(os.path.join(tempfile.mkdtemp(), "g.db"))
-    db.execute("CREATE TABLE rooms (id TEXT PRIMARY KEY, name TEXT, description TEXT, kind TEXT, symbol TEXT, icon TEXT,"
+    db.execute("CREATE TABLE rooms (id TEXT PRIMARY KEY, mod_bot INTEGER DEFAULT 1, allow_links INTEGER DEFAULT 0, name TEXT, description TEXT, kind TEXT, symbol TEXT, icon TEXT,"
                " sort INTEGER, locked INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP, min_plan TEXT,"
                " owner_id TEXT, visibility TEXT, invite_code TEXT UNIQUE, member_count INTEGER DEFAULT 0, rules TEXT,"
                " parent_id TEXT, channel_type TEXT, official INTEGER DEFAULT 0)")
@@ -67,7 +67,7 @@ def test_join_public_private_and_invites():
 def test_admin_rights():
     g = groups.create(PLAT, "Desk")["id"]
     groups.join(FREE, g); groups.join(FREE2, g)
-    with pytest.raises(groups.GroupError, match="admins"):
+    with pytest.raises(groups.GroupError, match="moderators"):
         groups.manage(FREE, g, FREE2["id"], "remove")
     groups.manage(PLAT, g, FREE["id"], "promote")
     assert groups.role(g, FREE["id"]) == "admin"
@@ -191,3 +191,26 @@ def test_official_groups_free_limit():
     groups.join(MOD, "gold")
     with pytest.raises(groups.GroupError, match="can't be deleted"):
         groups.delete({**FREE, "id": "owner"}, "gold")
+
+
+def test_moderators_and_robot_settings():
+    g = groups.create(PLAT, "Mods")["id"]
+    groups.join(FREE, g); groups.join(FREE2, g)
+    groups.manage(PLAT, g, FREE["id"], "make_mod")
+    assert groups.role(g, FREE["id"]) == "moderator"
+    with pytest.raises(groups.GroupError, match="owner and admins"):
+        groups.manage(FREE, g, FREE2["id"], "make_mod")               # moderators can't appoint moderators
+    with pytest.raises(groups.GroupError, match="Only the owner"):
+        groups.manage(FREE, g, FREE2["id"], "promote")
+    with pytest.raises(groups.GroupError):
+        groups.update(FREE, g, description="x")                         # nor change settings
+    groups.manage(FREE, g, FREE2["id"], "remove")                     # but they remove members
+    assert groups.role(g, FREE2["id"]) is None
+    groups.join(FREE2, g); groups.manage(PLAT, g, FREE2["id"], "promote")
+    with pytest.raises(groups.GroupError, match="only remove members"):
+        groups.manage(FREE, g, FREE2["id"], "remove")                 # ... not admins
+    groups.manage(PLAT, g, FREE["id"], "unmod")
+    assert groups.role(g, FREE["id"]) == "member"
+    d = groups.update(PLAT, g, mod_bot=False, allow_links=True)
+    assert d["mod_bot"] is False and d["allow_links"] is True
+
