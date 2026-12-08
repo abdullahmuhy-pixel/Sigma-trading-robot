@@ -454,6 +454,7 @@ button.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
 .paperask{display:flex;flex-direction:column;gap:10px;border-color:var(--accent-line);background:var(--accent-bg)}
 .sharebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}.sharebar button{display:inline-flex;gap:6px;align-items:center}
 .shc{width:min(460px,100%);max-height:calc(100dvh - 40px);overflow:auto;display:flex;flex-direction:column;gap:10px}.shc img{width:100%;border-radius:10px;border:1px solid var(--line)}
+.pr3 button.on{border-color:var(--accent);color:var(--accent-ink)}
 .prwarn{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--down-bg);border:1px solid var(--down-line);font-size:12.5px}.prwarn svg.i{color:var(--down);width:17px;height:17px;flex:none;margin-top:1px}
 /* theme switch */
 .themeseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
@@ -1446,16 +1447,16 @@ function paperAskHTML(a){PA=null;
   if(!document.body.classList.contains('member')||!a||!a.entry||!a.stop_loss||!(a.take_profit||(a.take_profits||[]).length)||a.market_closed)return'';
   PA=a;return `<div class="box paperask" id="paperask"><div><b>Paper-trade this analysis?</b>
     <p class="muted small" style="margin:2px 0 0">Puts Sigma's ${esc(a.order_type)} on your demo account with this entry, stop and main target. It's your choice - paper money, not advice.
-    You can close it any time, and Sigma's plan watch will alert you if the price action turns against it.</p></div>
+    You can close it any time.${['gold','platinum'].includes(document.body.dataset.plan)?" Sigma's plan watch will alert you if the price action turns against it.":''}</p></div>
     <div class="row" style="margin:0;justify-content:flex-start"><button id="pa_yes">Yes, paper-trade it</button><button class="ghost" id="pa_no">No thanks</button></div></div>`}
 document.addEventListener('click',async e=>{
   if(e.target.id==='pa_no'){$('#paperask').innerHTML='<p class="muted small" style="margin:0">Not paper-traded. You can still place your own trade with the <b>Trade</b> button.</p>';return}
   if(e.target.id!=='pa_yes'||!PA)return;const a=PA,b=e.target;b.disabled=true;
   const side=/^BUY|LONG/.test(a.order_type||a.direction)?'BUY':'SELL',kind=/LIMIT/.test(a.order_type)?'limit':/STOP/.test(a.order_type)?'stop':'market';
   const tp=a.take_profit||((a.take_profits||[]).find(t=>t.main)||a.take_profits[0]).price;
-  try{const t=await post('/api/practice/order',{symbol:a.code||$('#sym').value,side,kind,entry:a.entry,sl:a.stop_loss,tp,timeframe:a.timeframe,note:"From Sigma's analysis"});
+  try{const t=await post('/api/practice/order',{symbol:a.code||$('#sym').value,side,kind,entry:a.entry,sl:a.stop_loss,tp,timeframe:a.timeframe,note:"From Sigma's analysis",sigma_analysis:a.journal_id||a.analysis_id,watch:['gold','platinum'].includes(document.body.dataset.plan)});
     $('#paperask').innerHTML=`<p class="small" style="margin:0">✓ ${t.status==='open'?`Paper-traded: ${esc(t.order_type)} filled at ${fx(t.entry)}`:`Paper order placed: ${esc(t.order_type)} at ${fx(t.entry)} - waits for price`}.
-      Find it on the Practice page, where you can close it any time.</p>`;
+      Find it on the Practice page, where you can close it any time${t.watch?" - Sigma is watching it for you":''}.</p>`;
     if(window.ChartTools)ChartTools.refreshTrades()}
   catch(err){b.disabled=false;toast(esc(err.message))}});
 let SHARE_A=null;

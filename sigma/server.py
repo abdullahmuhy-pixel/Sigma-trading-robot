@@ -1628,6 +1628,16 @@ async def practice_modify(trade_id: int, request: Request):
     return _practice(practice.modify, _user(request)["id"], trade_id, b.get("sl"), b.get("tp"))
 
 
+@app.post("/api/practice/{trade_id}/watch")
+async def practice_watch(trade_id: int, request: Request):
+    from . import plans, practice
+    b = await request.json()
+    try:
+        return _practice(practice.set_watch, _user(request)["id"], trade_id, bool(b.get("on")))
+    except plans.PlanLimit as e:
+        raise _plan_limit(e)
+
+
 @app.post("/api/practice/visibility")
 async def practice_visibility(request: Request):
     from . import practice

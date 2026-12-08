@@ -79,6 +79,39 @@ def _price(symbol: str) -> float:
         raise PracticeError("Couldn't get a live price for this market - try again in a moment.")
 
 
+def _sigma_ref(uid: str, aid, symbol: str, d: int, entry: float | None) -> int | None:
+    """The Sigma analysis this order copies, if it really does: same market, same side, same entry
+    (market orders fill at today's price, so only the side is checked). Anything else counts as the member's own plan."""
+    try:
+        aid = int(aid)
+    except (TypeError, ValueError):
+        return None
+    a = db.q1("SELECT * FROM analyses WHERE id=?", (aid,))
+    if not a or a.get("source") in ("manual", "watch", "backtest") or a.get("symbol") != symbol or int(a.get("direction") or 0) != d:
+        return None
+    if a.get("user_id") not in (None, uid):
+        return None
+    if entry is not None and a.get("entry") and abs(float(a["entry"]) - entry) > abs(entry) * 1e-6:
+        return None
+    return aid
+
+
+def set_watch(uid: str, trade_id: int, on: bool) -> dict:
+    """Switches plan watch on or off for one running practice trade. Raises plans.PlanLimit if the plan doesn't cover it."""
+    from . import planwatch, plans
+    t = db.q1("SELECT t.*, a.source a_source FROM trades t JOIN analyses a ON a.id=t.analysis_id WHERE t.id=?", (trade_id,))
+    if not t or t.get("user_id") != uid or t.get("a_source") != "manual":
+        raise PracticeError("Trade not found.")
+    if t["status"] not in ("open", "pending"):
+        raise PracticeError("This trade has finished.")
+    if on:
+        msg = planwatch.why_not(plans.current(), bool(t.get("sigma_ref")))
+        if msg:
+            raise plans.PlanLimit(msg, planwatch.need(plans.current(), bool(t.get("sigma_ref"))))
+    db.execute("UPDATE trades SET watch=? WHERE id=?", (int(bool(on)), trade_id))
+    return {"id": trade_id, "watch": bool(on), "from_sigma": bool(t.get("sigma_ref"))}
+
+
 def place(uid: str, data: dict) -> dict:
     """Opens a practice trade. Market orders fill at the live price now; limit / stop orders wait for it."""
     from .engine import cost_in_price, is_closed_now
@@ -122,6 +155,11 @@ def place(uid: str, data: dict) -> dict:
     wide = inst.asset_class in ("crypto", "synthetic", "stock", "index")
     rr = _check_levels(d, entry, sl, tp, price, cost_in_price(inst, price), wide)
     note = str(data.get("note") or "").strip()[:280] or None
+    sigma_ref = _sigma_ref(uid, data.get("sigma_analysis"), inst.name, d, entry if kind != "market" else None)
+    watch = 0
+    if data.get("watch"):
+        from . import planwatch, plans
+        watch = int(planwatch.need(plans.current(), bool(sigma_ref)) is None)
     now = time.time()
     s = account.settings()
     bal = account.balance()
@@ -133,7 +171,8 @@ def place(uid: str, data: dict) -> dict:
            "origin": "user", "direction": d, "entry": entry, "sl": sl, "tp": tp, "opened_at": now,
            "expires_at": (fill_by or now) + HOLD_DAYS * 86400, "status": status, "order_type": order,
            "fill_by": fill_by, "demo": 1, "risk_amount": risk_amount,
-           "units": round(risk_amount / risk, 6) if risk else None, "note": note}
+           "units": round(risk_amount / risk, 6) if risk else None, "note": note,
+           "watch": watch, "sigma_ref": sigma_ref}
     row["id"] = db.insert("trades", row)
     return {**row, "rr": rr, "price": price}
 
@@ -352,8 +391,9 @@ def mine(uid: str) -> dict:
     from . import planwatch
     warn = planwatch.notes([t["id"] for t in rows if t["status"] in ("open", "pending")])
     for t in rows:
+        t["watching"], t["from_sigma"] = bool(t.get("watch")), bool(t.get("sigma_ref"))
         if t["id"] in warn:
-            t["watch"] = [{"reason": r, "kind": (planwatch.TEXT[r][0] or ("cancel" if t["status"] == "pending" else "close"))}
+            t["warnings"] = [{"reason": r, "kind": (planwatch.TEXT[r][0] or ("cancel" if t["status"] == "pending" else "close"))}
                           for r in warn[t["id"]]]
     return {"running": [t for t in rows if t["status"] in ("open", "pending")],
             "closed": [t for t in rows if t["status"] not in ("open", "pending")][:50],

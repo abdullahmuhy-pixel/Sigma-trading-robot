@@ -114,3 +114,20 @@ def test_stats_and_leaderboard(env):
     assert [b["user_id"] for b in board] == [U1, U2]                 # the 5-trade member isn't ranked yet
     practice.set_public(U1, False)
     assert [b["user_id"] for b in practice.leaderboard()] == [U2]
+
+
+def test_watch_on_order_follows_the_plan(env):
+    from sigma import members
+    name = resolve("EURUSD").name
+    sig = db.insert("analyses", {"created_at": time.time(), "symbol": name, "timeframe": "H1", "source": "chat",
+                                 "price": 1.1, "direction": 1, "entry": 1.0990, "sl": 1.0970, "tp": 1.1060})
+    copy = dict(kind="limit", entry=1.0990, sigma_analysis=sig, watch=True)
+    with members.run_as({"id": U1, "owner": False, "plan": "gold"}):
+        t = order(**copy)
+        assert t["sigma_ref"] == sig and t["watch"] == 1                     # Gold: Sigma's analysis is watched
+        t = order(kind="limit", entry=1.0985, sigma_analysis=sig, watch=True)
+        assert t["sigma_ref"] is None and t["watch"] == 0                    # moved the entry = own plan: not on Gold
+    with members.run_as({"id": U1, "owner": False, "plan": "free"}):
+        assert order(**copy)["watch"] == 0                                   # Free: never
+    with members.run_as({"id": U1, "owner": False, "plan": "platinum"}):
+        assert order(kind="limit", entry=1.0985, watch=True)["watch"] == 1   # Platinum: own plans too

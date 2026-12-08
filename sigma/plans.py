@@ -60,6 +60,7 @@ FEATURES = [
     ("Weekly market outlook", False, False, True),
     ("Practice trading with a public track record + leaderboard", True, True, True),
     ("Share analyses as Pipdesk image cards", False, True, True),
+    ("Plan watch: Sigma alerts you to close or cancel when price action turns", False, "Trades from Sigma's analyses", "Sigma's + your own trade plans"),
     ("Verified live MT5 account on your profile (read-only)", False, False, True),
     ("PDF reports of your demo trades", False, True, True),
     ("Sigma's market scan feed & alerts (same for everyone)", True, True, True),
@@ -80,7 +81,8 @@ CARDS = {
              "Ask Sigma 25 times a day - send it your chart screenshots",
              "60 chart analyses + 5 deep analyses a day",
              "PDF reports of your demo trades",
-             "Share Sigma's analyses as Pipdesk image cards"],
+             "Share Sigma's analyses as Pipdesk image cards",
+             "Plan watch on trades from Sigma's analyses: told when to consider closing or cancelling"],
     "platinum": ["The Platinum desk: a small-group room with the Pipdesk team",
                  "The weekly market outlook every Sunday",
                  "Verified live MT5 account: your real results on your profile",
@@ -88,6 +90,7 @@ CARDS = {
                  "Platinum badge",
                  "Ask Sigma 80 times a day",
                  "300 chart analyses + 40 deep analyses a day",
+                 "Plan watch on every paper trade - Sigma's analyses and your own trade plans",
                  "First access to every new tool"],
 }
 

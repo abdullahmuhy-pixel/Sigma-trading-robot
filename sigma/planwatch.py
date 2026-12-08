@@ -153,11 +153,47 @@ def _read(symbol: str, tf: str, budget: list[int]) -> dict | None:
         return None
 
 
+def need(plan: str, from_sigma: bool) -> str | None:
+    """Which plan a member needs to have a trade watched, or None if theirs already covers it.
+    Free: none. Gold: trades copied from a Sigma analysis. Platinum: those and their own trade plans."""
+    if plan == "platinum":
+        return None
+    if plan == "gold":
+        return None if from_sigma else "platinum"
+    return "gold" if from_sigma else "platinum"
+
+
+def why_not(plan: str, from_sigma: bool) -> str | None:
+    n = need(plan, from_sigma)
+    if n is None:
+        return None
+    if n == "gold":
+        return "Plan watch is part of Gold and Platinum - Sigma keeps an eye on the trade and tells you if the price action turns."
+    if plan == "gold":
+        return ("On Gold, plan watch covers trades you copied from Sigma's analyses. Watching your own trade plans is part of Platinum.")
+    return ("Plan watch is part of Gold (for trades from Sigma's analyses) and Platinum (for those and your own trade plans).")
+
+
+def _allowed(rows: list[dict]) -> list[dict]:
+    """Drops practice trades whose owner's plan no longer covers the watch (and switches it off)."""
+    from . import ideas, plans
+    uids = [t["user_id"] for t in rows if t["source"] == "practice" and t.get("user_id")]
+    profs = ideas.profiles(uids) if uids else {}
+    out = []
+    for t in rows:
+        p = profs.get(t.get("user_id")) if t["source"] == "practice" else None
+        if p is not None and need(plans.effective({"plan": p.get("plan"), "role": p.get("role")}), bool(t.get("sigma_ref"))):
+            db.execute("UPDATE trades SET watch = 0 WHERE id = ?", (t["id"],))
+            continue
+        out.append(t)
+    return out
+
+
 def watched() -> list[dict]:
     """Members' running practice trades, and Sigma's own running signals."""
     return db.q("SELECT t.*, a.price placed_price, a.created_at placed_at, a.sl plan_sl, a.is_signal FROM trades t "
                 "JOIN analyses a ON a.id = t.analysis_id WHERE t.status IN ('open','pending') AND ("
-                "t.source = 'practice' OR (t.origin = 'robot' AND t.demo = 1 AND t.user_id IS NULL AND a.is_signal = 1))")
+                "(t.source = 'practice' AND t.watch = 1) OR (t.origin = 'robot' AND t.demo = 1 AND t.user_id IS NULL AND a.is_signal = 1))")
 
 
 def _tell(t: dict, reason: str, title: str, body: str) -> None:
@@ -178,7 +214,7 @@ def run_once(now: float | None = None, reads: int = MAX_READS) -> int:
     now = now or time.time()
     budget = [reads]
     sent = 0
-    for t in watched():
+    for t in _allowed(watched()):
         try:
             seen = _seen(t["id"])
             bars = _bars(t, now)

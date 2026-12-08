@@ -178,9 +178,9 @@
       <div class="pr2 muted small">Entry ${f(t.entry)} · SL ${f(t.sl, t.entry)} · TP ${f(t.tp, t.entry)}${t.exit_price ? ' · exit ' + f(t.exit_price, t.entry) : ''}
         · ${new Date((t.closed_at || t.opened_at) * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
       ${t.note ? `<div class="pr2 small">${esc(t.note)}</div>` : ''}
-      ${(t.watch || []).length ? `<div class="prwarn"><svg class="i"><use href="#i-alert"/></svg><span><b>Sigma's plan watch:</b> ${t.watch.map(w => esc(WATCH[w.reason] || w.reason)).join(' · ')}.
-        Consider ${t.watch.some(w => w.kind === 'cancel') ? 'cancelling the order' : 'closing the trade or moving the stop'} - analysis, not advice.</span></div>` : ''}
-      ${live || pend ? `<div class="pr3"><button class="ghost" data-a="edit">Edit stop / target</button><button class="ghost" data-a="close">${live ? 'Close at market' : 'Cancel order'}</button></div>
+      ${(t.warnings || []).length ? `<div class="prwarn"><svg class="i"><use href="#i-alert"/></svg><span><b>Sigma's plan watch:</b> ${t.warnings.map(w => esc(WATCH[w.reason] || w.reason)).join(' · ')}.
+        Consider ${t.warnings.some(w => w.kind === 'cancel') ? 'cancelling the order' : 'closing the trade or moving the stop'} - analysis, not advice.</span></div>` : ''}
+      ${live || pend ? `<div class="pr3"><button class="ghost${t.watching ? ' on' : ''}" data-a="watch" aria-pressed="${t.watching}" title="${t.from_sigma ? 'From a Sigma analysis' : 'Your own trade plan'}"><svg class="i"><use href="#i-activity"/></svg>${t.watching ? 'Watching' : 'Watch trade'}</button><button class="ghost" data-a="edit">Edit stop / target</button><button class="ghost" data-a="close">${live ? 'Close at market' : 'Cancel order'}</button></div>
         <div class="pred" hidden><label>Stop loss<input data-f="sl" type="number" step="any" value="${t.sl}"></label><label>Take profit<input data-f="tp" type="number" step="any" value="${t.tp}"></label>
         <button data-a="save">Save</button></div>` : ''}</div>`;
   }
@@ -208,7 +208,11 @@
     const el = b.closest('.prow'), id = el.dataset.id;
     if (b.dataset.a === 'edit') { el.querySelector('.pred').hidden = !el.querySelector('.pred').hidden; return; }
     try {
-      if (b.dataset.a === 'close') {
+      if (b.dataset.a === 'watch') {
+        const on = b.getAttribute('aria-pressed') !== 'true';
+        await post(`/api/practice/${id}/watch`, { on });
+        toast(on ? "Sigma is watching this trade - you'll be told if the price action turns" : 'Plan watch switched off for this trade');
+      } else if (b.dataset.a === 'close') {
         const pend = b.textContent.startsWith('Cancel');
         if (!confirm(pend ? 'Cancel this order?' : 'Close this trade at the current market price?')) return;
         const t = await post(`/api/practice/${id}/close`, {});
@@ -219,7 +223,7 @@
         toast('Updated');
       }
       load();
-    } catch (err) { toast(esc(err.message)); }
+    } catch (err) { if (!err.plan) toast(esc(err.message)); }
   }
 
   // load whenever the Practice page opens

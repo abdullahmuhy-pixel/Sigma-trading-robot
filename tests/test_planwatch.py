@@ -66,7 +66,7 @@ def test_run_once_tells_the_member_once(monkeypatch):
     tid = db.insert("trades", {"user_id": "member-a", "analysis_id": aid, "symbol": "EURUSD", "timeframe": "H1",
                                "source": "practice", "origin": "user", "direction": 1, "entry": 1.0990, "sl": 1.0960,
                                "tp": 1.1060, "opened_at": now - 600, "expires_at": now + 9e5, "status": "pending",
-                               "order_type": "BUY LIMIT", "demo": 1})
+                               "order_type": "BUY LIMIT", "demo": 1, "watch": 1})
     monkeypatch.setattr(planwatch, "_bars", lambda t, now: bars([(1.1042, 1.0995, 1.1040), (1.1041, 1.1015, 1.1017)]))
     monkeypatch.setattr(planwatch, "_read", lambda s, tf, b: None)
     sent = []
@@ -80,3 +80,65 @@ def test_run_once_tells_the_member_once(monkeypatch):
     with members.run_as({"id": "member-b", "owner": False}):
         from sigma import alerts
         assert alerts.since() == []                         # another member never sees it
+
+
+def test_plan_rules():
+    # free: nothing; gold: only trades copied from Sigma's analyses; platinum: everything
+    assert planwatch.need("free", True) == "gold" and planwatch.need("free", False) == "platinum"
+    assert planwatch.need("gold", True) is None and planwatch.need("gold", False) == "platinum"
+    assert planwatch.need("platinum", True) is None and planwatch.need("platinum", False) is None
+    assert "Gold" in planwatch.why_not("free", True) and "Platinum" in planwatch.why_not("gold", False)
+
+
+def _db():
+    db.connect(os.path.join(tempfile.mkdtemp(), "pw2.db"))
+
+
+def test_only_switched_on_trades_are_watched_and_downgrades_stop_it(monkeypatch):
+    _db()
+    from sigma import ideas
+    now = time.time()
+    ids = {}
+    for name, watch, ref in (("off", 0, None), ("own", 1, None), ("sigma", 1, 7)):
+        aid = db.insert("analyses", {"created_at": now, "symbol": "EURUSD", "timeframe": "H1", "source": "manual",
+                                     "price": 1.1, "entry": 1.1, "sl": 1.09, "tp": 1.12})
+        ids[name] = db.insert("trades", {"user_id": "u-" + name, "analysis_id": aid, "symbol": "EURUSD", "timeframe": "H1",
+                                         "source": "practice", "origin": "user", "direction": 1, "entry": 1.1, "sl": 1.09,
+                                         "tp": 1.12, "opened_at": now, "expires_at": now + 9e5, "status": "open", "demo": 1, "watch": watch,
+                                         "sigma_ref": ref})
+    assert {t["id"] for t in planwatch.watched()} == {ids["own"], ids["sigma"]}
+    # both owners are on Gold now: the Sigma copy stays watched, the member's own plan is switched off
+    monkeypatch.setattr(ideas, "profiles", lambda u: {x: {"plan": "gold", "role": "member"} for x in u})
+    assert [t["id"] for t in planwatch._allowed(planwatch.watched())] == [ids["sigma"]]
+    assert db.q1("SELECT watch FROM trades WHERE id=?", (ids["own"],))["watch"] == 0
+
+
+def test_set_watch_by_plan(monkeypatch):
+    _db()
+    from sigma import members, plans, practice
+    now = time.time()
+    sig = db.insert("analyses", {"created_at": now, "symbol": "EURUSD", "timeframe": "H1", "source": "chat",
+                                 "price": 1.1, "direction": 1, "entry": 1.0990, "sl": 1.096, "tp": 1.106})
+    assert practice._sigma_ref("m", sig, "EURUSD", 1, 1.0990) == sig
+    assert practice._sigma_ref("m", sig, "EURUSD", 1, 1.0950) is None      # changed the entry: their own plan
+    assert practice._sigma_ref("m", sig, "EURUSD", -1, None) is None       # other side
+    assert practice._sigma_ref("m", "x", "EURUSD", 1, None) is None
+
+    def trade(ref):
+        aid = db.insert("analyses", {"created_at": now, "symbol": "EURUSD", "timeframe": "H1", "source": "manual",
+                                     "price": 1.1, "entry": 1.099, "sl": 1.096, "tp": 1.106})
+        return db.insert("trades", {"user_id": "m", "analysis_id": aid, "symbol": "EURUSD", "timeframe": "H1",
+                                    "source": "practice", "origin": "user", "direction": 1, "entry": 1.099, "sl": 1.096,
+                                    "tp": 1.106, "opened_at": now, "expires_at": now + 9e5, "status": "pending", "demo": 1, "sigma_ref": ref})
+    copied, own = trade(sig), trade(None)
+    for plan, ok_copied, ok_own in (("free", False, False), ("gold", True, False), ("platinum", True, True)):
+        with members.run_as({"id": "m", "owner": False, "plan": plan}):
+            for tid, ok in ((copied, ok_copied), (own, ok_own)):
+                if ok:
+                    assert practice.set_watch("m", tid, True)["watch"] is True
+                else:
+                    with pytest.raises(plans.PlanLimit):
+                        practice.set_watch("m", tid, True)
+                assert practice.set_watch("m", tid, False)["watch"] is False   # switching off is always allowed
+    with pytest.raises(practice.PracticeError):
+        practice.set_watch("someone-else", copied, True)
