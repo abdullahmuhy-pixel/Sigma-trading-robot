@@ -208,14 +208,15 @@
         ${st('Max drawdown', r.max_drawdown_r + 'R')}${st('Best streak', r.best_streak)}</div>`;
   }
   function bdHTML(b) {
-    if (!b || !b.groups || !Object.values(b.groups).some(l => l.length)) return '';
+    if (!b || !b.groups || (!Object.values(b.groups).some(l => l.length) && !b.locked)) return '';
     const P = x => x == null ? '-' : Math.round(x * 100) + '%';
     const names = { market: 'By market', session: 'By session (opened)', order: 'By order type', side: 'Buys vs sells', plan: "Sigma's analyses vs your own plans" };
     const tbl = (k, l) => l.length ? `<div class="bdt"><h5>${names[k]}</h5><table class="grid"><tr><th></th><th>Trades</th><th>Win rate</th><th>Average</th></tr>
       ${l.map(x => `<tr><td>${esc(x.name)}</td><td>${x.trades}</td><td>${P(x.win_rate)}</td><td class="${x.avg_r > 0 ? 'long' : x.avg_r < 0 ? 'short' : ''}">${R(x.avg_r)}</td></tr>`).join('')}</table></div>` : '';
     return `<details class="prbd"><summary>Where your results come from</summary>
       ${b.notes.length ? `<p class="small" style="margin:8px 0 0">${b.notes.map(esc).join('<br>')}</p>` : '<p class="muted small" style="margin:8px 0 0">Groups appear once they have 2 closed trades; strengths and weaknesses once they have 5.</p>'}
-      <div class="bdg">${Object.entries(b.groups).map(([k, l]) => tbl(k, l)).join('')}</div></details>`;
+      <div class="bdg">${Object.entries(b.groups).map(([k, l]) => tbl(k, l)).join('')}</div>
+      ${b.locked ? `<div class="bdlock">${ic('lock')}<span><b>See the full picture with Gold:</b> your results by session, order type, buys vs sells and Sigma's plans vs your own - with your strongest and weakest areas called out.</span><button id="bd_up">Upgrade</button></div>` : ''}</details>`;
   }
   async function load() {
     mount();
@@ -225,6 +226,7 @@
     try { S.acct = await api('/api/account'); } catch (e) { S.acct = null; }
     const r = d.record;
     $('#pr_rec').innerHTML = recHTML(r) + bdHTML(d.breakdown) + `<label class="prpub"><input type="checkbox" id="pr_pub" ${r.public ? 'checked' : ''}> Show my practice record on my profile and the leaderboard</label>`;
+    const up = $('#bd_up'); if (up) up.onclick = () => { if (window.upgradePrompt) upgradePrompt('The full results breakdown is part of Gold and Platinum.', 'gold'); else location.hash = '#plans'; };
     $('#pr_pub').onchange = async e => { try { await post('/api/practice/visibility', { public: e.target.checked }); toast(e.target.checked ? 'Your practice record is public' : 'Your practice record is hidden'); } catch (err) { toast(esc(err.message)); } };
     $('#pr_run').innerHTML = d.running.length ? `<h4>Running (${d.running.length}/${d.max_live})</h4>` + d.running.map(row).join('') : '';
     $('#pr_hist').innerHTML = d.closed.length ? d.closed.map(row).join('') : '<p class="muted small">Nothing closed yet.</p>';

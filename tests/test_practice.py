@@ -155,6 +155,13 @@ def test_breakdown_and_reflection(env):
     assert g["session"]["London"]["trades"] == 5 and g["session"]["New York"]["trades"] == 5
     assert set(g["order"]) == {"Market", "Limit"} and set(g["plan"]) == {"Sigma's analyses", "Your own plans"}
     assert any(n.startswith("Strongest:") for n in b["notes"]) and any(n.startswith("Weakest:") for n in b["notes"])
+    free = P.breakdown(U1, full=False)
+    assert free["locked"] and list(free["groups"]) == ["market"] and free["notes"] == []
+    from sigma import members
+    with members.run_as({"id": U1, "owner": False, "plan": "free"}):
+        assert P.mine(U1)["breakdown"]["locked"] is True
+    with members.run_as({"id": U1, "owner": False, "plan": "gold"}):
+        assert P.mine(U1)["breakdown"]["locked"] is False
     tid = db.q1("SELECT id FROM trades WHERE symbol='XAUUSD'")["id"]
     assert P.reflect(U1, tid, "  sold into support  ")["reflection"] == "sold into support"
     with pytest.raises(P.PracticeError):

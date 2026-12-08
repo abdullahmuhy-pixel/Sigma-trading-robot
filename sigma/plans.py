@@ -65,7 +65,8 @@ FEATURES = [
     ("Sigma's market scan feed & alerts (same for everyone)", True, True, True),
     # practice
     ("Practice trading with a public track record + leaderboard", True, True, True),
-    ("Trade notes and a breakdown of where your results come from", True, True, True),
+    ("Notes on what each closed trade taught you", True, True, True),
+    ("Where your results come from (session, order type, side, Sigma vs own plans, strengths)", "By market only", True, True),
     ("PDF reports of your demo trades", False, True, True),
     ("Verified live MT5 account on your profile (read-only)", False, False, True),
     # community
@@ -92,6 +93,7 @@ CARDS = {
              "Share Sigma's analyses as Pipdesk image cards",
              "Create a public group, and join the Members lounge",
              "Post 10 trade ideas a day, with a Gold badge",
+             "Full breakdown of your results: by session, order type, side and Sigma vs your own plans",
              "PDF reports of your demo trades"],
     "platinum": ["Plan watch on every paper trade - Sigma's analyses and your own trade plans",
                  "300 chart analyses + 40 deep analyses a day",

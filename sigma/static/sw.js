@@ -1,6 +1,6 @@
 // Pipdesk service worker: lets the app install on phones/desktops and open instantly.
 // Live data (/api) always comes from the server so every device sees the same state.
-const CACHE = 'pipdesk-v61';
+const CACHE = 'pipdesk-v62';
 const SHELL = ['/offline.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/brand/favicon-48.png'];
 
 self.addEventListener('install', e => {

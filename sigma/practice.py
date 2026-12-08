@@ -388,12 +388,12 @@ def session_of(ts: float) -> str:
     return "Asia / off-hours"
 
 
-def breakdown(uid: str) -> dict:
+def breakdown(uid: str, full: bool = True) -> dict:
     """Where the member's results come from: by market, session, order type, side, and Sigma's plans vs their own.
     Only groups with at least 2 closed trades are shown; 'note' points out the clearest strength and weakness."""
     rows = _rows(uid)
     if not rows:
-        return {"groups": {}, "notes": []}
+        return {"groups": {}, "notes": [], "locked": not full}
     keys = {"market": lambda t: t["symbol"], "session": lambda t: session_of(t["opened_at"]),
             "order": lambda t: (t.get("order_type") or "MARKET").split(" ")[-1].replace("BUY", "MARKET").replace("SELL", "MARKET").title(),
             "side": lambda t: "Buy" if t["direction"] > 0 else "Sell",
@@ -420,7 +420,14 @@ def breakdown(uid: str) -> dict:
         if worst[1]["avg_r"] < 0 and worst is not best:
             notes.append(f"Weakest: {worst[1]['name']} - {worst[1]['trades']} trades averaging {worst[1]['avg_r']:+.2f}R. "
                          "Worth reviewing what those trades had in common.")
-    return {"groups": out, "notes": notes}
+    if not full:                       # Free: by market only; the rest is part of Gold
+        return {"groups": {"market": out["market"]}, "notes": [], "locked": True}
+    return {"groups": out, "notes": notes, "locked": False}
+
+
+def _full_breakdown() -> bool:
+    from . import plans
+    return plans.rank(plans.current()) >= plans.rank("gold")
 
 
 def reflect(uid: str, trade_id: int, text: str) -> dict:
@@ -456,7 +463,7 @@ def mine(uid: str) -> dict:
                           for r in warn[t["id"]]]
     return {"running": [t for t in rows if t["status"] in ("open", "pending")],
             "closed": [t for t in rows if t["status"] not in ("open", "pending")][:50],
-            "record": record(uid), "breakdown": breakdown(uid), "max_live": MAX_LIVE}
+            "record": record(uid), "breakdown": breakdown(uid, _full_breakdown()), "max_live": MAX_LIVE}
 
 
 def leaderboard(days: int = 30, min_trades: int = MIN_RANKED) -> list[dict]:
