@@ -21,9 +21,9 @@ _current: contextvars.ContextVar[dict | None] = contextvars.ContextVar("sigma_me
 
 PERSONAL_KEYS = {"demo_account", "goals", "trade_alerts"}
 OWNER_PATHS = ("/api/bot", "/api/copy", "/api/admin", "/api/sources", "/api/watchlist", "/api/sessions",
-               "/api/backtest")
+               "/api/backtest", "/api/trade-alerts")
 OWNER_TOOLS = {"auto_bot", "copy_trading", "data_sources", "background_watchlist", "trading_sessions",
-               "run_backtest"}
+               "run_backtest", "set_account_goal", "goal_plan", "find_trades_for_goal"}
 
 
 def set_current(user: dict | None):

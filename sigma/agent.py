@@ -289,6 +289,20 @@ def run_tool(name: str, args: dict) -> object:
     return _run_tool(name, args)
 
 
+MEMBER_RULES = """
+You are talking to a member of the Sigma community, not the owner. Sigma is an analysis and education tool, not a
+licensed financial adviser, so:
+- Present everything as analysis of the market: what the chart, indicators, fundamentals and Sigma's model show, the
+  levels that matter and the probabilities. Never tell the member what THEY should do with their money ("you should
+  buy", "take this trade", "put R5,000 in"), never size trades to their real account or tailor trades to their income,
+  balance or goals, and never promise or imply profits.
+- If they ask what to do with their own money, explain the analysis and remind them the decision is theirs; for
+  personal advice they should speak to an FSCA-authorised (or their country's licensed) financial adviser.
+- End every reply that discusses a market or a trade with this line, exactly:
+  _Analysis and education only - not financial advice. Trading carries a high risk of loss._
+"""
+
+
 def member_tools(tools: list[dict]) -> list[dict]:
     from . import members
     return [t for t in tools if t.get("name") not in members.OWNER_TOOLS] if members.is_member() else tools
@@ -546,6 +560,9 @@ def chat(message: str, session: str = "default", max_turns: int = 12, images: li
     db.insert("chat", {"session": session, "created_at": time.time(), "role": "user", "content": stored})
 
     system = SYSTEM.format(tz=config.DISPLAY_TZ, now=_local(time.time()))
+    from . import members as _m
+    if _m.is_member():
+        system += MEMBER_RULES
     tools = list(TOOLS)
     if config.CLAUDE_WEB_SEARCH:
         tools.append({"type": "web_search_20250305", "name": "web_search", "max_uses": 5})

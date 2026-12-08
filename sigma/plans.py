@@ -13,6 +13,10 @@ log = logging.getLogger("sigma.plans")
 
 ORDER = ["free", "gold", "platinum"]
 
+# Sigma's own market analysis (scans, setups, alerts) is the same for everyone - it is never what a plan sells.
+# Plans sell community access, how much you can post, and how much you can use the analysis tools.
+ALL_TFS = ["M15", "H1", "H4", "D1"]
+
 PLANS: dict[str, dict] = {
     "free": {
         "name": "Free", "tagline": "Join the community and learn with Sigma",
@@ -20,24 +24,22 @@ PLANS: dict[str, dict] = {
         "images": False,       # chart screenshots in Ask Sigma
         "analysis": 5,         # chart analyses a day
         "deep": 0,             # deep analyses (top-down + look-alike history) a day
-        "signal_delay_min": 120,
-        "signal_tfs": ["H1", "H4", "D1"],
-        "alerts": False,       # instant signal alerts (bell + phone)
+        "signal_delay_min": 0, "signal_tfs": ALL_TFS, "alerts": True,
         "pdf": False,
         "ideas": 2,
         "history_days": 1,
     },
     "gold": {
-        "name": "Gold", "tagline": "Real-time signals and an AI analyst on call",
+        "name": "Gold", "tagline": "More voice in the community, more AI analysis",
         "chat": 25, "images": True, "analysis": 60, "deep": 5,
-        "signal_delay_min": 0, "signal_tfs": ["H1", "H4", "D1"],
-        "alerts": True, "pdf": True, "ideas": 10, "history_days": 30,
+        "signal_delay_min": 0, "signal_tfs": ALL_TFS, "alerts": True,
+        "pdf": True, "ideas": 10, "history_days": 30,
     },
     "platinum": {
-        "name": "Platinum", "tagline": "Everything Sigma can do, with intraday signals and the Platinum desk",
+        "name": "Platinum", "tagline": "The inner circle: Platinum desk, weekly outlook, the most analysis",
         "chat": 80, "images": True, "analysis": 300, "deep": 40,
-        "signal_delay_min": 0, "signal_tfs": ["M15", "H1", "H4", "D1"],
-        "alerts": True, "pdf": True, "ideas": 25, "history_days": 365,
+        "signal_delay_min": 0, "signal_tfs": ALL_TFS, "alerts": True,
+        "pdf": True, "ideas": 25, "history_days": 365,
     },
 }
 
@@ -53,46 +55,46 @@ YEAR_MONTHS = 10
 
 # What the pricing page lists (✓ / ✗ / text per plan), in order.
 FEATURES = [
-    ("Community rooms, trade ideas & leaderboard", "Public rooms", "+ Members lounge", "+ Platinum desk"),
+    ("Community rooms", "Public rooms", "+ Members lounge", "+ Platinum desk"),
+    ("Trade ideas you can post a day", "2", "10", "25"),
+    ("Sigma grades your ideas + verified track record", True, True, True),
+    ("Profile badge", False, "Gold", "Platinum"),
     ("Ask Sigma (AI analyst) messages a day", "3", "25", "80"),
     ("Chart screenshot analysis", False, True, True),
     ("Chart analyses a day", "5", "60", "300"),
     ("Deep analysis (top-down + look-alike history) a day", False, "5", "40"),
-    ("Robot signals", "2 hours late", "Real time", "Real time"),
-    ("Signal timeframes", "H1, H4", "H1, H4", "M15 intraday + H1, H4"),
-    ("Instant signal alerts on your phone", False, True, True),
-    ("Trade ideas you can post a day", "2", "10", "25"),
-    ("Sigma's read on every idea", True, True, True),
-    ("Demo account that follows Sigma", True, True, True),
-    ("PDF trade reports", False, True, True),
-    ("Weekly outlook every Sunday", False, False, True),
-    ("Plan badge on your profile", False, "Gold", "Platinum"),
+    ("Weekly market outlook", False, False, True),
+    ("PDF reports of your demo trades", False, True, True),
+    ("Sigma's market scan feed & alerts (same for everyone)", True, True, True),
+    ("Demo account", True, True, True),
 ]
-
 
 # The selling points on each plan card (the full comparison table is FEATURES).
 CARDS = {
-    "free": ["Community rooms, trade ideas & the leaderboard",
+    "free": ["Public community rooms, trade ideas & the leaderboard",
+             "Post 2 trade ideas a day - Sigma grades every one",
              "Ask Sigma, the AI analyst, 3 times a day",
              "5 chart analyses a day",
-             "Robot signals, 2 hours after they fire",
-             "A demo account that follows Sigma",
-             "Post 2 trade ideas a day - Sigma grades them"],
-    "gold": ["Real-time robot signals: entry, stop and targets",
-             "Instant phone alerts the moment Sigma confirms a trade",
+             "Sigma's market scan feed and alerts",
+             "A demo account to practise on"],
+    "gold": ["The Members lounge",
+             "Post 10 trade ideas a day and build your verified track record",
+             "Gold badge on your profile, ideas and messages",
              "Ask Sigma 25 times a day - send it your chart screenshots",
              "60 chart analyses + 5 deep analyses a day",
-             "The Members lounge",
-             "10 trade ideas a day and a Gold badge",
-             "PDF reports of your trades"],
-    "platinum": ["M15 intraday signals on top of H1 and H4 - the most setups Sigma finds",
+             "PDF reports of your demo trades"],
+    "platinum": ["The Platinum desk: a small-group room with the Sigma team",
+                 "The weekly market outlook every Sunday",
+                 "Post 25 trade ideas a day",
+                 "Platinum badge",
                  "Ask Sigma 80 times a day",
                  "300 chart analyses + 40 deep analyses a day",
-                 "The Platinum desk: a small-group room with the Sigma team",
-                 "Sigma's weekly outlook every Sunday",
-                 "25 trade ideas a day and a Platinum badge",
                  "First access to every new tool"],
 }
+
+DISCLAIMER = ("Sigma provides market analysis and education, not financial advice. Nothing on Sigma is a recommendation "
+              "to buy or sell. Trading forex, metals and crypto carries a high risk of loss - only trade money you can "
+              "afford to lose, and make your own decisions.")
 
 
 class PlanLimit(Exception):
@@ -210,32 +212,23 @@ def status() -> dict:
 # ---------------------------------------------------------------- signal alerts for paying members
 
 def subscribers() -> list[dict]:
-    """Members with an active paid plan (from the community profiles)."""
-    if db.backend() != "postgres":
-        return []
-    try:
-        rows = db.q("SELECT id::text id, plan, extract(epoch from plan_until) plan_until, role FROM public.profiles "
-                    "WHERE plan IN ('gold','platinum') AND (plan_until IS NULL OR plan_until > now())")
-    except Exception as e:
-        log.debug("subscribers: %s", e)
-        return []
-    return [{**r, "owner": False} for r in rows]
+    """Members who turned on phone alerts (every plan - the market scan isn't a paid feature)."""
+    rows = db.q("SELECT DISTINCT user_id FROM push_subs WHERE user_id IS NOT NULL")
+    return [{"id": r["user_id"], "plan": "free", "owner": False} for r in rows]
 
 
 def broadcast_signal(r: dict, title: str, body: str, analysis_id: int | None = None) -> int:
-    """A deep-confirmed robot signal goes straight to every paying member whose plan covers its timeframe:
-    into their alert bell, and onto their phones."""
+    """A deep-confirmed setup from Sigma's scan goes to every member who turned on phone alerts.
+    (Members' alert bells show the platform's scan alerts directly - see alerts.since.)"""
     from . import push
     sent = 0
     for u in subscribers():
         if r["timeframe"] not in PLANS[effective(u)]["signal_tfs"]:
             continue
         try:
-            db.insert("alerts", {"created_at": time.time(), "analysis_id": analysis_id, "symbol": r["symbol"],
-                                 "timeframe": r["timeframe"], "order_type": (r.get("plan") or {}).get("order_type"),
-                                 "title": title, "body": body, "user_id": u["id"]})
             with members.run_as(u):
-                push.notify("📡 " + title, push.plain(body)[:200], url="/#markets", tag=f"{r['symbol']}-{r['timeframe']}")
+                push.notify("📡 Sigma's analysis: " + title, push.plain(body)[:170] + " · Analysis, not advice.",
+                            url="/#markets", tag=f"{r['symbol']}-{r['timeframe']}")
             sent += 1
         except Exception as e:
             log.debug("broadcast to %s: %s", u["id"], e)

@@ -186,6 +186,8 @@ body.member .owner-only{display:none!important}
 .av.sm{width:48px;height:48px;font-size:18px}
 @media(max-width:600px){.ifoot .small{display:none}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr 1fr 1fr}.idbar select{flex:1}}
 @media(min-width:901px){.cmseg-wrap{display:none}}
+.disc{font-size:12px;color:var(--dim);border-top:1px solid var(--line);margin:12px 0 0;padding-top:8px}.disc.top{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px;background:var(--panel)}
+.sidedisc{font-size:10.5px;color:var(--dim);margin:8px 6px 0;line-height:1.35}body.rail .sidedisc{display:none}
 .planb{display:inline-block;margin-top:4px;font:700 11px var(--mono);padding:2px 8px;border-radius:20px;text-decoration:none}
 .planb.free{background:#2a2410;color:var(--accent)}.planb.gold{background:#3a2a07;color:#fcd34d}.planb.platinum{background:#1f2a3d;color:#c7d2fe}
 .plans{max-width:1050px}.plan-now{display:flex;gap:24px;justify-content:space-between;flex-wrap:wrap;align-items:center}
@@ -309,6 +311,7 @@ body.member .owner-only{display:none!important}
     <button class="ghost wide" id="side_prof"><span>👤</span><em>Edit profile</em></button>
     <button class="ghost wide" id="install"><span>⬇</span><em>Install app</em></button>
     <button class="ghost wide" id="side_out"><span>↩</span><em>Sign out</em></button>
+    <p class="sidedisc">Analysis & education, not financial advice. Trading is high risk.</p>
   </div>
 </aside>
 <header>
@@ -377,7 +380,7 @@ body.member .owner-only{display:none!important}
       <div class="cm-reply" id="cm_reply"></div>
       <div class="cm-compose"><textarea id="cm_text" maxlength="2000" placeholder="Message the room…"></textarea>
         <button id="cm_send">Send</button></div>
-      <div class="muted tiny pad-x">Be respectful. No financial advice for money, no "send me funds to manage", no spam - report anything suspicious.</div>
+      <div class="muted tiny pad-x">Members' messages are their own opinions, not financial advice. Be respectful; no selling signals or "send me funds to manage", no spam - report anything suspicious.</div>
     </div>
   </div></section>
 
@@ -431,7 +434,7 @@ body.member .owner-only{display:none!important}
         don't go on the demo account. Anything you ask Sigma to analyse in the chat always does.</p>
       <p class="muted">The demo account trades every robot signal and every instrument you analyse. Each trade risks the set % of the current balance.</p>
     </div>
-    <div class="box" id="tabox"><h4>Trade alerts - take the robot's trades yourself</h4>
+    <div class="box owner-only" id="tabox"><h4>Trade alerts - take the robot's trades yourself</h4>
       <p class="muted">When the background scan takes a trade on the demo account you get a notification with the entry,
         stop, targets and the lot size for your real account - and again when it fills, reaches +1R (move your stop to
         entry), and closes.</p>
@@ -476,6 +479,7 @@ body.member .owner-only{display:none!important}
   </div></section>
 
   <section class="page" id="page-markets"><div class="wrap">
+    <p class="disc top">⚠️ Sigma's market scan is automated analysis for education - not financial advice or a recommendation to trade. Past results don't guarantee future ones.</p>
     <div class="tabs">
       <div class="tab on" data-s="opps">Opportunities</div><div class="tab owner-only" data-s="watch">Watchlist</div><div class="tab owner-only" data-s="sessions">Sessions</div><div class="tab" data-s="journal">Journal</div><div class="tab" data-s="signals">All signals</div>
       <div class="tab" data-s="perf">Robot performance</div><div class="tab" data-s="learn">Learning</div>
@@ -926,7 +930,7 @@ function showCard(a){const ex=a.explanation||{},d=a.deep||{},buy=a.direction==='
     <p class="muted">Model P(win) ${pct(d.model_p_win)} blended with history gives ${pct(d.blended_p_win)}.</p>
     ${table([['Timeframe',r=>r[0]],['View',r=>r[1].direction?dirTxt(r[1].direction==='LONG'?1:-1,r[1].direction):esc(r[1].error)],['P(win)',r=>pct(r[1].p_win)],['Regime',r=>esc(r[1].regime||'')],['Agrees',r=>r[1].agrees?'✓':'✗']],Object.entries(d.timeframes))}</div>`:''}
   <div class="box"><h4>All factors</h4><div class="comps">${Object.entries(a.component_scores||{}).map(([k,v])=>`<span class="comp ${v>0.1?'long':v<-0.1?'short':''}">${k} ${v>0?'+':''}${(+v).toFixed(2)}</span>`).join('')}</div>
-   <p class="muted">${(a.notes||[]).map(esc).join(' · ')}</p></div>`}
+   <p class="muted">${(a.notes||[]).map(esc).join(' · ')}</p><p class="disc">⚠️ Analysis and education only - not financial advice. Trading carries a high risk of loss; your decisions are your own.</p></div>`}
 
 // ---------------- instrument search
 let SYMS=[],pMarket='',pSel=0,pShown=[];

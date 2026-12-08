@@ -61,10 +61,9 @@ def test_signal_filter_by_plan(fresh):
     def seen():
         c, p = plans.signal_filter("a")
         return sorted((r["timeframe"], r["created_at"] < now - 3600) for r in db.q(f"SELECT * FROM analyses a WHERE {c}", p))
-    with members.run_as(FREE):
-        assert seen() == [("H1", True)]                                 # only old ones, no M15
-    with members.run_as(GOLD):
-        assert seen() == [("H1", False), ("H1", True), ("H4", False)]
+    for who in (FREE, GOLD):                                            # Sigma's scan is the same for every plan
+        with members.run_as(who):
+            assert len(seen()) == 4
     assert len(seen()) == 4                                             # platinum / owner: everything
 
 
@@ -133,3 +132,15 @@ def test_outlook_schedule_and_chunks(fresh):
     assert not outlook.due(sunday_4pm)                                # once a week
     parts = outlook.chunks(("x" * 700 + "\n") * 6)
     assert len(parts) == 3 and all(len(p) <= 1900 for p in parts)
+
+
+def test_members_get_analysis_not_personal_advice():
+    from sigma import agent
+    names = {t["name"] for t in agent.TOOLS}
+    assert {"set_account_goal", "goal_plan", "find_trades_for_goal"} <= names
+    with members.run_as(FREE):
+        mine = {t["name"] for t in agent.member_tools(agent.TOOLS)}
+    assert not mine & {"set_account_goal", "goal_plan", "find_trades_for_goal"}
+    assert "not financial advice" in agent.MEMBER_RULES and "/api/trade-alerts" in members.OWNER_PATHS
+    assert "not financial advice" in plans.DISCLAIMER
+    assert not any("signal" in x.lower() and "real-time" in x.lower() for c in plans.CARDS.values() for x in c)

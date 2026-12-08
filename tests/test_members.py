@@ -90,10 +90,10 @@ def test_saved_alerts_and_devices_are_private():
     assert [x["title"] for x in alerts.since()] == ["platform"]
     assert [x["endpoint"] for x in push.subscriptions()] == ["https://push/owner"]   # background sends reach the owner
     with members.run_as(A):
-        assert [x["title"] for x in alerts.since()] == ["A's"]
+        assert [x["title"] for x in alerts.since()] == ["A's", "platform"]   # own + Sigma's market scan
         assert [x["endpoint"] for x in push.subscriptions()] == ["https://push/a"]
     with members.run_as(B):
-        assert alerts.since() == [] and push.subscriptions() == []
+        assert [x["title"] for x in alerts.since()] == ["platform"] and push.subscriptions() == []   # never A's
     rows = db.q("SELECT user_id FROM saved_analyses WHERE id=?", (a,))
     assert rows[0]["user_id"] == "member-a"
 

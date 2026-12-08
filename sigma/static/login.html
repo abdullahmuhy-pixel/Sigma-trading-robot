@@ -26,6 +26,7 @@ input:focus{outline:2px solid #f5b83d55;border-color:#f5b83d}
 .hint{color:#8b98a8;font-size:12px;margin-top:4px}
 .legal{color:#66717f;font-size:12px;margin-top:18px;line-height:1.45}
 [hidden]{display:none!important}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#cbd5e1;margin:14px 0 4px;line-height:1.45;cursor:pointer}.consent input{width:18px;height:18px;margin-top:2px;flex:none}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/session.js"></script>
@@ -44,6 +45,9 @@ input:focus{outline:2px solid #f5b83d55;border-color:#f5b83d}
     <div id="f_email"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div>
     <div id="f_pw"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" minlength="8" required>
       <div class="hint" id="pwhint" hidden>At least 8 characters.</div></div>
+    <label class="consent" id="f_ok" hidden><input type="checkbox" id="ok18">
+      I'm 18 or older, and I understand Sigma gives market analysis and education - <b>not financial advice</b>. I make my own
+      trading decisions and know trading carries a high risk of loss.</label>
     <button class="go" id="go">Sign in</button>
   </form>
   <button class="link" id="forgot" type="button">Forgot your password?</button>
@@ -64,7 +68,7 @@ function setMode(m) {
   mode = m;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   $('#f_user').hidden = m !== 'up'; $('#f_pw').hidden = m === 'reset'; $('#pwhint').hidden = m !== 'up' && m !== 'newpw';
-  $('#f_email').hidden = m === 'newpw';
+  $('#f_email').hidden = m === 'newpw'; $('#f_ok').hidden = m !== 'up';
   $('#pw').autocomplete = m === 'in' ? 'current-password' : 'new-password';
   $('#go').textContent = {in: 'Sign in', up: 'Create account', reset: 'Email me a reset link', newpw: 'Save new password'}[m];
   $('#forgot').hidden = m !== 'in'; $('#tabs').hidden = m === 'reset' || m === 'newpw'; say('');
@@ -96,8 +100,9 @@ async function enter() {
       if (mode === 'up') {
         const username = $('#user').value.trim();
         if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) throw new Error('Username: 3-20 letters, numbers or _.');
+        if (!$('#ok18').checked) throw new Error('Please confirm you are 18+ and understand Sigma is not financial advice.');
         const { data, error } = await sb.auth.signUp({ email, password: pw,
-          options: { data: { username }, emailRedirectTo: location.origin + '/login' } });
+          options: { data: { username, accepted_disclaimer_at: new Date().toISOString() }, emailRedirectTo: location.origin + '/login' } });
         if (error) throw error;
         if (data.session) { Sigma.sync(data.session); return enter(); }
         return say('Check your email and tap the link to confirm your account.', true);

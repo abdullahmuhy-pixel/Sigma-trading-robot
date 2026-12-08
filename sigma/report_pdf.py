@@ -121,7 +121,10 @@ def build(days: int | None = None) -> bytes:
            Paragraph(clean(f"Demo account, {'last ' + str(days) + ' days' if days else 'all trades since the account started'}. "
                            f"Generated {datetime.now(ZoneInfo(config.DISPLAY_TZ)).strftime('%d %b %Y %H:%M')} "
                            f"({config.DISPLAY_TZ}). R = the trade's stop distance: -1R is a full stop-loss, "
-                           f"+{config.REWARD_R:g}R the take profit."), M), Spacer(1, 6)]
+                           f"+{config.REWARD_R:g}R the take profit."), M),
+           Paragraph(clean("Demo (paper) trades for education. Sigma provides market analysis, not financial advice; "
+                           "past results do not guarantee future results and trading carries a high risk of loss."), M),
+           Spacer(1, 6)]
 
     # 1. summary
     a = _stats(closed)

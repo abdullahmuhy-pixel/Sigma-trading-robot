@@ -69,8 +69,8 @@
        <div class="pcs">${cards}</div>
        <h3>Compare everything</h3><div class="cmpw">${table}</div>
        <p class="muted small">Prices in ${esc(cur)}. Payments are processed securely by Paystack for Webpluse Insights - Sigma never sees your card.
-       Cancel any time: you keep your plan until the end of the period you paid for. Signals, ideas and Sigma's analysis are education and
-       research, not financial advice; trading carries a high risk of loss.</p>`;
+       Cancel any time: you keep your plan until the end of the period you paid for.</p>
+       <p class="disc">⚠️ ${esc(d.disclaimer || '')} Plans pay for community access and the analysis tools - not for trade calls.</p>`;
   }
 
   async function owner() {

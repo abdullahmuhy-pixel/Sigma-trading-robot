@@ -56,6 +56,7 @@
         ${mine && t.status === 'pending' ? '<button data-act="withdraw">Withdraw</button>' : ''}
         ${I.staff ? '<button data-act="hide">Hide</button>' : ''}
         <span class="spacer"></span><span class="muted small">${t.status === 'open' ? 'Graded automatically when SL or TP is hit' : ''}</span></div>
+      <div class="disc">${a.username === 'Sigma' ? '' : 'A member\'s own idea. '}Analysis and education, not financial advice.</div>
     </article>`;
   }
 

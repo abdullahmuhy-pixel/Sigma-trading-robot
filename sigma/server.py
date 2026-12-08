@@ -677,11 +677,7 @@ class PushSubIn(BaseModel):
 
 @app.post("/api/push/subscribe")
 def push_subscribe(body: PushSubIn):
-    from . import plans, push
-    try:
-        plans.need("alerts", "Instant alerts on your phone are part of Gold.")
-    except plans.PlanLimit as e:
-        raise _plan_limit(e)
+    from . import push
     try:
         push.subscribe(body.subscription, body.device)
     except ValueError as e:
@@ -847,12 +843,7 @@ class TradeAlertsIn(BaseModel):
 
 @app.post("/api/trade-alerts")
 def trade_alerts_set(body: TradeAlertsIn):
-    from . import plans, trade_alerts
-    if body.model_dump(exclude_none=True).get("enabled"):
-        try:
-            plans.need("alerts", "Trade alerts are part of Gold.")
-        except plans.PlanLimit as e:
-            raise _plan_limit(e)
+    from . import trade_alerts
     try:
         trade_alerts.update_settings(**body.model_dump(exclude_none=True))
     except ValueError as e:
@@ -1039,6 +1030,7 @@ def ideas_markets():
 def plans_status(request: Request):
     from . import billing, plans
     out = plans.status()
+    out["disclaimer"] = plans.DISCLAIMER
     u = getattr(request.state, "user", None)
     out["subscription"] = billing.mine(u["id"]) if u and u.get("id") else None
     return out

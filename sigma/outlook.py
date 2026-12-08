@@ -66,6 +66,8 @@ def run() -> dict:
     if not text:
         raise RuntimeError("empty outlook")
     title = f"🗓️ Weekly outlook · week of {time.strftime('%d %b', time.gmtime(time.time() + 86400))}\n\n"
+    if "not financial advice" not in text.lower():
+        text += "\n\nAnalysis and education only - not financial advice. Trading carries a high risk of loss."
     return {"posted": publish(title + text), "chars": len(text)}
 
 
