@@ -16,7 +16,8 @@ GOLD = {"id": "u-gold", "plan": "gold", "plan_until": time.time() + 86400, "emai
 @pytest.fixture()
 def fresh(monkeypatch):
     db.connect(os.path.join(tempfile.mkdtemp(), "plans.db"))
-    monkeypatch.setattr(config, "BILLING_CURRENCY", "ZAR")
+    monkeypatch.setattr(config, "BILLING_CURRENCY", "USD")
+    monkeypatch.setattr(config, "BILLING_CURRENCIES", "USD")
     monkeypatch.setattr(config, "PAYSTACK_SECRET_KEY", "sk_test_abc")
     monkeypatch.setattr(billing, "set_profile_plan", lambda uid, plan, until: granted.update({uid: (plan, until)}))
     granted.clear()
@@ -67,14 +68,14 @@ def test_signal_filter_by_plan(fresh):
     assert len(seen()) == 4                                             # platinum / owner: everything
 
 
-def tx(ref, uid="u-gold", plan="gold", period="monthly", amount=14900, **k):
-    return {"status": "success", "reference": ref, "amount": amount, "currency": "ZAR",
+def tx(ref, uid="u-gold", plan="gold", period="monthly", amount=1200, **k):
+    return {"status": "success", "reference": ref, "amount": amount, "currency": "USD",
             "metadata": {"user_id": uid, "plan": plan, "period": period},
             "customer": {"customer_code": "CUS_1", "email": "g@x.com"}, **k}
 
 
 def test_payment_applied_once_and_extends(fresh):
-    assert billing.amount("gold", "monthly") == 14900 and billing.amount("platinum", "yearly") == 399000
+    assert billing.amount("gold", "monthly") == 1200 and billing.amount("platinum", "yearly") == 27000
     a = billing.apply_payment(tx("r1"))
     assert a["plan"] == "gold" and fresh["u-gold"][0] == "gold"
     assert billing.apply_payment(tx("r1")) == {"duplicate": True}      # replayed webhook adds nothing
@@ -110,7 +111,7 @@ def test_switching_plan_stops_old_subscription(fresh, monkeypatch):
     db.execute("UPDATE subscriptions SET subscription_code='SUB_OLD', email_token='t'")
     calls = []
     monkeypatch.setattr(billing, "_call", lambda m, p, b=None: calls.append(p) or {})
-    out = billing.apply_payment(tx("s2", plan="platinum", amount=39900))
+    out = billing.apply_payment(tx("s2", plan="platinum", amount=2700))
     assert out["plan"] == "platinum" and calls == ["/subscription/disable"]
     assert billing.mine("u-gold")["plan"] == "platinum"
 
@@ -120,7 +121,7 @@ def test_status_page_and_catalogue(fresh):
         plans.use("chat")
         st = plans.status("ZAR")
     assert st["plan"] == "free" and st["usage"]["chat"] == {"used": 1, "limit": 3}
-    assert [p["monthly"] for p in st["plans"]] == [0, 149, 399] and st["plans"][2]["yearly"] == 3990
+    assert [p["monthly"] for p in st["plans"]] == [0, 12, 27] and st["plans"][2]["yearly"] == 270
     assert all(len(f["values"]) == 3 for f in st["features"]) and st["billing"]
 
 

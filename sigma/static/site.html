@@ -137,8 +137,7 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
   <h2>Simple plans</h2>
   <p class="sub">Sigma's market analysis is the same for everyone. Plans add community access, posting and more AI analysis.</p>
   <div class="plans" id="plans_box"></div>
-  <p class="small" style="margin-top:14px"><span id="curnote"></span> Yearly plans: two months free. Cancel any time - you keep your plan until the end of the period you paid for. Payments by Paystack.
-    &nbsp;Currency: <select id="cursel" style="background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 8px"></select></p>
+  <p class="small" style="margin-top:14px"><span id="curnote"></span> Yearly plans: two months free. Cancel any time - you keep your plan until the end of the period you paid for. Payments by Paystack.</p>
 </div></section>
 
 <section id="install"><div class="wrap">
@@ -224,11 +223,9 @@ function guessCountry() {
 const CURS = ['USD','ZAR','NGN','KES','GHS','EUR','GBP','XOF','XAF','EGP','UGX','TZS','ZMW','BWP','RWF','CAD','AUD','AED','INR'];
 function loadPlans(q) {
   fetch('/api/public/plans?' + q).then(r => r.json()).then(d => {
-    const sel = document.getElementById('cursel');
-    sel.innerHTML = [...new Set([d.currency, ...CURS])].map(c => `<option ${c === d.currency ? 'selected' : ''}>${c}</option>`).join('');
-    const ex = d.plans[1].exact;
-    document.getElementById('curnote').textContent = ex ? `Prices in ${d.currency}.` :
-      `Charged in ${d.plans[1].charged.currency}; ≈ amounts in ${d.currency} use today's exchange rate.`;
+    const c = d.plans[1].charged;
+    document.getElementById('curnote').textContent = 'Prices in US dollars, the same in every country.' + (d.plans[1].exact ? '' :
+      ` Paystack charges the equivalent in ${c.currency} at the day's exchange rate (today ${c.monthly_text} for Gold) and your bank converts from your currency.`);
     document.getElementById('plans_box').innerHTML = d.plans.map(p => `<div class="plan ${p.id}">${p.id === 'gold' ? '<span class="pop">Most popular</span>' : ''}
       <h3>${p.id === 'free' ? '🌱' : p.id === 'gold' ? '🥇' : '💎'} ${p.name}</h3><div class="small">${p.tagline}</div>
       <div class="price">${p.id === 'free' ? 'Free' : p.monthly_text + ' <small>/month</small>'}</div>
@@ -236,9 +233,8 @@ function loadPlans(q) {
       <ul>${p.card.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('');
   }).catch(() => {});
 }
-let saved = ''; try { saved = localStorage.getItem('pipdesk_cur') || ''; } catch (e) {}
-loadPlans(saved ? 'currency=' + saved : 'currency=auto&country=' + guessCountry());
-document.getElementById('cursel').addEventListener('change', e => { try { localStorage.setItem('pipdesk_cur', e.target.value); } catch (err) {} loadPlans('currency=' + e.target.value); });
+loadPlans('currency=USD');
+
 </script>
 </body>
 </html>

@@ -83,11 +83,11 @@
       <tbody>${d.features.map(f => `<tr><td>${esc(f.label)}</td>${f.values.map(v => `<td>${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     $('#pl_body').innerHTML = head +
       `<div class="per"><button class="tfb ${yearly ? '' : 'on'}" data-per="monthly">Monthly</button><button class="tfb ${yearly ? 'on' : ''}" data-per="yearly">Yearly · 2 months free</button>
-         <select id="pl_cur" title="Currency">${CURS.map(([c, n]) => `<option value="${c}" ${c === cur ? 'selected' : ''}>${c} · ${n}</option>`).join('')}
-         ${CURS.some(x => x[0] === cur) ? '' : `<option value="${esc(cur)}" selected>${esc(cur)}</option>`}</select></div>
+</div>
        <div class="pcs">${cards}</div>
        <h3>Compare everything</h3><div class="cmpw">${table}</div>
-       <p class="muted small">${d.plans[1].exact ? `Prices in ${esc(cur)}.` : `You'll be charged in ${esc(d.plans[1].charged.currency)}; the ≈ amount in ${esc(cur)} uses today's exchange rate and your bank may differ slightly.`}
+       <p class="muted small">Prices are in US dollars. ${d.plans[1].exact ? '' : `Paystack charges the same amount in ${esc(d.plans[1].charged.currency)} at today's exchange rate
+         (today Gold is ${esc(d.plans[1].charged.monthly_text)}/month, Platinum ${esc(d.plans[2].charged.monthly_text)}/month) - your bank converts from your own currency and may add a small fee.`}
        Payments are processed securely by Paystack for Webpluse Insights - Pipdesk never sees your card.
        Cancel any time: you keep your plan until the end of the period you paid for.</p>
        <p class="disc">${esc(d.disclaimer || '')} Plans pay for community access and the analysis tools - not for trade calls.</p>`;

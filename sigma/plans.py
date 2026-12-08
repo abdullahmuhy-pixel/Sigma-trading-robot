@@ -44,7 +44,7 @@ PLANS: dict[str, dict] = {
 }
 
 # Prices live in pricing.py (US dollar base, fixed local prices, everyone's own currency).
-from .pricing import LOCAL_PRICES as PRICES  # noqa: E402  (kept for older callers)
+from .pricing import USD_PRICES as PRICES  # noqa: E402  (kept for older callers)
 YEAR_MONTHS = 10
 
 # What the pricing page lists (✓ / ✗ / text per plan), in order.

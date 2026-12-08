@@ -135,7 +135,7 @@ def apply_payment(tx: dict) -> dict | None:
             and old_sub["plan"] == plan and old_sub["period"] == period:
         expected = int(round(old_sub["amount"] * 100))         # a renewal at the subscribed price
     else:
-        expected = pricing.charge(plan, period, cur)[1]
+        expected = pricing.amount_in(plan, period, cur)          # the price in the currency actually paid
     if cur not in pricing.billing_currencies() or paid < expected * 0.98:
         log.warning("payment %s: amount %s %s doesn't match %s %s", ref, paid, tx.get("currency"), plan, period)
         return None

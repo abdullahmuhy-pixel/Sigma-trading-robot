@@ -1,12 +1,8 @@
-"""Prices in every member's own currency.
+"""Prices are in US dollars for everyone (website, app, every country).
 
-- The base price list is in US dollars.
-- Some currencies have a fixed local price (round numbers, set for local buying power): ZAR, NGN, KES, GHS.
-- Every other currency is shown as the dollar price plus an approximate local amount (daily exchange rate).
-- What is actually charged depends on what the Paystack account supports (BILLING_CURRENCIES):
-  the member's own currency when supported, otherwise USD when supported, otherwise the first supported
-  currency, converted from the dollar price and rounded up to a clean number. (Local fixed prices are
-  only for people whose own currency it is - a naira account charges a Briton the dollar price in naira.)"""
+What is actually charged depends on what the Paystack account supports (BILLING_CURRENCIES): dollars when
+it can take USD, otherwise the dollar price converted at today's exchange rate into the account's currency
+(naira) and rounded up to a clean number. The member's bank converts from their own currency."""
 from __future__ import annotations
 
 import logging
@@ -17,14 +13,7 @@ from . import config, db
 
 log = logging.getLogger("sigma.pricing")
 
-USD_PRICES = {"gold": 9, "platinum": 24}
-LOCAL_PRICES = {                       # fixed local prices (monthly)
-    "ZAR": {"gold": 149, "platinum": 399},
-    "NGN": {"gold": 9900, "platinum": 24900},
-    "KES": {"gold": 1200, "platinum": 3200},
-    "GHS": {"gold": 120, "platinum": 320},
-    "USD": USD_PRICES,
-}
+USD_PRICES = {"gold": 12, "platinum": 27}
 YEAR_MONTHS = 10                       # yearly = 10 months (2 months free)
 
 SYMBOLS = {"USD": "$", "ZAR": "R", "NGN": "₦", "KES": "KSh ", "GHS": "GH₵", "EUR": "€", "GBP": "£", "XOF": "CFA ",
@@ -100,16 +89,20 @@ def _nice(x: float, cur: str) -> int:
     return int(math.ceil(x / step) * step)
 
 
-def charge(plan: str, period: str, cur: str) -> tuple[str, int]:
-    """(currency, amount in subunits) to charge a member whose own currency is `cur`."""
+def amount_in(plan: str, period: str, pay: str) -> int:
+    """The plan's dollar price in currency `pay`, in subunits (rounded up like a quote)."""
+    usd = USD_PRICES[plan] * (YEAR_MONTHS if period == "yearly" else 1)
+    total = usd if pay == "USD" else _nice(usd * (rate(pay) or 1), pay)
+    return int(round(total * 100))
+
+
+def charge(plan: str, period: str, cur: str = "USD") -> tuple[str, int]:
+    """(currency, amount in subunits) to charge for a plan: the dollar price, in dollars when the Paystack
+    account takes USD, otherwise converted at today's rate into the account's currency. `cur` is ignored -
+    everyone pays the same dollar price."""
     ok = billing_currencies()
-    pay = cur if cur in ok else ("USD" if "USD" in ok else ok[0])
-    if pay in LOCAL_PRICES and (pay == cur or pay == "USD"):
-        m = LOCAL_PRICES[pay][plan]            # their own currency's fixed price, or the dollar price
-    else:                                      # someone else's currency: the dollar price, converted
-        m = _nice(USD_PRICES[plan] * (rate(pay) or 1), pay)
-    total = m * YEAR_MONTHS if period == "yearly" else m
-    return pay, int(round(total * 100))
+    pay = "USD" if "USD" in ok else ok[0]
+    return pay, amount_in(plan, period, pay)
 
 
 def fmt(amount: float, cur: str) -> str:
@@ -122,30 +115,19 @@ def _convert(amount: float, frm: str, to: str) -> float | None:
     return amount / rf * rt if rf and rt else None
 
 
-def table(cur: str) -> dict:
-    """Everything the plans page / website needs to show prices to someone whose currency is `cur`.
-    The price shown is always what they will actually be charged: in their own currency when Paystack can
-    charge it, otherwise in the charge currency with an approximate amount in theirs ("R149 ≈ ₦12,800")."""
-    cur = (cur or "USD").upper()
-    if cur not in SYMBOLS and not rate(cur):
-        cur = "USD"
-    out = {"currency": cur, "symbol": SYMBOLS.get(cur, cur + " "), "plans": {}, "billing_currencies": billing_currencies()}
+def table(cur: str = "USD") -> dict:
+    """What the plans page / website shows: dollar prices, plus what Paystack will actually charge."""
+    out = {"currency": "USD", "symbol": "$", "plans": {}, "billing_currencies": billing_currencies()}
     for p in ("free", "gold", "platinum"):
         if p == "free":
             out["plans"][p] = {"monthly": 0, "yearly": 0, "exact": True, "monthly_text": "Free", "yearly_text": "",
                                "charged": None}
             continue
-        pay, m_amt = charge(p, "monthly", cur)
-        _, y_amt = charge(p, "yearly", cur)
-        m_pay, y_pay = m_amt / 100, y_amt / 100
-        if pay == cur:
-            mt, yt, m_local, exact = fmt(m_pay, cur), fmt(y_pay, cur), m_pay, True
-        else:
-            m_local = _convert(m_pay, pay, cur) or m_pay
-            y_local = _convert(y_pay, pay, cur) or y_pay
-            mt, yt, exact = f"{fmt(m_pay, pay)} ≈ {fmt(m_local, cur)}", f"{fmt(y_pay, pay)} ≈ {fmt(y_local, cur)}", False
-        out["plans"][p] = {"monthly": round(m_local, 2), "yearly": round(m_local * YEAR_MONTHS, 2), "exact": exact,
-                           "monthly_text": mt, "yearly_text": yt,
-                           "charged": {"currency": pay, "monthly": m_pay, "yearly": y_pay,
-                                       "monthly_text": fmt(m_pay, pay), "yearly_text": fmt(y_pay, pay)}}
+        pay, m_amt = charge(p, "monthly")
+        _, y_amt = charge(p, "yearly")
+        m_usd, y_usd = USD_PRICES[p], USD_PRICES[p] * YEAR_MONTHS
+        out["plans"][p] = {"monthly": m_usd, "yearly": y_usd, "exact": pay == "USD",
+                           "monthly_text": fmt(m_usd, "USD"), "yearly_text": fmt(y_usd, "USD"),
+                           "charged": {"currency": pay, "monthly": m_amt / 100, "yearly": y_amt / 100,
+                                       "monthly_text": fmt(m_amt / 100, pay), "yearly_text": fmt(y_amt / 100, pay)}}
     return out
