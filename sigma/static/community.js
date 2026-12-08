@@ -35,13 +35,14 @@
     if (C.loaded) return openRoom(C.want || (C.room && C.room.id));
     if (C.starting) return; C.starting = true;
     const { sb, session } = await Sigma.ready;
-    if (!sb || !session) { $('#cm_msgs').innerHTML = '<p class="muted pad">Sign in with your Sigma account to join the community.</p>'; return; }
+    if (!sb || !session) { $('#cm_msgs').innerHTML = '<p class="muted pad">Sign in with your Pipdesk account to join the community.</p>'; return; }
     C.sb = sb; C.me = session.user.id;
     const me = await Sigma.me(); C.owner = !!(me && me.owner); C.staff = C.owner || ['admin', 'moderator'].includes(me && me.role);
     let plan = C.staff ? 'platinum' : ((me && me.plan) || 'free');
     if (plan !== 'free' && me.plan_until && me.plan_until * 1000 < Date.now()) plan = 'free';
     C.rank = RANK[plan];
     if (!(await loadRooms())) { C.starting = false; return; }
+    await loadBlocks();
     if (!C.rooms.length) {
       $('#cm_msgs').innerHTML = '<p class="muted pad">The community opens soon. You\'ll be able to chat here with traders from around the world.</p>';
       C.starting = false;
@@ -120,7 +121,7 @@
       return;
     } else {
       const canPost = !r.locked || C.staff;
-      setCompose(canPost, canPost ? `Message #${isChan ? r.name : 'chat'}…` : 'Only the Sigma team posts here');
+      setCompose(canPost, canPost ? `Message #${isChan ? r.name : 'chat'}…` : 'Only the Pipdesk team posts here');
     }
     $('#cm_msgs').innerHTML = '<p class="muted pad">Loading…</p>';
     await loadMore(true);
@@ -149,7 +150,13 @@
     draw(first ? 'bottom' : 'keep', rows.length === LIMIT);
   }
 
+  async function loadBlocks() {
+    const { data } = await C.sb.from('user_blocks').select('blocked');
+    C.blocked = new Set((data || []).map(b => b.blocked));
+    window.PIPDESK_BLOCKED = C.blocked;
+  }
   function msgHTML(m) {
+    if (C.blocked && C.blocked.has(m.user_id)) return `<div class="cm-m del" data-id="${m.id}"><div class="av xs"></div><div class="b"><i class="muted">message from someone you blocked</i></div></div>`;
     const p = C.profiles[m.user_id] || { username: '…' };
     const mine = m.user_id === C.me;
     if (m.deleted_at) return `<div class="cm-m del" data-id="${m.id}"><div class="av xs"></div><div class="b"><i class="muted">message removed</i></div></div>`;
@@ -162,7 +169,7 @@
         ${rep ? `<div class="quote">↪ <b>${esc(rp.username || '')}</b>: ${esc((rep.deleted_at ? 'message removed' : rep.body).slice(0, 120))}</div>` : ''}
         ${m.attachment_path ? attHTML(m) : ''}${m.body && m.body.trim() ? `<div class="txt">${textHTML(m.body)}</div>` : ''}
         <div class="acts"><button data-act="reply">Reply</button>${mine || C.staff || isGroupAdmin(C.room) ? '<button data-act="del">Remove</button>' : ''}
-          ${!mine ? '<button data-act="report">Report</button>' : ''}${C.staff && !mine ? '<button data-act="ban">Ban…</button>' : ''}</div></div></div>`;
+          ${!mine ? '<button data-act="report">Report</button><button data-act="block">Block</button>' : ''}${C.staff && !mine ? '<button data-act="ban">Ban…</button>' : ''}</div></div></div>`;
   }
 
   function draw(scroll, more) {
@@ -293,6 +300,13 @@
       if (!confirm('Remove this message?')) return;
       const { error } = await C.sb.from('messages').update({ deleted_at: new Date().toISOString() }).eq('id', id);
       return error ? toast(esc(error.message)) : toast('Removed');
+    }
+    if (kind === 'block') {
+      const p = C.profiles[m.user_id] || {};
+      if (!confirm(`Block @${p.username || 'this member'}? You won't see their messages or ideas. They aren't told. You can unblock them from their profile.`)) return;
+      const { error } = await C.sb.from('user_blocks').insert({ blocked: m.user_id });
+      if (error && !/duplicate/.test(error.message)) return toast(esc(error.message));
+      C.blocked.add(m.user_id); draw('stay', C.msgs.length >= LIMIT); return toast('Blocked. Report them too if they broke the rules.');
     }
     if (kind === 'report') {
       const reason = prompt('What\'s wrong with this message? (spam, scam, abuse, …)');

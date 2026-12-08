@@ -78,6 +78,15 @@ SIGNUPS_OPEN = (_get("SIGNUPS_OPEN", "false") or "false").lower() in ("1", "true
 # --- Subscriptions (Paystack, through Webpluse Insights) ------------------------
 PAYSTACK_SECRET_KEY = (_get("PAYSTACK_SECRET_KEY") or "").strip()      # sk_test_... / sk_live_... - Render only
 BILLING_CURRENCY = (_get("BILLING_CURRENCY", "ZAR") or "ZAR").strip().upper()   # your Paystack account's currency
+# --- Company details shown on the legal pages (set in Render; empty = "available on request") -------------
+COMPANY_NAME = _get("COMPANY_NAME", "Webpluse Insights") or "Webpluse Insights"
+COMPANY_REG_ZA = (_get("COMPANY_REG_ZA") or "").strip()        # CIPC registration number
+COMPANY_REG_NG = (_get("COMPANY_REG_NG") or "").strip()        # CAC registration number
+COMPANY_ADDRESS = (_get("COMPANY_ADDRESS") or "").strip()      # physical address for legal notices
+INFO_OFFICER = (_get("INFO_OFFICER") or "").strip()            # POPIA Information Officer's name
+CONTACT_EMAIL = (_get("CONTACT_EMAIL", "info.pipdesk@gmail.com") or "info.pipdesk@gmail.com").strip()
+ANDROID_PACKAGE = (_get("ANDROID_PACKAGE", "com.pipdesk.app") or "com.pipdesk.app").strip()
+ANDROID_SHA256 = (_get("ANDROID_SHA256") or "").strip()      # from Play Console > App integrity > App signing
 PUBLIC_URL = (_get("PUBLIC_URL", "https://sigma-trading-robot.onrender.com") or "").rstrip("/")
 PUSH_CONTACT = _get("PUSH_CONTACT", "mailto:sigma-robot@users.noreply.github.com")  # required by web push
 DB_SCHEMA = _get("DB_SCHEMA", "sigma")    # Postgres schema, so Sigma can share a database safely

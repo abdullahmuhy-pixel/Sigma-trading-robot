@@ -99,7 +99,7 @@ def create(user: dict, name: str, description: str = "", visibility: str = "publ
            rules: str = "", icon: str = "", channels: list[str] | None = None) -> dict:
     uid = user.get("id")
     if not uid:
-        raise GroupError("Sign in with your Sigma account to create a group.")
+        raise GroupError("Sign in with your Pipdesk account to create a group.")
     name = (name or "").strip()
     if not 3 <= len(name) <= 40:
         raise GroupError("Give the group a name of 3-40 characters.")
@@ -256,7 +256,7 @@ def join_code(user: dict, code: str) -> dict:
 def leave(user: dict, room: str) -> None:
     r = role(room, user.get("id"))
     if r == "owner":
-        raise GroupError("You own this group - delete it, or make someone else an admin and ask the Sigma team to transfer it.")
+        raise GroupError("You own this group - delete it, or make someone else an admin and ask the Pipdesk team to transfer it.")
     db.execute(f"DELETE FROM {T('group_members')} WHERE room_id=? AND user_id={U()}", (room, user["id"]))
 
 

@@ -39,7 +39,14 @@
   }
 
   // ---------------- feed
+  const blocked = () => window.PIPDESK_BLOCKED || I.blocked || new Set();
+  async function loadBlocks() {
+    if (I.blocked || !window.Sigma) return;
+    try { const { sb } = await Sigma.ready; const { data } = await sb.from('user_blocks').select('blocked');
+      I.blocked = new Set((data || []).map(b => b.blocked)); if (!window.PIPDESK_BLOCKED) window.PIPDESK_BLOCKED = I.blocked; } catch (e) { I.blocked = new Set(); }
+  }
   function card(t) {
+    if (blocked().has(t.author.id) && !P.viewing) return '';
     const a = t.author, mine = a.id === I.me, buy = t.direction === 'BUY';
     const sig = t.sigma_note ? `<div class="sread ${t.sigma_dir ? (t.sigma_dir === (buy ? 1 : -1) ? 'agree' : 'dis') : ''}"><b>Σ Sigma's read</b> ${esc(t.sigma_note)}</div>`
       : (['pending', 'open'].includes(t.status) ? '<div class="sread"><b>Σ Sigma</b> is reading this market…</div>' : '');
@@ -64,7 +71,7 @@
   }
 
   async function load(more) {
-    await who();
+    await who(); await loadBlocks();
     const q = new URLSearchParams();
     if (I.filter === 'live' || I.filter === 'closed') q.set('status', I.filter);
     if (I.filter === 'mine') q.set('mine', 'true');
@@ -95,7 +102,7 @@
   // ---------------- composer
   async function openComposer(room) {
     await who();
-    if (!I.me) return toast('Sign in with your Sigma account to post ideas.');
+    if (!I.me) return toast('Sign in with your Pipdesk account to post ideas.');
     I.room = room || null;
     $('#ic_title').textContent = room ? `Post a trade to ${room.name}` : 'Share a trade idea';
     const m = await marketsList();
@@ -167,7 +174,7 @@
         <div class="muted small">@${esc(p.username)}${p.experience ? ' · ' + esc(p.experience) : ''}</div></div></div>
       ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
       <h4>Last 30 days</h4>${row(m)}<h4>All time</h4>${row(s)}
-      <p class="muted small">Verified by Sigma: every idea is graded against real prices, can't be edited, and live ideas can't be deleted.</p>
+      <p class="muted small">Verified by Pipdesk: every idea is graded against real prices, can't be edited, and live ideas can't be deleted.</p>
       <h4>Ideas</h4>${d.ideas.length ? d.ideas.map(card).join('') : '<p class="muted">No ideas yet.</p>'}`;
   }
 
@@ -216,7 +223,7 @@
     const b = $('#gt_new'); if (b) b.onclick = () => openComposer(g);
   }
   // ---------------- profile page (#@username): Overview · Ideas · Groups · Badges
-  const P = { d: null, tab: 'overview' };
+  const P = { d: null, tab: 'overview', viewing: false };
   function sparkline(pts) {
     if (pts.length < 2) return '<p class="muted small">The performance curve appears after two graded trades.</p>';
     const W = 600, H = 120, ys = pts.map(p => p.r), lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), span = hi - lo || 1;
@@ -227,7 +234,7 @@
       <path d="${d}" class="${up ? 'up' : 'down'}"/></svg><div class="muted small">Cumulative result in R over ${pts.length} graded trades</div>`;
   }
   async function openProfile(u) {
-    await who();
+    await who(); await loadBlocks();
     const box = $('#pf_page');
     box.innerHTML = '<p class="muted">Loading…</p>';
     let d;
@@ -238,13 +245,21 @@
     box.innerHTML = `<div class="phead">${av(p, 'lg')}<div class="who"><h2>${esc(p.display_name || p.username)} ${badge(p)} ${flag(p.country)}</h2>
         <div class="muted">@${esc(p.username)}${p.experience ? ' · ' + esc(p.experience) : ''}${p.joined ? ' · joined ' + new Date(p.joined).toLocaleDateString([], { month: 'short', year: 'numeric' }) : ''}</div>
         <div class="bstrip">${earned.slice(0, 8).map(b => `<span title="${esc(b.name)}">${b.icon}</span>`).join('')}${earned.length > 8 ? `<span class="muted small">+${earned.length - 8}</span>` : ''}</div></div>
-        ${self ? '<button class="ghost" id="pf_edit_me">Edit profile</button>' : ''}</div>
+        ${self ? '<button class="ghost" id="pf_edit_me">Edit profile</button>' : I.me ? `<button class="ghost" id="pf_block" data-uid="${esc(p.id)}">${blocked().has(p.id) ? 'Unblock' : 'Block'}</button>` : ''}</div>
       ${p.bio ? `<p class="pbio">${esc(p.bio)}</p>` : ''}
       ${(p.markets || []).length ? `<div class="chips">${p.markets.map(m => `<span class="pill">${esc(m)}</span>`).join('')}</div>` : ''}
       <div class="chips ptabs"><button class="tfb" data-pt="overview">Overview</button><button class="tfb" data-pt="ideas">Ideas (${d.all_time.ideas})</button>
         <button class="tfb" data-pt="groups">Groups (${d.groups.length})</button><button class="tfb" data-pt="badges">Badges (${earned.length})</button></div>
       <div id="pf_tab"></div>`;
     const ed = $('#pf_edit_me'); if (ed && window.openProfile) ed.onclick = () => window.openProfile(false);
+    const bl = $('#pf_block');
+    if (bl) bl.onclick = async () => {
+      const { sb } = await Sigma.ready, uid = bl.dataset.uid, on = blocked().has(uid);
+      if (!on && !confirm(`Block @${p.username}? You won't see their messages or ideas. They aren't told.`)) return;
+      const { error } = on ? await sb.from('user_blocks').delete().eq('blocked', uid) : await sb.from('user_blocks').insert({ blocked: uid });
+      if (error && !/duplicate/.test(error.message)) return toast(esc(error.message));
+      on ? blocked().delete(uid) : blocked().add(uid); bl.textContent = on ? 'Block' : 'Unblock'; toast(on ? 'Unblocked' : 'Blocked');
+    };
     profTab(P.tab);
   }
   function profTab(t) {
@@ -257,9 +272,9 @@
     if (t === 'overview') box.innerHTML = `<h4>Last 30 days</h4>${row(d.last_30d)}<h4>All time</h4>${row(d.all_time)}
       <div class="lv two">${stat('Current win streak', d.streak.current + (d.streak.current >= 3 ? ' 🔥' : ''))}${stat('Best win streak', d.streak.best)}</div>
       <h4>Performance</h4>${sparkline(d.curve)}
-      <p class="muted small">Verified by Sigma: every idea and group trade is graded against real prices and can't be edited or deleted once live.
+      <p class="muted small">Verified by Pipdesk: every idea and group trade is graded against real prices and can't be edited or deleted once live.
       Analysis and education, not financial advice.</p>`;
-    if (t === 'ideas') box.innerHTML = d.ideas.length ? d.ideas.map(card).join('') : '<p class="muted">No public ideas yet.</p>';
+    if (t === 'ideas') { P.viewing = true; box.innerHTML = d.ideas.length ? d.ideas.map(card).join('') : '<p class="muted">No public ideas yet.</p>'; P.viewing = false; }
     if (t === 'groups') box.innerHTML = d.groups.length ? d.groups.map(g => `<a href="#" class="gcard pgroup" data-g="${esc(g.id)}"><span class="gic">${esc(g.icon)}</span>
         <span class="nm"><b>${esc(g.name)}</b><span class="muted small">${g.their_role === 'member' ? 'Member' : g.their_role === 'owner' ? '👑 Owner' : '⭐ Admin'} · ${g.members} members</span></span>
         <span class="num">${g.record.ranked ? `<b>${Math.round((g.record.win_rate || 0) * 100)}%</b><span class="muted small">win rate</span>` : '<span class="muted small">not ranked yet</span>'}</span></a>`).join('')

@@ -28,10 +28,10 @@ CATALOGUE = [
     ("in_sync", "🤖", "In sync with Sigma", "10 graded ideas where Sigma's own read agreed"),
     ("group_founder", "🏗️", "Group founder", "Start a group"),
     ("community_builder", "🏟️", "Community builder", "Run a group with 100+ members"),
-    ("early_member", "🌱", "Early member", "Joined Sigma before the public launch"),
+    ("early_member", "🌱", "Early member", "Joined Pipdesk before the public launch"),
     ("gold_member", "🥇", "Gold member", "Gold plan"),
     ("platinum_member", "💎", "Platinum member", "Platinum plan"),
-    ("team", "🛡️", "Sigma team", "Sigma admin or moderator"),
+    ("team", "🛡️", "Pipdesk team", "Pipdesk admin or moderator"),
 ]
 EARLY_UNTIL = time.mktime((2027, 3, 1, 0, 0, 0, 0, 0, 0))
 
@@ -60,7 +60,7 @@ def traders_of_the_month(now: float | None = None) -> dict[str, list[str]]:
     this_month = _month(now)
     for r in rows:
         m = _month(r["closed_at"])
-        if m != this_month:
+        if m != this_month and r["user_id"] != "deleted":
             by[(m, r["user_id"])].append(r.get("r_multiple") or 0)
     best: dict[str, tuple] = {}
     for (m, u), rs in by.items():

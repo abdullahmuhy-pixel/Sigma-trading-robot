@@ -6,10 +6,11 @@
 <meta name="theme-color" content="#0b0f14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Sigma">
+<meta name="apple-mobile-web-app-title" content="Pipdesk">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/brand/favicon-48.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>Sigma Trading Robot</title>
+<title>Pipdesk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -212,6 +213,9 @@ body.member .owner-only{display:none!important}
 @media(max-width:600px){.routes{grid-template-columns:minmax(0,1fr)}}
 .disc{font-size:12px;color:var(--dim);border-top:1px solid var(--line);margin:12px 0 0;padding-top:8px}.disc.top{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px;background:var(--panel)}
 .sidedisc{font-size:10.5px;color:var(--dim);margin:8px 6px 0;line-height:1.35}body.rail .sidedisc{display:none}
+.lgimg{width:26px;height:26px;border-radius:7px;vertical-align:-6px;margin-right:2px}
+.pf-danger{margin-top:14px;font-size:12.5px;color:var(--dim)}.pf-danger a{color:var(--dim)}#pf_delete{color:var(--down)}
+body.store #install,body.store .store-hide{display:none!important}
 .planb{display:inline-block;margin-top:4px;font:700 11px var(--mono);padding:2px 8px;border-radius:20px;text-decoration:none}
 .planb.free{background:#2a2410;color:var(--accent)}.planb.gold{background:#3a2a07;color:#fcd34d}.planb.platinum{background:#1f2a3d;color:#c7d2fe}
 .plans{max-width:1050px}.plan-now{display:flex;gap:24px;justify-content:space-between;flex-wrap:wrap;align-items:center}
@@ -288,6 +292,8 @@ body.member .owner-only{display:none!important}
 #acctmenu.on{display:block}#acctmenu div{padding:6px 8px;color:var(--dim);font-size:13px}#acctmenu button{width:100%;text-align:left;margin-top:4px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>(function(){var q=new URLSearchParams(location.search).get('source');try{if(q==='play'||q==='appstore')localStorage.setItem('pipdesk_store',q);
+  window.STORE=localStorage.getItem('pipdesk_store')||'';}catch(e){window.STORE=q==='play'||q==='appstore'?q:''}})();</script>
 <script src="/session.js"></script>
 <script src="/community.js" defer></script>
 <script src="/ideas.js" defer></script>
@@ -315,7 +321,7 @@ body.member .owner-only{display:none!important}
   <label class="chk"><input type="checkbox" id="gc_locked"> Only admins can post in the main chat</label>
   <label>Channels (you can change these later)</label><div id="gc_chans" class="chgrid"></div>
   <label>Rules (optional)</label><textarea id="gc_rules" maxlength="1000" rows="3" placeholder="Be respectful. No selling or managing money for others."></textarea>
-  <p class="muted small">Group trades are education, not financial advice. You may not charge members or manage their money through Sigma.</p>
+  <p class="muted small">Group trades are education, not financial advice. You may not charge members or manage their money through Pipdesk.</p>
   <p class="warn small" id="gc_msg"></p>
   <div class="row"><button class="ghost" id="gc_cancel">Cancel</button><button id="gc_go">Create group</button></div>
 </div></div>
@@ -334,11 +340,12 @@ body.member .owner-only{display:none!important}
   <label>Markets you trade</label><div class="chips" id="pf_mk"></div>
   <p id="pf_msg" class="muted"></p>
   <div class="row"><button class="ghost" id="pf_later">Later</button><button id="pf_save">Save profile</button></div>
+  <div class="pf-danger"><a href="#" id="pf_delete">Delete my account</a> · <a href="/privacy" target="_blank">Privacy</a> · <a href="/terms" target="_blank">Terms</a></div>
 </div></div>
 <div id="backdrop"></div>
 <aside id="side">
-  <div class="sidehead"><div class="logo">Σ <b>SIGMA</b></div><button class="ghost" id="sideclose" title="Close menu">✕</button></div>
-  <div class="me" id="sideme"><div class="av sm" id="side_av"></div><div><b id="side_name">Sigma</b><div class="muted small" id="side_sub">Trading community</div><a href="#plans" class="planb free" id="side_plan">Free · Upgrade</a></div></div>
+  <div class="sidehead"><div class="logo"><img src="/brand/favicon-48.png" alt="" class="lgimg"> <span>Pip<b>desk</b></span></div><button class="ghost" id="sideclose" title="Close menu">✕</button></div>
+  <div class="me" id="sideme"><div class="av sm" id="side_av"></div><div><b id="side_name">Pipdesk</b><div class="muted small" id="side_sub">Trading community</div><a href="#plans" class="planb free" id="side_plan">Free · Upgrade</a></div></div>
   <nav id="nav">
     <a href="#home" data-p="home"><span>🏠</span><em>Home</em></a>
     <a href="#community" data-p="community"><span>🌍</span><em>Rooms</em></a>
@@ -361,7 +368,7 @@ body.member .owner-only{display:none!important}
 </aside>
 <header>
   <button class="ghost" id="burger" title="Menu" aria-label="Open menu">☰</button>
-  <div class="logo hlogo">Σ <b>SIGMA</b></div>
+  <div class="logo hlogo"><img src="/brand/favicon-48.png" alt="" class="lgimg"> <span>Pip<b>desk</b></span></div>
   <div class="ptitle" id="ptitle"></div>
   <div class="spacer"></div>
   <span id="clock" class="pill hide-sm"></span>
@@ -380,7 +387,7 @@ body.member .owner-only{display:none!important}
 </nav>
 <main>
   <section class="page" id="page-home"><div class="wrap home">
-    <div class="hero"><div class="av" id="h_av"></div><div><div class="hi" id="h_hi">Welcome to Sigma</div>
+    <div class="hero"><div class="av" id="h_av"></div><div><div class="hi" id="h_hi">Welcome to Pipdesk</div>
       <div class="muted" id="h_sub">Your trading community with an AI analyst built in.</div></div>
       <span class="spacer"></span><button class="ghost" id="h_edit">Edit profile</button></div>
     <h3>Markets now</h3><div class="snap" id="h_snap"><span class="muted">Loading prices…</span></div>
@@ -395,7 +402,7 @@ body.member .owner-only{display:none!important}
     <div class="box soon"><h4>🌍 Community rooms are here</h4><p class="muted">Live rooms for gold, the majors, JPY pairs, crypto and every
       session. Share trade ideas that Sigma grades automatically, build a verified track record and climb the leaderboard.</p>
       <a class="lnk" href="#community">Open the rooms →</a> · <a class="lnk" href="#ideas">Trade ideas →</a> · <a class="lnk" href="#leaders">Leaderboard →</a></div>
-    <p class="muted small">Sigma is a community and analysis tool for education, not financial advice. Trading carries a high risk of loss.</p>
+    <p class="muted small">Pipdesk is a community and analysis tool for education, not financial advice. Trading carries a high risk of loss.</p>
   </div></section>
 
   <section class="page" id="page-ideas"><div class="wrap ideas">
@@ -692,8 +699,8 @@ async function myProfile(force){if(PROF&&!force)return PROF;if(!window.Sigma)ret
 function drawPfMk(sel){$('#pf_mk').innerHTML=PF_MK.map(([k,l])=>`<button type="button" class="tfb ${sel.includes(k)?'on':''}" data-k="${k}">${l}</button>`).join('')}
 $('#pf_mk').onclick=e=>{const b=e.target.closest('[data-k]');if(b)b.classList.toggle('on')};
 async function openProfile(welcome){const p=await myProfile(true);
-  if(!p){toast('Sign in with your Sigma account to set up a profile.');return}
-  $('#pf_title').textContent=welcome?'Welcome to Sigma 👋':'Your profile';
+  if(!p){toast('Sign in with your Pipdesk account to set up a profile.');return}
+  $('#pf_title').textContent=welcome?'Welcome to Pipdesk 👋':'Your profile';
   $('#pf_sub').textContent=welcome?'Set up your trader profile - it takes a minute. Other traders see this.':'This is how other traders see you.';
   $('#pf_user').value=p.username||'';$('#pf_name').value=p.display_name||'';$('#pf_bio').value=p.bio||'';
   $('#pf_country').value=p.country||'';$('#pf_exp').value=p.experience||'';drawPfMk(p.markets||[]);avatarHTML($('#pf_av'),p);
@@ -728,6 +735,19 @@ $('#tabmore').onclick=e=>{e.preventDefault();openMenu(true)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)});
 $('#side_prof').onclick=()=>{openMenu(false);openProfile(false)};
 window.openProfile=openProfile;
+$('#pf_delete').onclick=async e=>{e.preventDefault();
+  const t=prompt('This permanently deletes your Pipdesk account: your profile, messages, photos, voice notes, ideas and groups you own. Trades you posted in other people\'s groups stay there anonymously. An active subscription is cancelled.\n\nType DELETE to confirm.');
+  if(!t||t.trim().toUpperCase()!=='DELETE')return;
+  try{const {sb,session}=await Sigma.ready;
+    if(sb&&session){const uid=session.user.id;   // photos and voice notes first (the app may delete its own files)
+      const {data:ms}=await sb.from('messages').select('attachment_path').eq('user_id',uid).not('attachment_path','is',null).limit(1000);
+      const paths=(ms||[]).map(m=>m.attachment_path);for(let i=0;i<paths.length;i+=100)await sb.storage.from('chat-media').remove(paths.slice(i,i+100));
+      const {data:av}=await sb.storage.from('avatars').list(uid);if(av&&av.length)await sb.storage.from('avatars').remove(av.map(f=>uid+'/'+f.name));}
+    await post('/api/account/delete',{confirm:'DELETE'});
+    alert('Your account has been deleted. Thank you for being part of Pipdesk.');
+    try{localStorage.clear()}catch(err){}
+    if(window.Sigma)await Sigma.signOut().catch(()=>{});location.href='/';
+  }catch(err){toast(esc(err.message))}};
 $('#sideme').onclick=async()=>{const p=await myProfile().catch(()=>null);if(p&&p.username){openMenu(false);location.hash='#@'+p.username}};
 $('#side_out').onclick=()=>$('#signout').onclick();
 async function drawSideMe(){const p=await myProfile().catch(()=>null);avatarHTML($('#side_av'),p);
@@ -742,6 +762,7 @@ $('#acctbtn').onclick=e=>{e.stopPropagation();$('#acctmenu').classList.toggle('o
 document.addEventListener('click',()=>$('#acctmenu').classList.remove('on'));
 $('#myprof').onclick=()=>openProfile(false);
 $('#signout').onclick=()=>window.Sigma?Sigma.signOut():fetch('/api/logout',{method:'POST'}).then(()=>location.href='/login');
+if(window.STORE)document.body.classList.add('store');
 if(window.Sigma)Sigma.me().then(u=>{if(u&&!u.owner&&u.role!=='admin'){document.body.classList.add('member');
     if(['#bot'].includes(location.hash))location.hash='#chat'}
   if(u)$('#acctwho').innerHTML=`@${esc(u.username||'trader')}<br>${esc(u.email)}${u.owner?'<br>owner · admin':''}`;
@@ -1071,7 +1092,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelect
   document.querySelectorAll('.sub').forEach(x=>x.classList.toggle('on',x.id==='s-'+t.dataset.s));loadMarkets()});
 async function loadMarkets(){const on=document.querySelector('.tab.on').dataset.s;try{
  if(on==='opps'){const al=await api('/api/alerts');
-   const ns=!PUSH_OK?(isIOS&&!standalone?'Add Sigma to your Home Screen to get notifications.':'This browser cannot receive push notifications.')
+   const ns=!PUSH_OK?(isIOS&&!standalone?'Add Pipdesk to your Home Screen to get notifications.':'This browser cannot receive push notifications.')
      :Notification.permission==='granted'?(pushOn?'🔔 Notifications are on for this device.':'🔔 Allowed, connecting…'):Notification.permission==='denied'?'🔕 Blocked in browser settings.':'🔕 Off for this device.';
    const head=`<div class="box" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>${ns}</span>${PUSH_OK&&Notification.permission==='granted'?'<button class="ghost" id="pushtest">Send test notification</button>':PUSH_OK&&Notification.permission==='default'?'<button id="pushask">Turn on notifications</button>':''}</div>`;
    $('#s-opps').innerHTML=head+(al.length?al.slice().reverse().map(x=>`<div class="box"><div class="muted">${fmtT(x.created_at)}${x.kind==='session'?' · '+esc(x.session)+' open · fast scan':' · deep-confirmed'}</div>${DOMPurify.sanitize(marked.parse(x.body))}
@@ -1114,7 +1135,7 @@ async function loadMarkets(){const on=document.querySelector('.tab.on').dataset.
    $('#s-src').innerHTML='<div class="scroll">'+table([['Source',x=>esc(names[x.k]||x.k)],['Status',x=>x.ok===true?'<span class="long">working</span>':x.ok===false?'<span class="short">not reachable</span>':'<span class="muted">not set up</span>'],
      ['Time',x=>x.ms!=null?x.ms+' ms':''],['Details',x=>`<div style="white-space:normal;min-width:220px;word-break:break-word">${esc(x.error||x.note||(x.markets?x.markets+' markets':''))}</div>`]],rows)+'</div><p class="muted">Sources that fail are skipped automatically; Sigma uses whatever works.</p>'+
      `<div class="box"><h4>Backup &amp; restore</h4><p class="muted">A backup holds everything Sigma has stored: what it learned, settings, paper trades,
-       analyses, journal, alerts and chat. Use it to move Sigma to a new database.</p>
+       analyses, journal, alerts and chat. Use it to move Pipdesk to a new database.</p>
        <div class="form"><a class="btn" href="/api/admin/backup" download id="bk_dl">⬇ Download backup</a>
        <label class="ghost btn" style="cursor:pointer">⬆ Restore from file<input type="file" id="bk_up" accept=".gz,.json,application/gzip" style="display:none"></label></div>
        <p class="muted" id="bk_msg"></p></div>`;
@@ -1218,12 +1239,12 @@ async function ensurePush(){if(!PUSH_OK||Notification.permission!=='granted')ret
     await post('/api/push/subscribe',{subscription:sub.toJSON(),device:navigator.userAgent});pushOn=true;return true}catch(e){console.warn('push',e);return false}}
 function askNotifications(){
   if(isIOS&&!standalone){ // iPhone/iPad: push only works for apps added to the Home Screen
-    $('#notiftext').innerHTML='On iPhone and iPad, notifications work once Sigma is on your Home Screen: tap <b>Share</b> → <b>Add to Home Screen</b>, then open Sigma from the Home Screen and allow notifications.';
+    $('#notiftext').innerHTML='On iPhone and iPad, notifications work once Pipdesk is on your Home Screen: tap <b>Share</b> → <b>Add to Home Screen</b>, then open Pipdesk from the Home Screen and allow notifications.';
     $('#notifallow').style.display='none';$('#notiflater').textContent='OK';$('#notif').classList.add('on');return}
   if(!PUSH_OK)return;
   if(Notification.permission==='granted'){ensurePush();return}
   if(Notification.permission==='denied'){if(!sessionStorage.getItem('sigma_denied_note')){sessionStorage.setItem('sigma_denied_note','1');
-    toast('🔕 Notifications are blocked for Sigma. To get alerts, allow them in your browser\'s site settings (lock icon next to the address).')}return}
+    toast('🔕 Notifications are blocked for Pipdesk. To get alerts, allow them in your browser\'s site settings (lock icon next to the address).')}return}
   if(!sessionStorage.getItem('sigma_notif_later'))$('#notif').classList.add('on')}
 $('#notiflater').onclick=()=>{sessionStorage.setItem('sigma_notif_later','1');$('#notif').classList.remove('on')};
 $('#notifallow').onclick=async()=>{$('#notif').classList.remove('on');

@@ -1,7 +1,7 @@
-// Sigma service worker: lets the app install on phones/desktops and open instantly.
+// Pipdesk service worker: lets the app install on phones/desktops and open instantly.
 // Live data (/api) always comes from the server so every device sees the same state.
-const CACHE = 'sigma-shell-v27';
-const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'pipdesk-v28';
+const SHELL = ['/offline.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/brand/favicon-48.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
@@ -21,15 +21,15 @@ self.addEventListener('fetch', e => {
     fetch(e.request).then(r => {
       if (r.ok && SHELL.includes(url.pathname)) caches.open(CACHE).then(c => c.put(e.request, r.clone()));
       return r;
-    }).catch(() => caches.match(e.request).then(m => m || caches.match('/')))
+    }).catch(() => caches.match(e.request).then(m => m || (e.request.mode === 'navigate' ? caches.match('/offline.html') : undefined)))
   );
 });
 
 // a push from the server: show it even when the app is closed
 self.addEventListener('push', e => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (err) { d = {title: 'Sigma', body: e.data ? e.data.text() : ''}; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Sigma', {
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = {title: 'Pipdesk', body: e.data ? e.data.text() : ''}; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Pipdesk', {
     body: d.body || '', icon: d.icon || '/icon-192.png', badge: '/icon-192.png',
     tag: d.tag || undefined, renotify: true, data: {url: d.url || '/#markets'}, vibrate: [120, 60, 120]
   }));

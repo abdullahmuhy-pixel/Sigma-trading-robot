@@ -37,7 +37,20 @@
     }
   }
 
+  function drawStore() {
+    // inside the Play Store / App Store apps: no prices or purchase buttons (store billing rules)
+    const d = P.data, mine = d.plan;
+    $('#pl_body').innerHTML = `<div class="box plan-now"><div><div class="muted small">Your plan</div>
+        <div class="pn">${ICON[mine]} ${esc(d.plans.find(p => p.id === mine).name)}</div></div>
+      <div class="meters"><div class="muted small">Used today (resets at midnight UTC)</div>
+        ${meter('Ask Sigma', d.usage.chat)}${meter('Chart analyses', d.usage.analysis)}${meter('Deep analyses', d.usage.deep)}</div></div>
+      <h3>What each plan includes</h3><div class="cmpw"><table class="cmp"><thead><tr><th></th>${d.plans.map(p => `<th>${ICON[p.id]} ${esc(p.name)}</th>`).join('')}</tr></thead>
+      <tbody>${d.features.map(f => `<tr><td>${esc(f.label)}</td>${f.values.map(v => `<td>${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="disc">⚠️ ${esc(d.disclaimer || '')}</p>`;
+  }
+
   function draw() {
+    if (window.STORE) return drawStore();
     const d = P.data, cur = d.currency, sub = d.subscription, yearly = P.period === 'yearly';
     const mine = d.plan;
     let head = `<div class="box plan-now"><div><div class="muted small">Your plan</div>
@@ -68,7 +81,7 @@
       `<div class="per"><button class="tfb ${yearly ? '' : 'on'}" data-per="monthly">Monthly</button><button class="tfb ${yearly ? 'on' : ''}" data-per="yearly">Yearly · 2 months free</button></div>
        <div class="pcs">${cards}</div>
        <h3>Compare everything</h3><div class="cmpw">${table}</div>
-       <p class="muted small">Prices in ${esc(cur)}. Payments are processed securely by Paystack for Webpluse Insights - Sigma never sees your card.
+       <p class="muted small">Prices in ${esc(cur)}. Payments are processed securely by Paystack for Webpluse Insights - Pipdesk never sees your card.
        Cancel any time: you keep your plan until the end of the period you paid for.</p>
        <p class="disc">⚠️ ${esc(d.disclaimer || '')} Plans pay for community access and the analysis tools - not for trade calls.</p>`;
   }
@@ -89,6 +102,7 @@
   // shown anywhere a plan limit is hit
   window.upgradePrompt = function (message, need) {
     const n = need === 'platinum' ? 'Platinum' : 'Gold';
+    if (window.STORE) return toast(esc(message));
     toast(`${esc(message)} <b>See ${n} →</b>`, 'plans');
   };
 

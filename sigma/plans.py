@@ -19,7 +19,7 @@ ALL_TFS = ["M15", "H1", "H4", "D1"]
 
 PLANS: dict[str, dict] = {
     "free": {
-        "name": "Free", "tagline": "Join the community and learn with Sigma",
+        "name": "Free", "tagline": "Join the community and learn with Sigma, the AI analyst",
         "chat": 3,             # Ask Sigma messages a day (each one is a real AI conversation)
         "images": False,       # chart screenshots in Ask Sigma
         "analysis": 5,         # chart analyses a day
@@ -83,7 +83,7 @@ CARDS = {
              "Ask Sigma 25 times a day - send it your chart screenshots",
              "60 chart analyses + 5 deep analyses a day",
              "PDF reports of your demo trades"],
-    "platinum": ["The Platinum desk: a small-group room with the Sigma team",
+    "platinum": ["The Platinum desk: a small-group room with the Pipdesk team",
                  "The weekly market outlook every Sunday",
                  "Post 25 trade ideas a day",
                  "Platinum badge",
@@ -92,7 +92,7 @@ CARDS = {
                  "First access to every new tool"],
 }
 
-DISCLAIMER = ("Sigma provides market analysis and education, not financial advice. Nothing on Sigma is a recommendation "
+DISCLAIMER = ("Pipdesk provides market analysis and education, not financial advice. Nothing on Pipdesk is a recommendation "
               "to buy or sell. Trading forex, metals and crypto carries a high risk of loss - only trade money you can "
               "afford to lose, and make your own decisions.")
 

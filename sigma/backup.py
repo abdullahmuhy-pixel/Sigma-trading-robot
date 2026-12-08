@@ -48,11 +48,11 @@ def _load(blob: bytes) -> dict:
         raw = gzip.decompress(blob) if blob[:2] == b"\x1f\x8b" else blob
         d = json.loads(raw)
     except Exception:
-        raise ValueError("That file isn't a Sigma backup.")
+        raise ValueError("That file isn't a Pipdesk backup.")
     if d.get("app") != "sigma" or "tables" not in d:
-        raise ValueError("That file isn't a Sigma backup.")
+        raise ValueError("That file isn't a Pipdesk backup.")
     if int(d.get("version", 0)) > VERSION:
-        raise ValueError("This backup is from a newer Sigma version - update first.")
+        raise ValueError("This backup is from a newer Pipdesk version - update first.")
     return d
 
 

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500" width="1024" height="500">
+<defs><linearGradient id="bgw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16202e"/><stop offset="1" stop-color="#0a0e14"/></linearGradient>
+<radialGradient id="glow" cx="0.82" cy="0.2" r="0.6"><stop offset="0" stop-color="#f5b83d" stop-opacity=".18"/><stop offset="1" stop-color="#f5b83d" stop-opacity="0"/></radialGradient></defs>
+<rect width="1024" height="500" fill="url(#bgw)"/><rect width="1024" height="500" fill="url(#glow)"/>
+<g transform="translate(70 110) scale(0.55)"><svg viewBox="0 0 512 512" width="512" height="512"><defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16202e"/><stop offset="1" stop-color="#0a0e14"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd36e"/><stop offset="1" stop-color="#e9a21f"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- the P: its stem is a candlestick (wick above and below the body) -->
+  <rect x="181" y="96" width="14" height="320" rx="7" fill="#f5b83d" opacity=".85"/>
+  <rect x="152" y="140" width="72" height="236" rx="14" fill="url(#gold)"/>
+  <path d="M224 156 h52 a76 76 0 0 1 0 152 h-52" fill="none" stroke="url(#gold)" stroke-width="44" stroke-linejoin="round"/>
+  <!-- the pip -->
+  <circle cx="352" cy="372" r="22" fill="#22c55e"/>
+</svg></g>
+<text x="380" y="215" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="76" fill="#e8edf4">Pip<tspan fill="#f5b83d">desk</tspan></text>
+<text x="382" y="272" font-family="Inter,Arial,sans-serif" font-weight="600" font-size="30" fill="#e8edf4">The trading desk where traders meet</text>
+<text x="382" y="318" font-family="Inter,Arial,sans-serif" font-size="22" fill="#93a1b5">Rooms · Groups · Graded trade ideas · AI analyst</text>
+</svg>

@@ -17,7 +17,7 @@ from .data import market, news
 from .symbols import resolve
 
 log = logging.getLogger("sigma")
-app = FastAPI(title="Sigma Trading Robot")
+app = FastAPI(title="Pipdesk")
 STATIC = __import__("pathlib").Path(__file__).parent / "static"
 
 
@@ -28,9 +28,13 @@ def _startup():
 
 
 # ------------------------------------------------------------------ login --
-PUBLIC = {"/login", "/api/login", "/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png",
+PUBLIC = {"/login", "/api/login", "/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png", "/favicon.ico",
           "/apple-touch-icon.png", "/api/health", "/api/public-config", "/api/me", "/session.js", "/api/logout",
-          "/api/billing/webhook"}
+          "/api/billing/webhook", "/api/public/plans", "/offline.html",
+          "/terms", "/privacy", "/risk", "/guidelines", "/refunds", "/delete-account"}
+PUBLIC_PREFIXES = ("/brand/", "/.well-known/")
+LEGAL = {"/terms": "terms", "/privacy": "privacy", "/risk": "risk", "/guidelines": "guidelines",
+         "/refunds": "refunds", "/delete-account": "delete-account"}
 WAITLIST_OK = {"/api/me", "/api/logout", "/waitlist"}
 COOKIE = "sigma_auth"
 
@@ -57,7 +61,7 @@ async def require_login(request: Request, call_next):
     u = request.state.user
     # the old device password still lets the owner in while everyone moves to accounts
     legacy = bool(config.APP_PASSWORD) and is_authorised(request.cookies.get(COOKIE), request.headers.get("x-sigma-token"))
-    if path in PUBLIC or legacy or (u and u["access"] == "full") or (not auth.enabled() and is_authorised(None)):
+    if path in PUBLIC or path.startswith(PUBLIC_PREFIXES) or legacy or (u and u["access"] == "full") or (not auth.enabled() and is_authorised(None)):
         from . import members
         runner = None if legacy else u
         if runner and not runner.get("owner") and members.owner_path(path):
@@ -71,6 +75,12 @@ async def require_login(request: Request, call_next):
         return await call_next(request)
     if path.startswith("/api/"):
         return JSONResponse({"detail": "waitlist" if u else "login required"}, status_code=403 if u else 401)
+    if path == "/" and not u:
+        # visitors get the website; the installed app (start_url /?source=pwa) goes straight to sign-in
+        src = request.query_params.get("source")
+        if src in ("pwa", "play", "appstore"):
+            return RedirectResponse("/login" + (f"?source={src}" if src != "pwa" else ""))
+        return FileResponse(STATIC / "site.html", headers={"Cache-Control": "no-cache"})
     return RedirectResponse("/waitlist" if u else "/login")
 
 
@@ -184,7 +194,23 @@ def icon512():
 
 @app.get("/apple-touch-icon.png")
 def apple_icon():
-    return FileResponse(STATIC / "icon-192.png")
+    return FileResponse(STATIC / "apple-touch-icon.png")
+
+
+BRAND_FILES = {"favicon-48.png": "image/png", "maskable-192.png": "image/png", "maskable-512.png": "image/png",
+               "logo-256.png": "image/png", "icon.svg": "image/svg+xml"}
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return FileResponse(STATIC / "favicon-48.png", media_type="image/png")
+
+
+@app.get("/brand/{name}")
+def brand_file(name: str):
+    if name not in BRAND_FILES:
+        raise HTTPException(404, "not found")
+    return FileResponse(STATIC / name, media_type=BRAND_FILES[name], headers={"Cache-Control": "public, max-age=604800"})
 
 
 # ------------------------------------------------------------------- chat --
@@ -705,7 +731,7 @@ def push_unsubscribe(body: PushUnsubIn):
 def push_test():
     from . import push
     try:
-        return push.send_all("🔔 Sigma notifications are on",
+        return push.send_all("🔔 Pipdesk notifications are on",
                              "You'll get opportunity alerts here even when the app is closed.", url="/#markets",
                              tag="sigma-test")
     except Exception as e:
@@ -937,7 +963,7 @@ def status():
 def _account(request: Request) -> str:
     u = getattr(request.state, "user", None)
     if not u or not u.get("id"):
-        raise HTTPException(403, "Sign in with your Sigma account to do this.")
+        raise HTTPException(403, "Sign in with your Pipdesk account to do this.")
     return u["id"]
 
 
@@ -1165,7 +1191,7 @@ def admin_outlook():
 def _user(request: Request) -> dict:
     u = getattr(request.state, "user", None)
     if not u or not u.get("id"):
-        raise HTTPException(403, "Sign in with your Sigma account to do this.")
+        raise HTTPException(403, "Sign in with your Pipdesk account to do this.")
     return u
 
 
@@ -1300,3 +1326,67 @@ def groups_edit_channel(room: str, channel: str, body: ChannelEdit, request: Req
     if body.remove:
         return _group_call(groups.remove_channel, _user(request), room, channel)
     return _group_call(groups.update_channel, _user(request), room, channel, body.locked, body.name)
+
+
+
+# ---------------------------------------------------------------- public website: plans + legal pages
+
+@app.get("/api/public/plans")
+def public_plans():
+    from . import plans
+    cur = (config.BILLING_CURRENCY or "ZAR").upper()
+    prices = plans.PRICES.get(cur, plans.PRICES["USD"])
+    return {"currency": cur, "disclaimer": plans.DISCLAIMER,
+            "plans": [{"id": p, "name": plans.PLANS[p]["name"], "tagline": plans.PLANS[p]["tagline"], "card": plans.CARDS[p],
+                       "monthly": 0 if p == "free" else prices[p],
+                       "yearly": 0 if p == "free" else prices[p] * plans.YEAR_MONTHS} for p in plans.ORDER]}
+
+
+def _legal(name: str):
+    from fastapi.responses import HTMLResponse
+    from . import legal
+    return HTMLResponse(legal.page(name), headers={"Cache-Control": "public, max-age=600"})
+
+
+def _legal_route(name: str):
+    def handler():                      # no parameters: the page name is fixed per route
+        return _legal(name)
+    handler.__name__ = f"legal_{name.replace('-', '_')}"
+    return handler
+
+
+for _path, _name in LEGAL.items():
+    app.get(_path)(_legal_route(_name))
+
+
+@app.get("/offline.html")
+def offline_page():
+    return FileResponse(STATIC / "offline.html")
+
+
+
+# ---------------------------------------------------------------- account deletion & app-store support
+
+class DeleteIn(BaseModel):
+    confirm: str
+
+
+@app.post("/api/account/delete")
+def account_delete(body: DeleteIn, request: Request):
+    from . import accounts
+    u = _user(request)
+    if body.confirm.strip().upper() != "DELETE":
+        raise HTTPException(400, "Type DELETE to confirm.")
+    if u.get("owner"):
+        raise HTTPException(400, "The owner's account can't be deleted from the app.")
+    return accounts.delete(u["id"])
+
+
+@app.get("/.well-known/assetlinks.json")
+def assetlinks():
+    """Lets the Play Store app (a Trusted Web Activity) open Pipdesk full-screen, without a browser bar.
+    ANDROID_SHA256 = the app-signing certificate fingerprint(s) from Play Console, comma-separated."""
+    fps = [f.strip() for f in (config.ANDROID_SHA256 or "").split(",") if f.strip()]
+    return JSONResponse([{"relation": ["delegate_permission/common.handle_all_urls"],
+                          "target": {"namespace": "android_app", "package_name": config.ANDROID_PACKAGE,
+                                     "sha256_cert_fingerprints": fps}}])

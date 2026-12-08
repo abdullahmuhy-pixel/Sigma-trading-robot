@@ -60,10 +60,10 @@ def plan_code(plan: str, period: str) -> str:
     codes = db.kv_get("paystack_plans") or {}
     if key in codes:
         return codes[key]
-    d = _call("POST", "/plan", {"name": f"Sigma {plans.PLANS[plan]['name']} ({period})",
+    d = _call("POST", "/plan", {"name": f"Pipdesk {plans.PLANS[plan]['name']} ({period})",
                                 "interval": PERIODS[period][0], "amount": amount(plan, period),
                                 "currency": config.BILLING_CURRENCY,
-                                "description": f"Sigma trading community - {plans.PLANS[plan]['name']} plan, billed {period}"})
+                                "description": f"Pipdesk trading community - {plans.PLANS[plan]['name']} plan, billed {period}"})
     codes[key] = d["plan_code"]
     db.kv_set("paystack_plans", codes)
     return d["plan_code"]
@@ -73,7 +73,7 @@ def checkout(user: dict, plan: str, period: str) -> dict:
     if plan not in ("gold", "platinum") or period not in PERIODS:
         raise BillingError("Choose Gold or Platinum, monthly or yearly.")
     if not user or not user.get("id") or not user.get("email"):
-        raise BillingError("Sign in with your Sigma account first.")
+        raise BillingError("Sign in with your Pipdesk account first.")
     cur = plans.effective(user)
     sub = db.q1("SELECT * FROM subscriptions WHERE user_id=?", (user["id"],))
     if sub and sub["status"] == "active" and cur == plan and sub["period"] == period:
@@ -83,7 +83,7 @@ def checkout(user: dict, plan: str, period: str) -> dict:
         "plan": plan_code(plan, period), "callback_url": f"{config.PUBLIC_URL}/billing/return",
         "metadata": {"user_id": user["id"], "plan": plan, "period": period,
                      "custom_fields": [{"display_name": "Plan", "variable_name": "plan",
-                                        "value": f"Sigma {plans.PLANS[plan]['name']} ({period})"}]}})
+                                        "value": f"Pipdesk {plans.PLANS[plan]['name']} ({period})"}]}})
     return {"url": d["authorization_url"], "reference": d["reference"]}
 
 

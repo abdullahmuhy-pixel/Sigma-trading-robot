@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0f14">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/brand/favicon-48.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>Sigma · Sign in</title>
+<title>Pipdesk · Sign in</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(1200px 600px at 20% -10%,#1b2433 0,#0b0f14 55%);color:#e6edf3;font:15px Inter,system-ui,sans-serif;padding:20px}
@@ -27,13 +28,14 @@ input:focus{outline:2px solid #f5b83d55;border-color:#f5b83d}
 .legal{color:#66717f;font-size:12px;margin-top:18px;line-height:1.45}
 [hidden]{display:none!important}
 .consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#cbd5e1;margin:14px 0 4px;line-height:1.45;cursor:pointer}.consent input{width:18px;height:18px;margin-top:2px;flex:none}
+.lgimg{width:34px;height:34px;border-radius:9px;vertical-align:-7px;margin-right:4px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/session.js"></script>
 </head>
 <body>
 <div class="card">
-  <h1>Σ <b>SIGMA</b></h1>
+  <h1><img src="/brand/favicon-48.png" alt="" class="lgimg"> <span>Pip<b>desk</b></span></h1>
   <p class="sub" id="sub">The trading community with an AI analyst built in.</p>
 
   <div class="tabs" id="tabs"><button data-m="in" class="on" type="button">Sign in</button><button data-m="up" type="button">Create account</button></div>
@@ -46,7 +48,7 @@ input:focus{outline:2px solid #f5b83d55;border-color:#f5b83d}
     <div id="f_pw"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" minlength="8" required>
       <div class="hint" id="pwhint" hidden>At least 8 characters.</div></div>
     <label class="consent" id="f_ok" hidden><input type="checkbox" id="ok18">
-      I'm 18 or older, and I understand Sigma gives market analysis and education - <b>not financial advice</b>. I make my own
+      I'm 18 or older, I agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>, and I understand Pipdesk gives market analysis and education - <b>not financial advice</b>. I make my own
       trading decisions and know trading carries a high risk of loss.</label>
     <button class="go" id="go">Sign in</button>
   </form>
@@ -57,12 +59,14 @@ input:focus{outline:2px solid #f5b83d55;border-color:#f5b83d}
     <button class="go">Sign in with device password</button></form>
   <button class="link" id="uselegacy" type="button" hidden>Owner: use the old device password</button>
 
-  <p class="legal">Sigma is a community and analysis tool for education. Nothing here is financial advice;
+  <p class="legal"><a href="/">← pipdesk home</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/risk">Risk</a><br>Pipdesk is a community and analysis tool for education. Nothing here is financial advice;
     trading carries a high risk of losing money.</p>
 </div>
 <script>
 const $ = s => document.querySelector(s);
 let mode = 'in';
+const wantMode = new URLSearchParams(location.search).get('mode');
+(function(){var q=new URLSearchParams(location.search).get('source');try{if(q==='play'||q==='appstore')localStorage.setItem('pipdesk_store',q)}catch(e){}})();
 function say(t, ok) { $('#msg').className = ok ? 'ok' : 'err'; $('#msg').textContent = t; }
 function setMode(m) {
   mode = m;
@@ -75,6 +79,7 @@ function setMode(m) {
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setMode(b.dataset.m));
 $('#forgot').onclick = () => setMode('reset');
+if (wantMode === 'up') setMode('up');
 
 async function enter() {
   const me = await Sigma.me();
@@ -100,7 +105,7 @@ async function enter() {
       if (mode === 'up') {
         const username = $('#user').value.trim();
         if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) throw new Error('Username: 3-20 letters, numbers or _.');
-        if (!$('#ok18').checked) throw new Error('Please confirm you are 18+ and understand Sigma is not financial advice.');
+        if (!$('#ok18').checked) throw new Error('Please confirm you are 18+ and understand Pipdesk is not financial advice.');
         const { data, error } = await sb.auth.signUp({ email, password: pw,
           options: { data: { username, accepted_disclaimer_at: new Date().toISOString() }, emailRedirectTo: location.origin + '/login' } });
         if (error) throw error;

@@ -80,7 +80,7 @@ def validate(d: int, entry: float, sl: float, tp: float, price: float, cost: flo
 def create(user_id: str, data: dict) -> dict:
     from .engine import cost_in_price, is_closed_now
     if not user_id:
-        raise IdeaError("Sign in with your Sigma account to post ideas.")
+        raise IdeaError("Sign in with your Pipdesk account to post ideas.")
     try:
         inst = resolve(str(data.get("symbol") or ""))
     except Exception:
@@ -506,7 +506,8 @@ def leaderboard(days: int = 30, min_closed: int = 3) -> list[dict]:
     rows = db.q("SELECT * FROM ideas WHERE hidden=0 AND created_at>? AND status IN ('won','lost','expired','closed')", (since,))
     by: dict[str, list] = defaultdict(list)
     for r in rows:
-        by[r["user_id"]].append(r)
+        if r["user_id"] != "deleted":          # anonymised trades of deleted accounts aren't ranked
+            by[r["user_id"]].append(r)
     board = [{"user_id": u, **stats(rs)} for u, rs in by.items() if len(rs) >= min_closed]
     board.sort(key=lambda s: (s["total_r"], s["win_rate"] or 0), reverse=True)
     board = board[:50]
