@@ -273,6 +273,19 @@
     loadAlerts();
   }
 
+  // ------------------------------------------------------------------ full screen (hides the app's header and tabs)
+  function full(on) {
+    document.body.classList.toggle('chfull', on);
+    const b = $('#ct_full'); if (b) { b.innerHTML = ic(on ? 'shrink' : 'expand'); b.title = on ? 'Exit full screen' : 'Full screen'; }
+    try {
+      if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { });
+      if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => { });
+    } catch (e) { }
+  }
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('chfull')) full(false); });
+  addEventListener('hashchange', () => { if (location.hash !== '#chart' && document.body.classList.contains('chfull')) full(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('chfull')) full(false); });
+
   // ------------------------------------------------------------------ news strip above the chart
   async function loadNews() {
     const sym = T.sym; clearTimeout(T.newsT); T.newsT = setTimeout(loadNews, 5 * 60000);
@@ -365,14 +378,16 @@
       <span class="ctsep"></span>
       <button class="ghost ctb ${T.magnet ? 'on' : ''}" id="ct_mag" title="Magnet: snap to candle prices" aria-label="Magnet">${ic('magnet')}</button>
       <button class="ghost ctb" id="ct_undo" title="Undo last drawing" aria-label="Undo">${ic('undo')}</button>
-      <button class="ghost ctb" id="ct_clear" title="Remove all drawings" aria-label="Remove all drawings">${ic('trash')}</button>`;
-    $('#chartbox').before(bar);
-    const hint = document.createElement('div'); hint.id = 'cthint'; hint.hidden = true; $('#chartbox').before(hint);
+      <button class="ghost ctb" id="ct_clear" title="Remove all drawings" aria-label="Remove all drawings">${ic('trash')}</button>
+      <span class="ctgrow"></span><button class="ghost ctb" id="ct_full" title="Full screen" aria-label="Full screen">${ic('expand')}</button>`;
+    $('#chartbox').after(bar);                     // tools along the bottom, like a trading terminal
+    const hint = document.createElement('div'); hint.id = 'cthint'; hint.hidden = true; $('#chartbox').appendChild(hint);
     bar.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tool) return setTool(T.tool === b.dataset.tool && b.dataset.tool !== 'cursor' ? 'cursor' : b.dataset.tool);
       if (b.id === 'ct_ind') return sheet();
       if (b.id === 'ct_alert') return alertSheet();
+      if (b.id === 'ct_full') return full(!document.body.classList.contains('chfull'));
       if (b.id === 'ct_mag') { T.magnet = !T.magnet; store.set('pd_magnet', T.magnet); b.classList.toggle('on', T.magnet); return; }
       if (b.id === 'ct_undo') { const l = drawings(); l.pop(); saveDrawings(l); render(); hideMeasure(); return; }
       if (b.id === 'ct_clear') { if (drawings().length && !confirm('Remove all drawings on ' + bare(T.sym) + '?')) return; saveDrawings([]); render(); hideMeasure(); }
