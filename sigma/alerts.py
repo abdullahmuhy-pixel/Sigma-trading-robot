@@ -76,6 +76,13 @@ def consider(scan_result: dict) -> dict | None:
                                "title": title, "body": body})
     db.insert("chat", {"session": "default", "created_at": now, "role": "assistant", "content": body})
     _push("📡 Deep check confirms: " + title, r, "Deep-confirmed")
+    try:
+        from . import plans
+        n = plans.broadcast_signal(r, title, body, scan_result["analysis_id"])
+        if n:
+            log.info("signal sent to %d members", n)
+    except Exception as e:
+        log.warning("member broadcast failed: %s", e)
     return {"id": aid, "title": title, "body": body}
 
 

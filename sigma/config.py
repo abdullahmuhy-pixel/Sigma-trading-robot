@@ -74,6 +74,11 @@ SUPABASE_URL = _get("SUPABASE_URL", "https://lnyqjxlfnhvjgnoerosn.supabase.co").
 SUPABASE_KEY = _get("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_iY87KNmxN0TGdPS5cmKgZw_Zr6SI2tV")
 OWNER_EMAIL = (_get("OWNER_EMAIL") or "").strip().lower()
 SIGNUPS_OPEN = (_get("SIGNUPS_OPEN", "false") or "false").lower() in ("1", "true", "yes")
+
+# --- Subscriptions (Paystack, through Webpluse Insights) ------------------------
+PAYSTACK_SECRET_KEY = (_get("PAYSTACK_SECRET_KEY") or "").strip()      # sk_test_... / sk_live_... - Render only
+BILLING_CURRENCY = (_get("BILLING_CURRENCY", "ZAR") or "ZAR").strip().upper()   # your Paystack account's currency
+PUBLIC_URL = (_get("PUBLIC_URL", "https://sigma-trading-robot.onrender.com") or "").rstrip("/")
 PUSH_CONTACT = _get("PUSH_CONTACT", "mailto:sigma-robot@users.noreply.github.com")  # required by web push
 DB_SCHEMA = _get("DB_SCHEMA", "sigma")    # Postgres schema, so Sigma can share a database safely
 KEEP_SHADOW_DAYS = int(_get("KEEP_SHADOW_DAYS", "21") or 21)   # non-signal scan records older than this are pruned

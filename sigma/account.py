@@ -90,6 +90,13 @@ def _rows() -> list[dict]:
     rows = db.q(base + "AND (t.user_id = ? OR (t.user_id IS NULL AND t.origin = 'robot' AND a.source <> 'chat')) "
                 "ORDER BY t.opened_at", (after, members.uid()))
     rows = [r for r in rows if r.get("user_id") or _class(r["symbol"]) in s["markets"]]
+    # Sigma's trades follow the member's plan: the same timeframes and delay as their signals
+    import time as _t
+    from . import plans
+    L = plans.limits()
+    late = _t.time() - L["signal_delay_min"] * 60
+    rows = [r for r in rows if r.get("user_id") or
+            (r["timeframe"] in L["signal_tfs"] and (r["opened_at"] or 0) <= late)]
     # size every trade from the member's own balance at the moment it opened (compounding)
     closes = sorted((r for r in rows if r["r_multiple"] is not None and r["status"] not in ("open", "pending")),
                     key=lambda r: r["closed_at"] or 0)

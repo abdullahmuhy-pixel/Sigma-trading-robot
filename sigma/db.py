@@ -169,6 +169,30 @@ CREATE TABLE IF NOT EXISTS idea_likes (
     PRIMARY KEY (idea_id, user_id)
 );
 
+-- daily usage per member for plan limits (Ask Sigma messages, chart analyses, deep analyses)
+CREATE TABLE IF NOT EXISTS usage (
+    user_id TEXT NOT NULL, day TEXT NOT NULL, feature TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, day, feature)
+);
+
+-- Paystack subscriptions (one row per member; the latest state Paystack told us)
+CREATE TABLE IF NOT EXISTS subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL UNIQUE,
+    email TEXT, plan TEXT NOT NULL, period TEXT NOT NULL,     -- gold|platinum, monthly|yearly
+    status TEXT NOT NULL,             -- active | non-renewing | cancelled | failed
+    customer_code TEXT, subscription_code TEXT, email_token TEXT,
+    paid_until REAL, last_reference TEXT, amount REAL, currency TEXT,
+    created_at REAL NOT NULL, updated_at REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    reference TEXT NOT NULL UNIQUE,   -- Paystack reference: each payment is applied once
+    user_id TEXT, plan TEXT, period TEXT, amount REAL, currency TEXT, status TEXT,
+    created_at REAL NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS push_subs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     endpoint TEXT NOT NULL UNIQUE,  -- one row per device/browser that allowed notifications

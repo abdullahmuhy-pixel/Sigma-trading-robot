@@ -54,10 +54,15 @@ def test_limits_and_closed_market(env, monkeypatch):
         post()
     with pytest.raises(ideas.IdeaError, match="3 live ideas"):
         post()                                      # max 3 live ideas on one market
-    for sym in ("GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "EURGBP", "EURCHF"):
-        post(symbol=sym)
-    with pytest.raises(ideas.IdeaError, match="a day"):
-        post(symbol="EURAUD")                       # 10 a day
+    with members.run_as({"id": U1, "plan": "gold"}):
+        for sym in ("GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "EURGBP", "EURCHF"):
+            post(symbol=sym)
+        with pytest.raises(ideas.IdeaError, match="10 ideas a day"):
+            post(symbol="EURAUD")                   # Gold: 10 a day
+    with members.run_as({"id": U2, "plan": "free"}):
+        post(user=U2, symbol="GBPUSD"); post(user=U2, symbol="AUDUSD")
+        with pytest.raises(ideas.IdeaError, match="Free includes 2"):
+            post(user=U2, symbol="NZDUSD")
     monkeypatch.setattr(engine, "is_closed_now", lambda name: True)
     with pytest.raises(ideas.IdeaError, match="closed"):
         post(user=U2)

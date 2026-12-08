@@ -4,6 +4,8 @@
   const C = { sb: null, me: null, staff: false, owner: false, rooms: [], room: null, msgs: [], profiles: {},
               channel: null, replyTo: null, loaded: false, oldest: null };
   const LIMIT = 60;
+  const RANK = { free: 0, gold: 1, platinum: 2 };
+  const locked = r => RANK[r.min_plan || 'free'] > (C.rank || 0);
 
   function when(ts) {
     const d = new Date(ts), now = new Date();
@@ -15,13 +17,17 @@
     if (!p) return '';
     if (p.role === 'admin') return '<span class="bdg adm">admin</span>';
     if (p.role === 'moderator') return '<span class="bdg mod">mod</span>';
-    return p.is_verified ? '<span class="bdg ver">✓</span>' : '';
+    return (p.is_verified ? '<span class="bdg ver">✓</span>' : '') + planBadge(p);
+  }
+  function planBadge(p) {
+    if (!p || !['gold', 'platinum'].includes(p.plan) || (p.plan_until && new Date(p.plan_until) < new Date())) return '';
+    return p.plan === 'gold' ? '<span class="bdg pg" title="Gold member">🥇</span>' : '<span class="bdg pp" title="Platinum member">💎</span>';
   }
 
   async function profilesFor(ids) {
     const need = [...new Set(ids)].filter(id => id && !C.profiles[id]);
     if (!need.length) return;
-    const { data } = await C.sb.from('profiles').select('id,username,display_name,avatar_url,role,is_verified').in('id', need);
+    const { data } = await C.sb.from('profiles').select('id,username,display_name,avatar_url,role,is_verified,plan,plan_until').in('id', need);
     (data || []).forEach(p => { C.profiles[p.id] = p; });
   }
 
@@ -31,6 +37,9 @@
     if (!sb || !session) { $('#cm_msgs').innerHTML = '<p class="muted pad">Sign in with your Sigma account to join the community.</p>'; return; }
     C.sb = sb; C.me = session.user.id;
     const me = await Sigma.me(); C.owner = !!(me && me.owner); C.staff = C.owner || ['admin', 'moderator'].includes(me && me.role);
+    let plan = C.staff ? 'platinum' : ((me && me.plan) || 'free');
+    if (plan !== 'free' && me.plan_until && me.plan_until * 1000 < Date.now()) plan = 'free';
+    C.rank = RANK[plan];
     const { data: rooms, error } = await sb.from('rooms').select('*').order('sort');
     if (error) { $('#cm_msgs').innerHTML = `<p class="warn pad">${esc(error.message)}</p>`; return; }
     C.rooms = rooms || [];
@@ -50,7 +59,7 @@
     $('#cm_rooms').innerHTML = groups.map(([k, label]) => {
       const rs = C.rooms.filter(r => r.kind === k);
       return rs.length ? `<div class="rg">${label}</div>` + rs.map(r =>
-        `<button class="room ${C.room && C.room.id === r.id ? 'on' : ''}" data-room="${esc(r.id)}"><span>${esc(r.icon || '#')}</span>${esc(r.name)}</button>`).join('') : '';
+        `<button class="room ${C.room && C.room.id === r.id ? 'on' : ''} ${locked(r) ? 'lock' : ''}" data-room="${esc(r.id)}"><span>${esc(r.icon || '#')}</span>${esc(r.name)}${locked(r) ? '<span class="lk">🔒</span>' : (r.min_plan && r.min_plan !== 'free' ? `<span class="lk">${r.min_plan === 'gold' ? '🥇' : '💎'}</span>` : '')}</button>`).join('') : '';
     }).join('');
   }
 
@@ -63,6 +72,15 @@
     drawRooms();
     $('#cm_title').innerHTML = `${esc(r.icon || '#')} ${esc(r.name)}`;
     $('#cm_desc').textContent = r.description || '';
+    if (locked(r)) {
+      if (C.channel) { C.sb.removeChannel(C.channel); C.channel = null; }
+      const need = r.min_plan === 'platinum' ? 'Platinum' : 'Gold';
+      $('#cm_msgs').innerHTML = `<div class="box pad lockbox"><h4>🔒 ${esc(r.name)} is for ${need} members</h4>
+        <p class="muted">${esc(r.description || '')}</p><a class="btn" href="#plans">See ${need} →</a></div>`;
+      $('#cm_text').disabled = $('#cm_send').disabled = true;
+      return;
+    }
+    $('#cm_text').disabled = $('#cm_send').disabled = false;
     $('#cm_msgs').innerHTML = '<p class="muted pad">Loading…</p>';
     await loadMore(true);
     subscribe();

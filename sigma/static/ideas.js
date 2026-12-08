@@ -16,7 +16,8 @@
   function badge(a) {
     if (a.role === 'admin') return '<span class="bdg adm">admin</span>';
     if (a.role === 'moderator') return '<span class="bdg mod">mod</span>';
-    return a.is_verified ? '<span class="bdg ver">✓</span>' : '';
+    return (a.is_verified ? '<span class="bdg ver">✓</span>' : '') +
+      (a.plan === 'gold' ? '<span class="bdg pg" title="Gold member">🥇</span>' : a.plan === 'platinum' ? '<span class="bdg pp" title="Platinum member">💎</span>' : '');
   }
   function av(a, cls = 'xs') {
     const st = a.avatar_url ? `style="background-image:url('${esc(a.avatar_url)}')"` : '';
@@ -140,7 +141,7 @@
     try { d = await api('/api/leaderboard?days=' + I.days); } catch (e) { $('#ld_list').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
     $('#ld_list').innerHTML = d.rows.length ? `<div class="ldt">${d.rows.map(x => `
       <a href="#" class="ldr tlink" data-u="${esc(x.username)}"><span class="rk ${x.rank <= 3 ? 'top' : ''}">${x.rank <= 3 ? ['🥇', '🥈', '🥉'][x.rank - 1] : x.rank}</span>
-        ${av(x)}<span class="nm"><b>${esc(x.display_name || x.username)}</b> ${flag(x.country)}<span class="muted small">@${esc(x.username)} · ${x.closed} graded</span></span>
+        ${av(x)}<span class="nm"><b>${esc(x.display_name || x.username)}</b> ${badge(x)} ${flag(x.country)}<span class="muted small">@${esc(x.username)} · ${x.closed} graded</span></span>
         <span class="num"><b class="${x.total_r >= 0 ? 'long' : 'short'}">${r(x.total_r)}</b><span class="muted small">${Math.round((x.win_rate || 0) * 100)}% wins · avg ${r(x.avg_r)}</span></span></a>`).join('')}</div>`
       : `<div class="box empty"><h4>No ranked traders yet</h4><p class="muted">Traders appear here after ${d.min_closed} graded ideas in the period.
          Ranking is by total R - the sum of every result measured in risk units, so lot size doesn't matter.</p></div>`;

@@ -7,8 +7,8 @@ import pytest
 
 from sigma import account, agent, alerts, db, members, push
 
-A = {"id": "member-a", "email": "a@x.com", "owner": False, "access": "full"}
-B = {"id": "member-b", "email": "b@x.com", "owner": False, "access": "full"}
+A = {"id": "member-a", "email": "a@x.com", "owner": False, "access": "full", "plan": "gold"}
+B = {"id": "member-b", "email": "b@x.com", "owner": False, "access": "full", "plan": "gold"}
 OWNER = {"id": "owner", "email": "o@x.com", "owner": True, "access": "full"}
 
 

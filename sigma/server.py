@@ -29,7 +29,8 @@ def _startup():
 
 # ------------------------------------------------------------------ login --
 PUBLIC = {"/login", "/api/login", "/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png",
-          "/apple-touch-icon.png", "/api/health", "/api/public-config", "/api/me", "/session.js", "/api/logout"}
+          "/apple-touch-icon.png", "/api/health", "/api/public-config", "/api/me", "/session.js", "/api/logout",
+          "/api/billing/webhook"}
 WAITLIST_OK = {"/api/me", "/api/logout", "/waitlist"}
 COOKIE = "sigma_auth"
 
@@ -87,6 +88,11 @@ def me(request: Request):
     if not u:
         raise HTTPException(401, "not signed in")
     return u
+
+
+@app.get("/plans.js")
+def plans_js():
+    return FileResponse(STATIC / "plans.js", media_type="application/javascript")
 
 
 @app.get("/ideas.js")
@@ -182,6 +188,11 @@ class ImageIn(BaseModel):
     data: str  # base64
 
 
+def _plan_limit(e) -> HTTPException:
+    """402 = the plan doesn't include this; the app shows an upgrade prompt."""
+    return HTTPException(402, {"message": str(e), "need": getattr(e, "need", "gold")})
+
+
 class ChatIn(BaseModel):
     message: str = ""
     session: str = "default"
@@ -193,6 +204,13 @@ def chat(body: ChatIn):
     imgs = [i.model_dump() for i in body.images if i.media_type in ("image/png", "image/jpeg", "image/webp", "image/gif")]
     if sum(len(i["data"]) for i in imgs) > 20_000_000:
         raise HTTPException(413, "images too large")
+    from . import plans
+    try:
+        if imgs:
+            plans.need("images", "Chart screenshot analysis is part of Gold.")
+        plans.use("chat")
+    except plans.PlanLimit as e:
+        raise _plan_limit(e)
     try:
         return agent.chat(body.message, body.session, images=imgs or None)
     except Exception as e:
@@ -245,7 +263,21 @@ def review_trade(body: ReviewIn):
 
 @app.get("/api/analyze")
 def analyze(symbol: str, timeframe: str = "H1", deep: bool = True):
+    from . import plans
+    note = None
     try:
+        plans.use("analysis")
+        if deep:
+            try:
+                plans.use("deep")
+            except plans.PlanLimit as e:
+                deep, note = False, str(e)       # still analyse - the quick way - and say why
+    except plans.PlanLimit as e:
+        raise _plan_limit(e)
+    try:
+        if note:
+            r = agent.save_result(agent.compact(engine.analyze(symbol, timeframe, source="chat")), symbol, "chart")
+            return {**r, "plan_note": note}
         if deep:
             from . import deep as deep_mod
             r = deep_mod.analyze(symbol, timeframe, source="chat")
@@ -440,6 +472,11 @@ def signals(limit: int = 50, all: bool = False):
     vis, params = members.visible("a")
     sql = ("SELECT a.*, t.status, t.r_multiple, t.id trade_id, t.order_type, t.demo FROM analyses a "
            f"LEFT JOIN trades t ON t.analysis_id=a.id WHERE a.source!='backtest' AND {vis}")
+    if members.is_member():   # robot signals are shown as the member's plan allows (their own analyses always)
+        from . import plans
+        pc, pp = plans.signal_filter("a")
+        sql += f" AND (a.user_id=? OR ({pc}))"
+        params = [*params, members.uid(), *pp]
     if not all:
         sql += " AND a.is_signal=1"
     return [db.decode(r) for r in db.q(sql + " ORDER BY a.created_at DESC LIMIT ?", (*params, limit))]
@@ -640,7 +677,11 @@ class PushSubIn(BaseModel):
 
 @app.post("/api/push/subscribe")
 def push_subscribe(body: PushSubIn):
-    from . import push
+    from . import plans, push
+    try:
+        plans.need("alerts", "Instant alerts on your phone are part of Gold.")
+    except plans.PlanLimit as e:
+        raise _plan_limit(e)
     try:
         push.subscribe(body.subscription, body.device)
     except ValueError as e:
@@ -775,7 +816,11 @@ def bot_trades(limit: int = 100, account: str | None = None):
 @app.get("/api/report/trades.pdf")
 def trades_report(days: int | None = None):
     from fastapi.responses import Response
-    from . import report_pdf
+    from . import plans, report_pdf
+    try:
+        plans.need("pdf", "PDF trade reports are part of Gold.")
+    except plans.PlanLimit as e:
+        raise _plan_limit(e)
     pdf = report_pdf.build(days if days and days > 0 else None)
     stamp = time.strftime("%Y-%m-%d")
     name = f"sigma-paper-trades-{stamp}{'-' + str(days) + 'd' if days else ''}.pdf"
@@ -802,7 +847,12 @@ class TradeAlertsIn(BaseModel):
 
 @app.post("/api/trade-alerts")
 def trade_alerts_set(body: TradeAlertsIn):
-    from . import trade_alerts
+    from . import plans, trade_alerts
+    if body.model_dump(exclude_none=True).get("enabled"):
+        try:
+            plans.need("alerts", "Trade alerts are part of Gold.")
+        except plans.PlanLimit as e:
+            raise _plan_limit(e)
     try:
         trade_alerts.update_settings(**body.model_dump(exclude_none=True))
     except ValueError as e:
@@ -980,3 +1030,109 @@ def ideas_markets():
     from . import ideas
     out = ideas.markets()
     return {"markets": out, "timeframes": list(ideas.TIMEFRAMES)}
+
+
+
+# ---------------------------------------------------------------- plans & billing
+
+@app.get("/api/plans")
+def plans_status(request: Request):
+    from . import billing, plans
+    out = plans.status()
+    u = getattr(request.state, "user", None)
+    out["subscription"] = billing.mine(u["id"]) if u and u.get("id") else None
+    return out
+
+
+class CheckoutIn(BaseModel):
+    plan: str
+    period: str = "monthly"
+
+
+@app.post("/api/billing/checkout")
+def billing_checkout(body: CheckoutIn, request: Request):
+    from . import billing
+    try:
+        return billing.checkout(getattr(request.state, "user", None), body.plan, body.period)
+    except billing.BillingError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/billing/return")
+def billing_return(reference: str | None = None, trxref: str | None = None):
+    from . import billing
+    ref = reference or trxref
+    ok = False
+    if ref:
+        try:
+            ok = bool(billing.verify(ref))
+        except Exception as e:
+            log.warning("verify %s: %s", ref, e)
+    return RedirectResponse("/?paid=1#plans" if ok else "/?paid=0#plans")
+
+
+@app.post("/api/billing/webhook")
+async def billing_webhook(request: Request):
+    from starlette.concurrency import run_in_threadpool
+    from . import billing
+    raw = await request.body()
+    try:
+        return await run_in_threadpool(billing.webhook, raw, request.headers.get("x-paystack-signature"))
+    except billing.BillingError:
+        raise HTTPException(401, "bad signature")
+
+
+@app.post("/api/billing/cancel")
+def billing_cancel(request: Request):
+    from . import billing
+    try:
+        return billing.cancel(_account(request))
+    except billing.BillingError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/billing/card")
+def billing_card(request: Request):
+    from . import billing
+    try:
+        return {"url": billing.manage_link(_account(request))}
+    except billing.BillingError as e:
+        raise HTTPException(400, str(e))
+
+
+class GrantIn(BaseModel):
+    username: str
+    plan: str
+    days: float | None = 30
+
+
+@app.post("/api/admin/plan")
+def admin_grant(body: GrantIn):
+    """Owner: give someone a plan by hand (testers, partners, prizes). days empty = no expiry."""
+    from . import billing, ideas
+    if body.plan not in ("free", "gold", "platinum"):
+        raise HTTPException(400, "plan must be free, gold or platinum")
+    p = ideas.user_by_name(body.username.lstrip("@"))
+    if not p:
+        raise HTTPException(404, "No member with that username.")
+    return {**billing.grant(p["id"], body.plan, body.days), "username": p["username"]}
+
+
+@app.get("/api/admin/revenue")
+def admin_revenue():
+    rows = db.q("SELECT plan, period, status, COUNT(*) n FROM subscriptions GROUP BY plan, period, status")
+    month = db.q("SELECT currency, SUM(amount) total, COUNT(*) n FROM payments WHERE status='success' AND created_at>? "
+                 "GROUP BY currency", (time.time() - 30 * 86400,))
+    return {"subscriptions": rows, "last_30_days": month,
+            "recent": db.q("SELECT reference, plan, period, amount, currency, created_at FROM payments "
+                           "ORDER BY id DESC LIMIT 20")}
+
+
+@app.post("/api/admin/outlook")
+def admin_outlook():
+    """Owner: write and post this week's outlook now (normally automatic on Sunday afternoon)."""
+    from . import outlook
+    try:
+        return outlook.run()
+    except Exception as e:
+        raise HTTPException(400, str(e))

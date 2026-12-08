@@ -97,9 +97,13 @@ def create(user_id: str, data: dict) -> dict:
     if len(body) > MAX_BODY:
         raise IdeaError(f"Keep the write-up under {MAX_BODY} characters.")
     now = time.time()
+    from . import plans
+    plan = plans.current()
+    cap = plans.PLANS[plan]["ideas"]
     n = db.q1("SELECT COUNT(*) n FROM ideas WHERE user_id=? AND created_at>?", (user_id, now - 86400))
-    if n and n["n"] >= MAX_PER_DAY:
-        raise IdeaError(f"You can post {MAX_PER_DAY} ideas a day. Quality over quantity!")
+    if n and n["n"] >= cap:
+        more = "" if plan == "platinum" else " Upgrade for more."
+        raise IdeaError(f"{plans.PLANS[plan]['name']} includes {cap} ideas a day.{more}")
     live = db.q1("SELECT COUNT(*) n FROM ideas WHERE user_id=? AND symbol=? AND status IN ('pending','open')",
                  (user_id, inst.name))
     if live and live["n"] >= 3:
@@ -245,7 +249,8 @@ def profiles(ids) -> dict:
     if not ids or db.backend() != "postgres":
         return {}
     try:
-        rows = db.q("SELECT id::text id, username, display_name, avatar_url, role, is_verified, country "
+        rows = db.q("SELECT id::text id, username, display_name, avatar_url, role, is_verified, country, "
+                    "CASE WHEN plan_until IS NULL OR plan_until > now() THEN plan ELSE 'free' END plan "
                     "FROM public.profiles WHERE id::text IN (" + ",".join("?" * len(ids)) + ")", tuple(ids))
         return {r["id"]: r for r in rows}
     except Exception as e:
@@ -273,7 +278,7 @@ def _public(t: dict, people: dict, liked: set) -> dict:
             "author": {"id": t["user_id"], "username": p.get("username") or "trader",
                        "display_name": p.get("display_name"), "avatar_url": p.get("avatar_url"),
                        "role": p.get("role") or "member", "is_verified": bool(p.get("is_verified")),
-                       "country": p.get("country")}}
+                       "country": p.get("country"), "plan": p.get("plan") or "free"}}
 
 
 def feed(viewer: str | None, *, user_id: str | None = None, symbol: str | None = None, status: str | None = None,
@@ -334,6 +339,6 @@ def leaderboard(days: int = 30, min_closed: int = 3) -> list[dict]:
     people = profiles(b["user_id"] for b in board)
     for i, b in enumerate(board, 1):
         p = people.get(b["user_id"]) or {}
-        b.update(rank=i, username=p.get("username") or "trader", display_name=p.get("display_name"),
+        b.update(rank=i, plan=p.get("plan") or "free", username=p.get("username") or "trader", display_name=p.get("display_name"),
                  avatar_url=p.get("avatar_url"), country=p.get("country"), is_verified=bool(p.get("is_verified")))
     return board

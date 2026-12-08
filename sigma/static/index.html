@@ -186,6 +186,30 @@ body.member .owner-only{display:none!important}
 .av.sm{width:48px;height:48px;font-size:18px}
 @media(max-width:600px){.ifoot .small{display:none}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr 1fr 1fr}.idbar select{flex:1}}
 @media(min-width:901px){.cmseg-wrap{display:none}}
+.planb{display:inline-block;margin-top:4px;font:700 11px var(--mono);padding:2px 8px;border-radius:20px;text-decoration:none}
+.planb.free{background:#2a2410;color:var(--accent)}.planb.gold{background:#3a2a07;color:#fcd34d}.planb.platinum{background:#1f2a3d;color:#c7d2fe}
+.plans{max-width:1050px}.plan-now{display:flex;gap:24px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+.pn{font-size:22px;font-weight:800}.meters{min-width:min(360px,100%);flex:1;max-width:460px}
+.meter{display:grid;grid-template-columns:120px 70px 1fr;gap:8px;align-items:center;margin-top:6px;font-size:13px}.meter b{font:600 12px var(--mono);text-align:right}
+.meter i{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden}.meter em{display:block;height:100%;background:var(--up)}.meter em.full{background:var(--down)}
+.row-r{display:flex;gap:8px;justify-content:flex-end;margin:-4px 0 8px}
+.per{display:flex;gap:6px;justify-content:center;margin:18px 0 14px}
+.pcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.pc{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.pc h3{margin:0 0 2px}.pc .price{font-size:30px;font-weight:800;margin:14px 0 0}.pc .price span{font-size:14px;font-weight:500}
+.pc .save{font-size:12px;margin:2px 0 14px;color:var(--up)}.pc>button{width:100%}.pc ul{list-style:none;padding:0;margin:16px 0 0;font-size:13.5px}
+.pc li{padding:6px 0 6px 22px;position:relative;border-top:1px solid #ffffff08}.pc li:before{content:'✓';position:absolute;left:0;color:var(--up)}
+.pc.gold{border-color:#a16207}.pc.pop{box-shadow:0 0 0 1px #a16207,0 10px 40px #f5b83d1a}.pc.platinum{border-color:#4f46e5}
+.pc .tag{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--accent);color:#111;font:700 11px var(--mono);padding:3px 10px;border-radius:20px}
+.pc button.gold{background:var(--accent);color:#111}.pc button.platinum{background:#6366f1;color:#fff}
+.pc.mine{outline:2px solid var(--up);outline-offset:2px}.pc .plus{margin:16px 0 -8px;font-size:12px;font-weight:700;color:var(--dim)}
+.cmpw{overflow:auto}.cmp{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}
+.cmp th,.cmp td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:center}.cmp td:first-child,.cmp th:first-child{text-align:left}
+.cmp .yes{color:var(--up);font-weight:700}.cmp .no{color:var(--dim)}
+.grant{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 6px}.grant input,.grant select{width:auto}#gr_days{width:80px}
+.room.lock{opacity:.75}.room .lk{margin-left:auto;font-size:12px}
+@media(max-width:900px){.pcs{grid-template-columns:minmax(0,1fr)}.pc.pop{order:-1}}
+@media(max-width:600px){.cmp{min-width:0;font-size:12px}.cmp th,.cmp td{padding:7px 4px}.cmp td:first-child{width:38%}}
 .cm{display:grid;grid-template-columns:240px minmax(0,1fr);height:100%}
 .cm-rooms{border-right:1px solid var(--line);overflow:auto;padding:10px 8px;background:var(--panel)}
 .rg{color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:12px 10px 4px}
@@ -204,7 +228,7 @@ body.member .owner-only{display:none!important}
 .acts button{background:none;border:0;color:var(--dim);font-size:12px;padding:2px 6px;font-weight:600}.acts button:hover{color:var(--text)}
 @media(hover:none){.acts{opacity:1}}
 .bdg{font:700 10px var(--mono);padding:1px 5px;border-radius:5px;vertical-align:1px}.bdg.adm{background:#3a2a07;color:var(--accent)}
-.bdg.mod{background:#0f2c47;color:var(--blue)}.bdg.ver{background:#123622;color:var(--up)}
+.bdg.mod{background:#0f2c47;color:var(--blue)}.bdg.pg,.bdg.pp{background:none;padding:0 2px;font-size:12px}.bdg.ver{background:#123622;color:var(--up)}
 .cm-reply{display:none;padding:6px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--dim)}.cm-reply .x{background:none;border:0;color:var(--dim);padding:0 6px}
 .cm-compose{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}.cm-compose textarea{height:46px}
 .more{display:block;margin:6px auto 10px}
@@ -235,6 +259,7 @@ body.member .owner-only{display:none!important}
 <script src="/session.js"></script>
 <script src="/community.js" defer></script>
 <script src="/ideas.js" defer></script>
+<script src="/plans.js" defer></script>
 </head>
 <body>
 <div id="icomp" class="modal"><div class="card">
@@ -267,7 +292,7 @@ body.member .owner-only{display:none!important}
 <div id="backdrop"></div>
 <aside id="side">
   <div class="sidehead"><div class="logo">Σ <b>SIGMA</b></div><button class="ghost" id="sideclose" title="Close menu">✕</button></div>
-  <div class="me" id="sideme"><div class="av sm" id="side_av"></div><div><b id="side_name">Sigma</b><div class="muted small" id="side_sub">Trading community</div></div></div>
+  <div class="me" id="sideme"><div class="av sm" id="side_av"></div><div><b id="side_name">Sigma</b><div class="muted small" id="side_sub">Trading community</div><a href="#plans" class="planb free" id="side_plan">Free · Upgrade</a></div></div>
   <nav id="nav">
     <a href="#home" data-p="home"><span>🏠</span><em>Home</em></a>
     <a href="#community" data-p="community"><span>🌍</span><em>Rooms</em></a>
@@ -278,6 +303,7 @@ body.member .owner-only{display:none!important}
     <a href="#paper" data-p="paper"><span>💰</span><em>Paper trading</em></a>
     <a href="#markets" data-p="markets"><span>📡</span><em>Markets &amp; signals</em></a>
     <a href="#bot" data-p="bot" class="owner-only"><span>🤖</span><em>Auto bot</em></a>
+    <a href="#plans" data-p="plans"><span>💎</span><em>Plans</em></a>
   </nav>
   <div class="sidefoot">
     <button class="ghost wide" id="side_prof"><span>👤</span><em>Edit profile</em></button>
@@ -472,6 +498,10 @@ body.member .owner-only{display:none!important}
     <div class="sub" id="s-cal"></div>
     <div class="sub" id="s-src"></div>
   </div></section>
+  <section class="page" id="page-plans"><div class="wrap plans">
+    <div id="pl_owner"></div><div id="pl_body"><p class="muted">Loading…</p></div>
+  </div></section>
+
   <section class="page" id="page-bot"><div class="wrap">
     <div class="bar" style="padding:12px 0;border:0"><span class="big">Auto bot</span><span id="bstate" class="state stop">stopped</span>
       <span class="spacer"></span><span id="bacct" class="pill"></span>
@@ -528,6 +558,8 @@ const pct=v=>v==null?'–':(v*100).toFixed(1)+'%';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cls=v=>v>0?'long':v<0?'short':'';
 async function api(path,opts){const r=await fetch(path,opts);if(r.status===401){location.href='/login';throw new Error('login required')}
+  if(r.status===402){const d=(await r.json().catch(()=>({}))).detail||{};if(window.upgradePrompt)upgradePrompt(d.message||'Upgrade to unlock this.',d.need);
+    const e=new Error(d.message||'Upgrade to unlock this.');e.plan=true;throw e}
   if(!r.ok)throw new Error((await r.json().catch(()=>({detail:r.statusText}))).detail);return r.json()}
 const post=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
 const kv=(k,v,c='')=>`<div class="kv"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
@@ -537,13 +569,13 @@ const dirTxt=(d,o)=>`<span class="${d>0?'long':'short'}">${esc(o||(d>0?'BUY':'SE
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString('en-ZA',{timeZone:TZ})+' SAST',1000);
 
 // ---------------- pages (each has its own address: #chat, #chart, #paper, #markets)
-const PAGES=['home','community','ideas','leaders','chat','chart','paper','markets','bot'];
+const PAGES=['home','community','ideas','leaders','plans','chat','chart','paper','markets','bot'];
 function show(){const p=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'home';
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
   document.querySelectorAll('#nav a,#tabbar a,.cmseg a').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(a.dataset.g||'').split(' ').includes(p)));
   document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`);$('#ptitle').textContent=nl?nl.textContent:'';
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
-  if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='chat')$('#msgs').scrollTop=1e9}
+  if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='chat')$('#msgs').scrollTop=1e9}
 window.addEventListener('hashchange',show);
 // ---------------- demo account markets
 const MK=[['forex','Forex'],['metal','Gold & metals'],['crypto','Crypto'],['index','Stock indices'],['commodity','Oil & commodities'],['synthetic','Synthetic indices']];
@@ -633,7 +665,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)});
 $('#side_prof').onclick=()=>{openMenu(false);openProfile(false)};
 $('#side_out').onclick=()=>$('#signout').onclick();
 async function drawSideMe(){const p=await myProfile().catch(()=>null);avatarHTML($('#side_av'),p);
-  if(p){$('#side_name').textContent=p.display_name||'@'+p.username;$('#side_sub').textContent='@'+p.username}}
+  if(p){$('#side_name').textContent=p.display_name||'@'+p.username;$('#side_sub').textContent='@'+p.username}drawPlanBadge()}
+async function drawPlanBadge(){const me=window.Sigma?await Sigma.me().catch(()=>null):null;if(!me)return;
+  let pl=me.owner||['admin','moderator'].includes(me.role)?'platinum':(me.plan||'free');if(pl!=='free'&&me.plan_until&&me.plan_until*1000<Date.now())pl='free';
+  document.body.dataset.plan=pl;const b=$('#side_plan');if(b){b.className='planb '+pl;b.textContent=pl==='free'?'Free · Upgrade':pl==='gold'?'🥇 Gold':'💎 Platinum'}}
 drawSideMe();
 
 // ---------------- account
@@ -846,7 +881,7 @@ function drawLevels(a){lines.forEach(l=>series.removePriceLine(l));lines=[];
 $('#tf').onchange=loadChart;
 $('#analyze').onclick=async()=>{const b=$('#analyze');b.disabled=true;const t0=Date.now();
   const tick=setInterval(()=>$('#status').textContent=`deep analysis… ${Math.round((Date.now()-t0)/1000)} s (about 1-2 minutes)`,1000);
-  try{const a=await api(`/api/analyze?symbol=${encodeURIComponent($('#sym').value)}&timeframe=${$('#tf').value}&deep=true`);clearInterval(tick);showCard(a);drawLevels(a);
+  try{const a=await api(`/api/analyze?symbol=${encodeURIComponent($('#sym').value)}&timeframe=${$('#tf').value}&deep=true`);clearInterval(tick);if(a.plan_note&&window.upgradePrompt)upgradePrompt(a.plan_note+' This is the quick analysis.','gold');showCard(a);drawLevels(a);
     $('#status').textContent='done in '+Math.round((Date.now()-t0)/1000)+' s'+(a.paper_trade_id?' · paper-traded on the demo account':'');
     curSaved=a.saved_id;loadRecent()}
   catch(e){clearInterval(tick);$('#status').textContent='analysis failed: '+e.message}finally{b.disabled=false}};

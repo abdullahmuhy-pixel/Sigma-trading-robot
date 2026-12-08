@@ -95,7 +95,8 @@ def describe(uid: str | None, email: str) -> dict | None:
     owner = bool(config.OWNER_EMAIL) and email == config.OWNER_EMAIL
     prof = None
     try:
-        prof = db.q1("SELECT username, display_name, role, plan FROM public.profiles WHERE id = ?", (uid,))
+        prof = db.q1("SELECT username, display_name, role, plan, extract(epoch from plan_until) plan_until "
+                     "FROM public.profiles WHERE id = ?", (uid,))
         if owner and prof and prof.get("role") != "admin":
             db.execute("UPDATE public.profiles SET role = 'admin', is_verified = true WHERE id = ?", (uid,))
             prof["role"] = "admin"
@@ -105,7 +106,7 @@ def describe(uid: str | None, email: str) -> dict | None:
     access = "full" if (owner or role in ("admin", "moderator") or community_open()) else "waitlist"
     return {"id": uid, "email": email, "owner": owner, "role": role, "access": access,
             "username": (prof or {}).get("username"), "display_name": (prof or {}).get("display_name"),
-            "plan": (prof or {}).get("plan", "free")}
+            "plan": (prof or {}).get("plan", "free"), "plan_until": (float(prof["plan_until"]) if prof and prof.get("plan_until") is not None else None)}
 
 
 def from_request(headers, cookies) -> dict | None:
