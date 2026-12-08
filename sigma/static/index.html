@@ -452,6 +452,8 @@ button.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
 .revg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.revg>div{background:var(--panel);border-radius:8px;padding:6px 8px}.revg span{display:block;font-size:10.5px;color:var(--dim)}.revg b{font-size:13.5px}
 .revi{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:var(--text)}.revi li{margin:3px 0}
 .paperask{display:flex;flex-direction:column;gap:10px;border-color:var(--accent-line);background:var(--accent-bg)}
+.sharebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}.sharebar button{display:inline-flex;gap:6px;align-items:center}
+.shc{width:min(460px,100%);max-height:calc(100dvh - 40px);overflow:auto;display:flex;flex-direction:column;gap:10px}.shc img{width:100%;border-radius:10px;border:1px solid var(--line)}
 /* theme switch */
 .themeseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
 .themeseg button{background:none;color:var(--dim);min-height:30px;padding:4px 11px;border-radius:7px;font-weight:500;font-size:13px}
@@ -483,6 +485,7 @@ button.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
 <script src="/plans.js" defer></script>
 <script src="/groups.js" defer></script>
 <script src="/practice.js" defer></script>
+<script src="/share-card.js" defer></script>
 <script src="/dm.js" defer></script>
 <script src="/indicators.js" defer></script>
 <script src="/chart-tools.js" defer></script>
@@ -1454,7 +1457,12 @@ document.addEventListener('click',async e=>{
       Find it on the Practice page, where you can close it any time.</p>`;
     if(window.ChartTools)ChartTools.refreshTrades()}
   catch(err){b.disabled=false;toast(esc(err.message))}});
-function showCard(a){const ex=a.explanation||{},d=a.deep||{},buy=a.direction==='LONG',look=(d.lookalike_history||{});
+let SHARE_A=null;
+document.addEventListener('click',async e=>{if(!e.target.closest('#sh_open')||!SHARE_A)return;
+  if(!['gold','platinum'].includes(document.body.dataset.plan)){toast('Sharing analyses as images is part of Gold and Platinum');location.hash='#plans';return}
+  if(!window.PDShare){toast('Still loading - try again in a moment');return}
+  try{await PDShare.open(SHARE_A,(PROF&&PROF.username)||'')}catch(err){toast(esc(err.message||'Could not draw the image'))}});
+function showCard(a){SHARE_A={...a,created_ms:a.created_ms||Date.now()};const ex=a.explanation||{},d=a.deep||{},buy=a.direction==='LONG',look=(d.lookalike_history||{});
   const rr=a.stop_loss&&a.entry?Math.abs(a.take_profit-a.entry)/Math.abs(a.entry-a.stop_loss):null;
   $('#card').innerHTML=`
   <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline;margin-top:10px">
@@ -1463,6 +1471,8 @@ function showCard(a){const ex=a.explanation||{},d=a.deep||{},buy=a.direction==='
   ${a.blocked_reason?`<p class="warn">Held back: ${esc(a.blocked_reason)}</p>`:''}
   ${a.live_price?`<p class="muted">Live price when the analysis finished: <b>${fx(a.live_price)}</b>${a.live_adjustment?` · order ${esc(a.live_adjustment)} to match it`:''}</p>`:''}
   <div class="grid4">${kv('Entry',fx(a.entry))}${kv('Stop loss',fx(a.stop_loss),'short')}${kv('P(win) at main TP',pct(a.p_win_calibrated))}${kv('Expected R',fx(a.expected_R_after_costs,2),cls(a.expected_R_after_costs))}</div>
+  <div class="sharebar"><button class="ghost" id="sh_open"><svg class="i"><use href="#i-download"/></svg> Share as image</button>
+    <span class="muted small">${['gold','platinum'].includes(document.body.dataset.plan)?'Post this analysis to your other groups as a Pipdesk card.':'Gold and Platinum: share analyses as Pipdesk image cards.'}</span></div>
   ${paperAskHTML(a)}
   <div class="box"><h4>Take profits - choose where to close</h4><div class="scroll">${table([['TP',t=>`<b>${t.name}</b>${t.main?' <span class="muted">(main)</span>':''}`],['Price',t=>`<span class="long">${fx(t.price)}</span>`],['Reward',t=>t.r+'R'],
      ['Chance to reach',t=>`<b>${pct(t.p_reach)}</b>`],['Expected R if you close here',t=>`<span class="${cls(t.expected_r_if_closed_here)}">${fx(t.expected_r_if_closed_here,2)}</span>`],['Past look-alikes that got there',t=>t.history_hits||'–']],a.take_profits||[])}</div>
