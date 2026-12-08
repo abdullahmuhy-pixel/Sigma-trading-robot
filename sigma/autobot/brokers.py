@@ -387,7 +387,9 @@ class MT5Broker:
         self._do(self.api.trade, body)
 
     def test(self) -> dict:
-        """Connection check for the Admin page: balance, currency and a few symbol names - no trade."""
+        """Connection check for the Admin page: switches the MetaApi account on if it is off (deploy), waits
+        for the broker connection, then reports balance, currency and a few symbol names - no trade."""
+        self._do(lambda acc: self.api.wait_connected(acc, timeout=150))
         info = self._do(self.api.account_information)
         self.currency = info.get("currency") or "USD"
         found = {}

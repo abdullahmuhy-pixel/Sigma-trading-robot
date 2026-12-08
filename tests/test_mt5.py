@@ -20,6 +20,7 @@ class FakeApi:
         # EURUSD: 1 lot = 100,000 -> $1 per 0.00001 tick; gold: 1 lot = 100 oz -> $0.10 per 0.001
         return {"EURUSDm": {"bid": 1.10000, "ask": 1.10010, "lossTickValue": 1.0},
                 "XAUUSDm": {"bid": 2650.000, "ask": 2650.200, "lossTickValue": 0.1}}[s]
+    def wait_connected(self, acc, timeout=0): self.deployed = True; return {"state": "DEPLOYED"}
     def account_information(self, acc): return {"balance": 1000.0, "currency": "USD", "broker": "Exness", "tradeAllowed": True}
     def trade(self, acc, body):
         self.trades.append(body)
