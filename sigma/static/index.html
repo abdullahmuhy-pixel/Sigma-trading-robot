@@ -411,6 +411,9 @@ button.wide{width:100%}
 .indrow b{flex:1}.indp{display:flex;gap:8px;flex-wrap:wrap;flex-basis:100%;order:3;padding-left:36px}.indp label{display:flex;flex-direction:column;font-size:11px;color:var(--dim);gap:2px}.indp input{width:74px;min-height:32px;padding:4px 8px}
 .indrow button{min-height:0;padding:6px}
 .indadd{display:flex;flex-wrap:wrap;gap:6px}
+.notice{display:flex;gap:10px;background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:10px;padding:10px 12px;margin:10px 0}
+.notice svg.i{color:var(--accent-ink);margin-top:2px}.notice p{margin:4px 0 0;font-size:13px;color:var(--text);line-height:1.45}
+.notice.warnbox{background:var(--down-bg);border-color:var(--down-line)}.notice.warnbox svg.i{color:var(--down)}
 /* theme switch */
 .themeseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
 .themeseg button{background:none;color:var(--dim);min-height:30px;padding:4px 11px;border-radius:7px;font-weight:500;font-size:13px}
@@ -467,7 +470,13 @@ button.wide{width:100%}
   <label class="chk"><input type="checkbox" id="gc_locked"> Only admins can post in the main chat</label>
   <label>Channels (you can change these later)</label><div id="gc_chans" class="chgrid"></div>
   <label>Rules (optional)</label><textarea id="gc_rules" maxlength="1000" rows="3" placeholder="Be respectful. No selling or managing money for others."></textarea>
+  <div class="notice"><svg class="i"><use href="#i-trophy"/></svg><div><b>Your group will be ranked</b>
+    <p>Every trade your admins post in the group is graded automatically against real prices, and the results are public:
+    each trade, the wins and losses, the win rate and the total R. Public groups are ranked against all other groups on
+    the Groups page once they have 5 graded trades - private groups show their record to their members. Trades can't be
+    edited or deleted once they're live, so post the ones you'd stand behind.</p></div></div>
   <p class="muted small">Group trades are education, not financial advice. You may not charge members or manage their money through Pipdesk.</p>
+  <label class="chk"><input type="checkbox" id="gc_ok"> I understand my group's trades and win/loss record will be shown and ranked</label>
   <p class="warn small" id="gc_msg"></p>
   <div class="row"><button class="ghost" id="gc_cancel">Cancel</button><button id="gc_go">Create group</button></div>
 </div></div>

@@ -132,7 +132,7 @@
     await who();
     if (G.plan === 'free' && !G.staff) { if (window.upgradePrompt) upgradePrompt('Creating groups is part of Gold (public) and Platinum (public and private).', 'gold'); return; }
     ['#gc_name', '#gc_desc', '#gc_rules'].forEach(s => { $(s).value = ''; });
-    $('#gc_locked').checked = false; $('#gc_msg').textContent = '';
+    $('#gc_locked').checked = false; $('#gc_ok').checked = false; $('#gc_msg').textContent = '';
     if (!G.tpl) await load();
     $('#gc_chans').innerHTML = (G.tpl || []).map(t => `<label class="chk ch"><input type="checkbox" value="${esc(t.key)}" ${t.default ? 'checked' : ''}>
       <span>${t.icon} <b>${esc(t.name)}</b>${t.admins_only ? ' <span class="muted small">(admins post)</span>' : ''}<br><span class="muted small">${esc(t.description)}</span></span></label>`).join('');
@@ -159,6 +159,7 @@
     if (t.id === 'gc_cancel' || t.id === 'gcreate') return $('#gcreate').classList.remove('on');
     if (t.id === 'gv_close' || t.id === 'gview') return $('#gview').classList.remove('on');
     if (t.id === 'gc_go') {
+      if (!$('#gc_ok').checked) { $('#gc_msg').textContent = 'Tick the box to confirm you understand your group will be ranked on its record.'; return; }
       t.disabled = true;
       try {
         const g = await post('/api/groups', { name: $('#gc_name').value, description: $('#gc_desc').value, rules: $('#gc_rules').value,
