@@ -39,7 +39,7 @@
   }
   function badge() {
     const b = $('#me_dmline'); if (b) b.textContent = D.unread ? `${D.unread} new` : 'Message requests and chats';
-    document.querySelectorAll('[data-p="me"]').forEach(a => a.classList.toggle('dot', D.unread > 0));
+    document.querySelectorAll('[data-p="me"]').forEach(a => a.classList.toggle('hasdot', D.unread > 0));
   }
   function onIncoming(m) {
     if (D.other === m.sender) { D.msgs.push(m); thread(true); markRead(); return; }
