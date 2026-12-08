@@ -32,6 +32,7 @@ input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-m
 .legal{color:var(--dim);font-size:12px;margin-top:18px;line-height:1.45}
 [hidden]{display:none!important}
 .consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--text);margin:14px 0 4px;line-height:1.45;cursor:pointer}.consent input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--accent)}
+.keep{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--text);margin:14px 0 0;cursor:pointer}.keep input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
 .lgimg{width:34px;height:34px;border-radius:9px;vertical-align:-7px;margin-right:4px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -44,13 +45,18 @@ input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-m
 
   <div class="tabs" id="tabs"><button data-m="in" class="on" type="button">Sign in</button><button data-m="up" type="button">Create account</button></div>
 
-  <form id="f">
+  <div id="checking" class="sub">Checking your sign-in…</div>
+  <div id="already" hidden><p class="sub" id="already_t"></p>
+    <button class="go" id="cont" type="button">Continue</button>
+    <button class="link" id="other" type="button">Use a different account</button></div>
+  <form id="f" hidden>
     <div id="f_user" hidden><label for="user">Username</label>
       <input id="user" autocomplete="username" maxlength="20" placeholder="e.g. gold_hunter">
       <div class="hint">3-20 letters, numbers or _. Shown on your profile.</div></div>
     <div id="f_email"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div>
     <div id="f_pw"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" minlength="8" required>
       <div class="hint" id="pwhint" hidden>At least 8 characters.</div></div>
+    <label class="keep" id="f_keep"><input type="checkbox" id="keep"> Keep me signed in on this device</label>
     <label class="consent" id="f_ok" hidden><input type="checkbox" id="ok18">
       I'm 18 or older, I agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>, and I understand Pipdesk gives market analysis and education - <b>not financial advice</b>. I make my own
       trading decisions and know trading carries a high risk of loss.</label>
@@ -76,7 +82,7 @@ function setMode(m) {
   mode = m;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   $('#f_user').hidden = m !== 'up'; $('#f_pw').hidden = m === 'reset'; $('#pwhint').hidden = m !== 'up' && m !== 'newpw';
-  $('#f_email').hidden = m === 'newpw'; $('#f_ok').hidden = m !== 'up';
+  $('#f_email').hidden = m === 'newpw'; $('#f_ok').hidden = m !== 'up'; $('#f_keep').hidden = m === 'reset' || m === 'newpw';
   $('#pw').autocomplete = m === 'in' ? 'current-password' : 'new-password';
   $('#go').textContent = {in: 'Sign in', up: 'Create account', reset: 'Email me a reset link', newpw: 'Save new password'}[m];
   $('#forgot').hidden = m !== 'in'; $('#tabs').hidden = m === 'reset' || m === 'newpw'; say('');
@@ -92,16 +98,25 @@ async function enter() {
 
 (async () => {
   const { cfg, sb, session } = await Sigma.ready;
+  $('#checking').hidden = true; $('#keep').checked = Sigma.remember();
   if (cfg.legacy_password) $('#uselegacy').hidden = false;
   if (!sb) { $('#f').hidden = $('#tabs').hidden = $('#forgot').hidden = true; $('#legacy').hidden = false; return; }
   if (location.hash.includes('type=recovery') || new URLSearchParams(location.search).get('reset')) setMode('newpw');
   sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setMode('newpw'); });
-  if (session && mode !== 'newpw') return enter();
+  if (session && mode !== 'newpw') {
+    // already signed in on this device: say so instead of jumping in while someone types
+    $('#tabs').hidden = $('#forgot').hidden = $('#uselegacy').hidden = true; $('#already').hidden = false;
+    $('#already_t').textContent = `You're signed in as ${session.user.email}.`;
+    $('#cont').onclick = enter;
+    $('#other').onclick = async () => { await sb.auth.signOut().catch(() => {}); Sigma.sync(null);
+      $('#already').hidden = true; $('#tabs').hidden = $('#forgot').hidden = false; $('#f').hidden = false; $('#email').focus(); };
+  } else $('#f').hidden = false;
 
   $('#f').onsubmit = async e => {
     e.preventDefault(); $('#go').disabled = true; say('');
     const email = $('#email').value.trim(), pw = $('#pw').value;
     try {
+      Sigma.setRemember($('#keep').checked);
       if (mode === 'in') {
         const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
         if (error) throw error; Sigma.sync(data.session); return enter();
