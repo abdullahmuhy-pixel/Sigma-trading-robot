@@ -533,3 +533,23 @@ def test_auto_bot_real_setups_and_routes(offline, monkeypatch):
     a = agent.run_tool("auto_bot", {"action": "set", "daily_target": 6})
     assert a["settings"]["daily_target"] == 6
     assert "learning" in agent.run_tool("auto_bot", {"action": "stats"})
+
+
+def test_plan_check_compares_with_sigmas_own_plan(offline):
+    from sigma import members, review
+    first = review.review_trade("EURUSD", "H1", "buy", 1.0, 0.99, 1.02, track=False)
+    own = first["robot_view"]
+    side = "buy" if own["direction"] == "BUY" else "sell"
+    same = review.review_trade("EURUSD", "H1", side, own["entry"], own["sl"], own["tp"], track=False)
+    assert same["comparison"]["match"] == "same" and "same" in same["comparison"]["text"]
+    other = "sell" if side == "buy" else "buy"
+    e = own["entry"]; risk = abs(own["entry"] - own["sl"])
+    sl, tp = (e + risk, e - 2 * risk) if other == "sell" else (e - risk, e + 2 * risk)
+    opp = review.review_trade("EURUSD", "H1", other, e, sl, tp, track=False)
+    assert opp["comparison"]["match"] == "opposite"
+    assert "not financial advice" in same["disclaimer"]
+    # a member's plan check never places a trade for them
+    with members.run_as({"id": "member-x", "owner": False, "plan": "free"}):
+        before = db.q1("SELECT COUNT(*) n FROM trades")["n"]
+        review.review_trade("EURUSD", "H1", side, own["entry"], own["sl"], own["tp"])
+        assert db.q1("SELECT COUNT(*) n FROM trades")["n"] == before

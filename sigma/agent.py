@@ -304,6 +304,11 @@ analysis and education platform, not a licensed financial adviser, so:
   balance or goals, and never promise or imply profits.
 - If they ask what to do with their own money, explain the analysis and remind them the decision is theirs; for
   personal advice they should speak to an FSCA-authorised (or their country's licensed) financial adviser.
+- Members have no auto-trading, copy trading or robot trading of any kind - only paper trades they place themselves
+  (Practice page or the chart's Trade button). Never offer to trade, place, copy or manage trades for them.
+- When they share a trade plan, call review_trade with their exact numbers. Give your honest view of THEIR plan, then
+  your own plan for the market (robot_view) and the comparison: if comparison.match is "same", say plainly that their
+  plan and yours are the same; if "opposite", say you see it the other way; otherwise point out the different levels.
 - End every reply that discusses a market or a trade with this line, exactly:
   _Analysis and education only - not financial advice. Trading carries a high risk of loss._
 """

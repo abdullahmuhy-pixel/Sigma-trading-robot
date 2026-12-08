@@ -18,20 +18,22 @@
         <div class="prhead"><div><h4 style="margin:0">Your practice trades</h4>
           <p class="muted small" style="margin:2px 0 0">Place your own trades with paper money. Pipdesk fills them at live prices and grades
           them against real stop and target hits - your record goes on your profile and the practice leaderboard.</p></div>
-          <button id="pr_new">${ic('practice')} New trade</button></div>
+          <div class="prbtns"><button id="pr_new">${ic('practice')} New trade</button><button id="pr_check" class="ghost">${ic('sigma')} Check a plan with Sigma</button></div></div>
         <div id="pr_rec"></div>
         <div id="pr_run"></div>
         <details id="pr_histw"><summary>History</summary><div id="pr_hist"></div></details>
       </div>`;
     page.insertBefore(box.firstElementChild, kpi);
     $('#pr_new').onclick = () => openTicket();
+    $('#pr_check').onclick = async () => { await openTicket(); toast('Fill in your plan, then tap “Ask Sigma about this plan”'); };
     document.body.insertAdjacentHTML('beforeend', `
       <div id="ptk" class="modal"><div class="card tk">
         <div class="tkh"><b style="font-size:17px">New practice trade</b><button class="ghost" id="tk_x" aria-label="Close">${ic('close')}</button></div>
         <button type="button" class="ssel" id="tk_sym"><span>Choose a market</span>${ic('chev')}</button>
         <div class="tkpx" id="tk_px"></div>
         <div class="seg2" id="tk_side"><button type="button" data-s="BUY" class="buy on">BUY</button><button type="button" data-s="SELL" class="sell">SELL</button></div>
-        <div class="themeseg tkkind" id="tk_kind"><button data-k="market" class="on">Market</button><button data-k="limit">Limit</button><button data-k="stop">Stop</button></div>
+        <div class="tkrow"><div class="themeseg tkkind" id="tk_kind"><button data-k="market" class="on">Market</button><button data-k="limit">Limit</button><button data-k="stop">Stop</button></div>
+          <select id="tk_tf" title="Timeframe Sigma should read"><option>M15</option><option selected>H1</option><option>H4</option><option>D1</option></select></div>
         <div class="tkgrid">
           <label id="tk_entryw" hidden>Entry price<input id="tk_entry" type="number" step="any" inputmode="decimal"></label>
           <label>Stop loss<input id="tk_sl" type="number" step="any" inputmode="decimal"></label>
@@ -41,7 +43,8 @@
         <div class="tksum" id="tk_sum"></div>
         <label>Note (optional)<input id="tk_note" maxlength="280" placeholder="Why you're taking it"></label>
         <p class="warn small" id="tk_msg"></p>
-        <button id="tk_go" class="wide">Place trade</button>
+        <div id="tk_rev"></div>
+        <div class="tkbtns"><button id="tk_ask" class="ghost">${ic('sigma')} Ask Sigma about this plan</button><button id="tk_go">Place trade</button></div>
         <p class="muted small" style="margin:8px 0 0">Paper money for practice - not financial advice.</p>
       </div></div>`);
     $('#tk_x').onclick = closeTicket;
@@ -56,12 +59,21 @@
       if (!en || !sl) return; const d = S.side === 'BUY' ? 1 : -1; $('#tk_tp').value = f(en + d * +b.dataset.rr * Math.abs(en - sl), en); summary(); };
     ['tk_entry', 'tk_sl', 'tk_tp'].forEach(id => $('#' + id).oninput = summary);
     $('#tk_go').onclick = place;
+    $('#tk_ask').onclick = ask;
+    $('#tk_rev').onclick = e => { const b = e.target.closest('[data-use]'); if (!b || !S.rev) return; const r = S.rev.robot_view;
+      const d = r.direction === 'BUY' ? 'BUY' : 'SELL';
+      if (d !== S.side) $('#tk_side').querySelector(`[data-s=${d}]`).click();
+      const kind = /LIMIT/.test(r.order_type || '') ? 'limit' : /STOP/.test(r.order_type || '') ? 'stop' : 'market';
+      $('#tk_kind').querySelector(`[data-k=${kind}]`).click();
+      if (kind !== 'market') $('#tk_entry').value = f(r.entry);
+      $('#tk_sl').value = f(r.sl, r.entry); $('#tk_tp').value = f(r.tp, r.entry); summary();
+      toast("Sigma's levels are in the ticket - it's still your decision"); };
     $('#pr_run').onclick = onRow; $('#pr_hist').onclick = onRow;
   }
 
   // ---------------------------------------------------------------- ticket
   async function openTicket(symbol, name) {
-    $('#ptk').classList.add('on'); $('#tk_msg').textContent = '';
+    $('#ptk').classList.add('on'); $('#tk_msg').textContent = ''; $('#tk_rev').innerHTML = ''; S.rev = null;
     if (symbol) setSymbol(symbol, name);
     else if (!S.symbol) { const cur = ($('#sym') || {}).value; if (cur) setSymbol(cur, ($('#symname') || {}).textContent || cur); }
   }
@@ -101,6 +113,42 @@
       ${bal ? `<div><span>Risk (${rp}% of demo)</span><b>${(bal * rp / 100).toFixed(2)} ${esc(S.acct.currency || '')}</b></div>` : ''}
       <div><span>Win at target</span><b class="long">+${rr.toFixed(2)}R</b></div>`
       : `<p class="warn small" style="margin:0">For a ${S.side} the stop goes ${d > 0 ? 'below' : 'above'} the entry and the target ${d > 0 ? 'above' : 'below'} it.</p>`;
+  }
+  // ---------------------------------------------------------------- Sigma checks the plan
+  async function ask() {
+    if (!S.symbol) { $('#tk_msg').textContent = 'Choose a market first.'; return; }
+    const en = entry(), sl = +$('#tk_sl').value, tp = +$('#tk_tp').value;
+    if (!en || !sl || !tp) { $('#tk_msg').textContent = 'Fill in the stop loss and take profit first.'; return; }
+    $('#tk_msg').textContent = ''; $('#tk_ask').disabled = true;
+    $('#tk_rev').innerHTML = '<div class="rev"><p class="muted small">Sigma is reading the market - a few seconds…</p></div>';
+    try {
+      const r = await post('/api/review', { symbol: S.symbol, timeframe: $('#tk_tf').value, direction: S.side, entry: en, stop_loss: sl, take_profit: tp });
+      S.rev = r; $('#tk_rev').innerHTML = reviewHTML(r);
+    } catch (e) { $('#tk_rev').innerHTML = ''; $('#tk_msg').textContent = e.message; }
+    $('#tk_ask').disabled = false;
+  }
+  function reviewHTML(r) {
+    const m = r.comparison || {}, rv = r.robot_view || {}, y = r.your_trade || {};
+    const cls = { same: 'good', same_direction: 'mid', opposite: 'bad' }[m.match] || 'mid';
+    const head = { same: 'Same plan as Sigma', same_direction: 'Same direction, different levels', opposite: 'Sigma sees it the other way' }[m.match] || 'Sigma\'s view';
+    const pr = x => x == null ? '-' : f(x, y.entry);
+    const rr = rv.entry && rv.sl && rv.tp ? (Math.abs(rv.tp - rv.entry) / Math.abs(rv.entry - rv.sl)).toFixed(2) : '-';
+    const verdict = String(r.verdict || '').split(' - ');
+    return `<div class="rev ${cls}">
+      <div class="revh"><b>${head}</b><span class="small">${esc(m.text || '')}</span></div>
+      <h5>Sigma on your plan</h5>
+      <p class="small" style="margin:2px 0 6px"><b>${esc(verdict[0])}</b>${verdict[1] ? ' - ' + esc(verdict[1]) : ''}</p>
+      <div class="revg"><div><span>Chance of reaching target</span><b>${Math.round((r.p_win_estimate || 0) * 100)}%</b></div>
+        <div><span>Break-even win rate</span><b>${Math.round((r.breakeven_win_rate || 0) * 100)}%</b></div>
+        <div><span>Expected result</span><b class="${(r.expected_R_after_costs || 0) >= 0 ? 'long' : 'short'}">${(r.expected_R_after_costs || 0) > 0 ? '+' : ''}${(r.expected_R_after_costs || 0).toFixed(2)}R</b></div></div>
+      ${(r.issues || []).length ? `<ul class="revi">${r.issues.slice(0, 5).map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
+      <h5>Sigma's own plan ${rv.is_signal ? '<span class="pill">signal</span>' : '<span class="pill">lean - not a signal</span>'}</h5>
+      <div class="revg"><div><span>Direction</span><b class="${rv.direction === 'BUY' ? 'long' : 'short'}">${esc(rv.order_type || rv.direction || '-')}</b></div>
+        <div><span>Entry</span><b>${pr(rv.entry)}</b></div><div><span>Stop</span><b class="short">${pr(rv.sl)}</b></div>
+        <div><span>Target</span><b class="long">${pr(rv.tp)}</b></div><div><span>R:R</span><b>1:${rr}</b></div>
+        <div><span>Sigma's chance</span><b>${Math.round((rv.p_win || 0) * 100)}%</b></div></div>
+      ${m.match !== 'same' ? '<button class="ghost sm" data-use="1">Use Sigma\'s levels in the ticket</button>' : ''}
+      <p class="muted small" style="margin:8px 0 0">${esc(r.disclaimer || 'Analysis and education, not financial advice.')}</p></div>`;
   }
   async function place() {
     if (!S.symbol) { $('#tk_msg').textContent = 'Choose a market first.'; return; }

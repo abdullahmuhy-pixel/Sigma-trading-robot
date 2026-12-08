@@ -39,7 +39,9 @@ def open_trade(res: dict, source: str = "live", entry_price: float | None = None
     sl = entry - d * risk
     tp = entry + d * config.REWARD_R * risk
     demo = {}
-    if source == "live" and (res.get("is_signal") or res.get("source") == "chat"):
+    from . import members as _mem
+    # members' demo accounts hold only the trades they place themselves - Sigma never trades on them
+    if source == "live" and not _mem.is_member() and (res.get("is_signal") or res.get("source") == "chat"):
         from . import account   # robot signals on your chosen kinds of market + everything you ask it to analyse
         inst = resolve(res["symbol"])
         if res.get("source") == "chat" or account.trades_class(inst.asset_class):

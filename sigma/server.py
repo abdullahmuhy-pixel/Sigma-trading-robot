@@ -325,9 +325,20 @@ class ReviewIn(BaseModel):
 
 @app.post("/api/review")
 def review_trade(body: ReviewIn):
-    from . import review
+    """Sigma checks a member's trade plan and shows its own plan next to it (analysis, not advice)."""
+    from . import members, plans, review
+    if members.is_member():
+        try:
+            plans.use("analysis")
+        except plans.PlanLimit as e:
+            raise _plan_limit(e)
     try:
-        return review.review_trade(**body.model_dump())
+        out = review.review_trade(**body.model_dump())
+        if isinstance(out, dict) and out.get("error"):
+            raise HTTPException(400, out["error"])
+        return out
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(400, str(e))
 

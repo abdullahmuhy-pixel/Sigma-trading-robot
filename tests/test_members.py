@@ -65,18 +65,21 @@ def test_member_demo_account(monkeypatch):
     t0 = time.time()
     sig_fx = trade("EURUSD", "live", opened=t0, closed=t0 + 10, r=1.9)          # Sigma signal, forex
     sig_syn = trade("R_75", "live", opened=t0 + 1, closed=t0 + 11, r=-1.0)      # synthetic: not in A's markets
-    own = trade("XAUUSD", "chat", user="member-a", opened=t0 + 20, closed=t0 + 30, r=-1.0)
-    b_own = trade("USDJPY", "chat", user="member-b", opened=t0 + 21, closed=t0 + 31, r=1.9)
+    own_win = trade("XAUUSD", "manual", user="member-a", origin="user", opened=t0 + 15, closed=t0 + 18, r=1.9)
+    own = trade("XAUUSD", "manual", user="member-a", origin="user", opened=t0 + 20, closed=t0 + 30, r=-1.0)
+    a_analysis = trade("EURJPY", "chat", user="member-a", demo=0, opened=t0 + 25, closed=t0 + 35)   # analysis, not a trade
+    b_own = trade("USDJPY", "manual", user="member-b", origin="user", opened=t0 + 21, closed=t0 + 31, r=1.9)
     owner_new_chat = trade("AUDUSD", "chat", opened=t0 + 22, closed=t0 + 32, r=1.9)
     with members.run_as(A):
         ids = [r["id"] for r in account._rows()]
-        assert set(ids) == {sig_fx, own}                     # not B's, not the owner's own analyses, not synthetics
-        # 2% of 1000 = 20 risked on the signal (+1.9R = +38), then 2% of 1038 = 20.76 on the loss
+        # only the trades A placed: no Sigma signals, no analyses, not B's, not the owner's
+        assert set(ids) == {own_win, own} and sig_fx not in ids and a_analysis not in ids
+        # 2% of 1000 = 20 risked on the win (+1.9R = +38), then 2% of 1038 = 20.76 on the loss
         assert account.balance() == pytest.approx(1000 + 38 - 20.76, abs=0.01)
         assert account.summary(with_prices=False)["balance"] == pytest.approx(1017.24, abs=0.01)
     with members.run_as(OWNER):
         owner_ids = {r["id"] for r in account._rows()}
-        assert own not in owner_ids and b_own not in owner_ids and owner_new_chat in owner_ids
+        assert own not in owner_ids and b_own not in owner_ids and owner_new_chat in owner_ids and sig_fx in owner_ids
 
 
 def test_saved_alerts_and_devices_are_private():
@@ -121,3 +124,16 @@ def test_private_analyses_stay_private():
         assert visible_ids() == {sig, mine_a}
         assert {r["id"] for r in journal.recent()} == {sig, mine_a}
     assert visible_ids() == {sig, owner_chat}                       # the owner doesn't see members' private analyses
+
+
+def test_member_analyses_never_trade_on_their_demo_account(monkeypatch):
+    from sigma import paper
+    res = {"analysis_id": db.insert("analyses", {"created_at": time.time(), "symbol": "EURUSD", "timeframe": "H1",
+                                                  "source": "chat"}),
+           "symbol": "EURUSD", "timeframe": "H1", "bar_time": time.time(), "direction": 1, "entry": 1.1,
+           "sl": 1.097, "source": "chat", "is_signal": True, "setup_key": "k"}
+    with members.run_as(A):
+        tid = paper.open_trade(res, source="live", entry_price=1.1)
+        assert db.q1("SELECT demo FROM trades WHERE id=?", (tid,))["demo"] in (0, None)
+        assert tid not in [r["id"] for r in account._rows()]
+

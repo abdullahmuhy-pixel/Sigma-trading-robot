@@ -88,6 +88,23 @@ def review_trade(symbol: str, timeframe: str, direction: str, entry: float, stop
     else:
         verdict = "AVOID - negative expected value on current evidence"
 
+    # Sigma's own plan for this market, and how it compares with the member's
+    s_dir = res["direction"]
+    s_entry, s_sl, s_tp = res.get("entry"), res.get("sl"), res.get("tp")
+    near = lambda a, b, k: a is not None and b is not None and atr and abs(a - b) <= k * atr
+    if s_dir != d:
+        match = "opposite"
+        match_text = (f"Sigma's own plan is the other way: a {'BUY' if s_dir > 0 else 'SELL'}. "
+                      "You and Sigma disagree on direction here.")
+    elif near(entry, s_entry, 0.35) and near(stop_loss, s_sl, 0.6) and near(take_profit, s_tp, 0.8):
+        match = "same"
+        match_text = "Your plan and Sigma's plan are the same - same direction, with entry, stop and target close together."
+    else:
+        match = "same_direction"
+        match_text = "Same direction as Sigma, but different levels - compare the entry, stop and target below."
+    from . import members as _mem
+    if _mem.is_member():
+        track = False                   # members place practice trades themselves; Sigma never trades for them
     trade_id = None
     if track and res.get("analysis_id"):
         now = time.time()
@@ -111,7 +128,12 @@ def review_trade(symbol: str, timeframe: str, direction: str, entry: float, stop
         "expected_R_after_costs": round(exp_r, 3),
         "robot_view": {"direction": "BUY" if res["direction"] > 0 else "SELL", "is_signal": res["is_signal"],
                        "p_win": round(res["probability"], 3), "entry": res["entry"], "sl": res["sl"], "tp": res["tp"],
-                       "regime": res["regime"]},
+                       "regime": res["regime"], "order_type": (res.get("plan") or {}).get("order_type")},
+        "comparison": {"match": match, "text": match_text,
+                       "entry_diff": None if s_entry is None else round(entry - s_entry, 6),
+                       "atr": round(atr, 6) if atr else None},
+        "disclaimer": "Sigma's view and its own plan are analysis for education, not financial advice. "
+                      "You decide whether to trade, and you're responsible for the result.",
         "component_scores_for_your_direction": {k: round(v * d, 2) for k, v in res["components"].items()},
         "issues": issues, "notes": res["notes"],
         "tracking": (f"Tracked as paper trade #{trade_id} ({'waiting for price to reach entry' if kind != 'MARKET' else 'live now'}); "

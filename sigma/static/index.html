@@ -163,7 +163,7 @@ a.btn,label.btn{display:inline-block;cursor:pointer;padding:8px 14px;border-radi
 #notif .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:420px;width:100%}
 #notif h2{margin:0 0 8px;font-size:19px}#notif p{color:var(--dim);margin:0 0 14px}
 #notif .row{display:flex;gap:8px;justify-content:flex-end}
-body.member .owner-only{display:none!important}
+body.member .owner-only{display:none!important}body:not(.member) .member-only{display:none!important}
 #page-community.on{display:block;overflow:hidden}
 .modal{position:fixed;inset:0;background:var(--scrim);display:none;place-items:center;z-index:80;padding:16px}#icomp,#trd{z-index:85}.modal.on{display:grid}
 .modal .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(560px,100%);max-height:92vh;overflow:auto}
@@ -372,7 +372,7 @@ h1,h2,h3{letter-spacing:-.02em}h4{letter-spacing:-.01em}
 #symbtn svg.i{width:17px;height:17px}
 /* practice trading */
 [hidden]{display:none!important}
-.prhead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.prhead button{flex:none;display:inline-flex;align-items:center;gap:6px}
+.prhead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.prhead button{flex:none;display:inline-flex;align-items:center;gap:6px}.prbtns{display:flex;flex-direction:column;gap:6px}
 .prhead button svg.i{width:17px;height:17px}
 .prow{border-top:1px solid var(--line-soft);padding:10px 0}.prow:first-of-type{border-top:0}
 .pr1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pr2{margin-top:3px}.pr3{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
@@ -443,6 +443,14 @@ a.hasdot{position:relative}a.hasdot::after{content:"";position:absolute;top:6px;
 .hcq b{font-size:16px}.hcpx{font-size:22px;font-weight:700}
 #h_chart{height:min(42vh,320px);border-radius:8px;overflow:hidden;cursor:pointer}
 .hcfoot{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap}.hcfoot button{display:inline-flex;gap:6px;align-items:center}
+button.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
+.tkrow{display:flex;gap:8px;align-items:center}.tkrow .tkkind{flex:1}.tkrow select{width:auto;min-height:34px}
+.tkbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tkbtns button{display:inline-flex;justify-content:center;align-items:center;gap:6px}.tkbtns svg.i{width:17px;height:17px}
+.rev{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2)}.rev h5{margin:12px 0 6px;font-size:13px;display:flex;gap:6px;align-items:center}
+.rev.good{border-color:var(--up-line);background:var(--up-bg)}.rev.bad{border-color:var(--down-line);background:var(--down-bg)}.rev.mid{border-color:var(--accent-line);background:var(--accent-bg)}
+.revh{display:flex;flex-direction:column;gap:2px}.revh b{font-size:15px}
+.revg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.revg>div{background:var(--panel);border-radius:8px;padding:6px 8px}.revg span{display:block;font-size:10.5px;color:var(--dim)}.revg b{font-size:13.5px}
+.revi{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:var(--text)}.revi li{margin:3px 0}
 /* theme switch */
 .themeseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
 .themeseg button{background:none;color:var(--dim);min-height:30px;padding:4px 11px;border-radius:7px;font-weight:500;font-size:13px}
@@ -698,11 +706,12 @@ a.hasdot{position:relative}a.hasdot::after{content:"";position:absolute;top:6px;
     <div id="chartbox"></div>
     <div class="wrap" id="card"><p class="muted">Pick an instrument and press <b>Deep analysis</b>. It takes about 1-2 minutes: Sigma checks
       four timeframes, replays this market's history to find look-alike setups, reads fundamentals and news, then plans the order.
-      Every analysis you run is paper-traded on the demo account.</p></div>
+      <span class="owner-only">Every analysis you run is paper-traded on the demo account.</span>
+      <span class="member-only">Analysis only - Sigma never trades for you. Use <b>Trade</b> to place a practice trade yourself.</span></p></div>
   </section>
 
   <section class="page" id="page-paper"><div class="wrap">
-    <h3>Practice · demo account</h3><p class="muted small" style="margin-top:-6px">Paper money that follows Sigma's setups and every market you analyse - learn without risking a cent.</p>
+    <h3>Practice · demo account</h3><p class="muted small" style="margin-top:-6px"><span class="owner-only">Paper money that follows Sigma's setups and every market you analyse - learn without risking a cent.</span><span class="member-only">Your paper money account. Only the trades you place yourself go on it - you open them, you close them, and nothing is traded for you. Learn without risking a cent.</span></p>
     <div class="grid4" id="acctkpi"></div>
     <canvas id="eq"></canvas>
     <div class="box"><h4>Account settings</h4>
@@ -712,11 +721,12 @@ a.hasdot{position:relative}a.hasdot::after{content:"";position:absolute;top:6px;
         <label>Risk per trade %<input id="a_risk" type="number" min="0.05" max="5" step="0.05" style="width:90px"></label>
         <button id="a_save">Save</button><button id="a_reset" class="danger">Reset account</button>
       </div>
-      <h4 style="margin-top:12px">Markets the demo account trades</h4>
+      <div class="owner-only"><h4 style="margin-top:12px">Markets the demo account trades</h4>
       <div class="chips" id="a_mk"></div>
       <p class="muted" style="margin-top:4px">Robot signals on unticked kinds of market are still analysed and learned from, but
         don't go on the demo account. Anything you ask Sigma to analyse in the chat always does.</p>
-      <p class="muted">The demo account trades every robot signal and every instrument you analyse. Each trade risks the set % of the current balance.</p>
+      <p class="muted">The demo account trades every robot signal and every instrument you analyse. Each trade risks the set % of the current balance.</p></div>
+      <p class="muted member-only">Each practice trade risks the set % of your current demo balance.</p>
     </div>
     <div class="box owner-only" id="tabox"><h4>Trade alerts - take the robot's trades yourself</h4>
       <p class="muted">When the background scan takes a trade on the demo account you get a notification with the entry,
@@ -1485,6 +1495,11 @@ async function loadSymbols(){try{SYMS=await api('/api/symbols');const mk=[...new
   setSymbol(SYMS.some(i=>i.symbol===saved)?saved:(SYMS[0]?.symbol||'frxEURUSD'))}catch(e){$('#status').textContent='symbols: '+e.message}}
 
 // ---------------- paper trading page
+// members close (or cancel) their own practice trades from the account tables
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-pclose]');if(!b)return;
+  if(!confirm(b.textContent==='Cancel'?'Cancel this order?':'Close this trade at the current market price?'))return;b.disabled=true;
+  try{const t=await post(`/api/practice/${b.dataset.pclose}/close`,{});toast(t.status==='cancelled'?'Order cancelled':`Closed: ${t.r_multiple>0?'+':''}${(+t.r_multiple).toFixed(2)}R`);
+    loadPaper();if(window.ChartTools)ChartTools.refreshTrades()}catch(err){toast(esc(err.message));b.disabled=false}});
 async function loadPaper(){try{const a=await api('/api/account'),c=a.currency;
   $('#acctkpi').innerHTML=kv('Balance',money(a.balance,c))+kv('Equity (incl. open)',money(a.equity,c))+kv('Profit today',money(a.pnl.today,c),cls(a.pnl.today))
    +kv('This week',money(a.pnl.this_week,c),cls(a.pnl.this_week))+kv('This month',money(a.pnl.this_month,c),cls(a.pnl.this_month))
@@ -1493,8 +1508,9 @@ async function loadPaper(){try{const a=await api('/api/account'),c=a.currency;
   if(document.activeElement.tagName!=='INPUT'){$('#a_bal').value=a.start_balance;$('#a_ccy').value=c;$('#a_risk').value=a.settings.risk_pct}
   drawLine($('#eq'),a.equity_curve.map(e=>e.balance),'Balance curve appears after the first closed trade');
   const base=[['Opened',r=>fmtT(r.opened_at)],['Market',r=>esc(r.symbol)+' '+r.timeframe],['Order',r=>dirTxt(r.direction,r.order_type)],['Entry',r=>fx(r.entry)],['SL',r=>fx(r.sl)],['TP',r=>fx(r.tp)],['Risk',r=>money(r.risk_amount,c)]];
-  $('#openpos').innerHTML=table([...base,['Now',r=>fx(r.current_price)],['P&L',r=>`<span class="${cls(r.unrealized_pnl)}">${money(r.unrealized_pnl,c)}</span>`],['Why',r=>r.analysis_source==='chat'?'you analysed it':'robot signal']],a.open,'No open positions.');
-  $('#pendpos').innerHTML=table([...base,['Fills by',r=>fmtT(r.fill_by)]],a.pending,'No pending orders.');
+  $('#openpos').innerHTML=table([...base,['Now',r=>fx(r.current_price)],['P&L',r=>`<span class="${cls(r.unrealized_pnl)}">${money(r.unrealized_pnl,c)}</span>`],['Why',r=>r.source==='practice'||r.origin==='user'?'your trade':r.analysis_source==='chat'?'you analysed it':'robot signal'],
+    ['',r=>r.source==='practice'?`<button class="ghost sm" data-pclose="${r.id}">Close</button>`:'']],a.open,'No open positions.');
+  $('#pendpos').innerHTML=table([...base,['Fills by',r=>fmtT(r.fill_by)],['',r=>r.source==='practice'?`<button class="ghost sm" data-pclose="${r.id}">Cancel</button>`:'']],a.pending,'No pending orders.');
   $('#closedpos').innerHTML=table([['Closed',r=>fmtT(r.closed_at)],['Market',r=>esc(r.symbol)+' '+r.timeframe],['Order',r=>dirTxt(r.direction,r.order_type)],['Result',r=>esc(r.status)],['R',r=>`<span class="${cls(r.r_multiple)}">${fx(r.r_multiple,2)}</span>`],['P&L',r=>`<span class="${cls(r.pnl)}">${money(r.pnl,c)}</span>`],['Lesson',r=>esc(r.lesson||'')]],a.closed,'No closed trades yet.');
   const g=await api('/api/goals');
   $('#goal').innerHTML=g.error?`<p class="muted">${esc(g.error)} For example, tell the chat: "My account is 10 000 ZAR and I want 1 000 ZAR this week".</p>`:
