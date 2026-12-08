@@ -26,7 +26,7 @@
 
   const T = { bars: [], sym: '', tf: '', active: store.get('pd_ind', [{ type: 'ema', params: [21], color: COLORS[0] }, { type: 'ema', params: [50], color: COLORS[1] }]),
     made: [], tool: 'cursor', pending: null, preview: null, drawn: [], measure: null, magnet: store.get('pd_magnet', true),
-    trades: [], tradeLines: [], throttle: 0, sigma: null };
+    trades: [], tradeLines: [], alerts: [], alertLines: [], throttle: 0, sigma: null };
   // the indicators Sigma's technical analysis reads (EMA 20/50/200 trend, Bollinger, RSI, MACD)
   const SIGMA_SET = [{ type: 'ema', params: [20], color: '#3b82f6' }, { type: 'ema', params: [50], color: '#a855f7' },
     { type: 'ema', params: [200], color: '#f97316' }, { type: 'bb', params: [20, 2], color: '#94a3b8' },
@@ -200,7 +200,7 @@
     T.tool = tool; T.pending = null; dropPreview(); hideMeasure();
     document.querySelectorAll('#ctools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
     const hint = { h: 'Tap a price to place a horizontal line', trend: 'Tap two points for a trend line', ray: 'Tap two points - the line extends to the latest candle',
-      fib: 'Tap the swing start, then the swing end', measure: 'Tap two points to measure' }[tool];
+      fib: 'Tap the swing start, then the swing end', measure: 'Tap two points to measure', alert: 'Tap the price where you want an alert' }[tool];
     const el = $('#cthint'); if (el) { el.textContent = hint || ''; el.hidden = !hint; }
   }
   function dropPreview() { if (T.preview) { try { C().removeSeries(T.preview); } catch (e) { } T.preview = null; } }
@@ -209,6 +209,7 @@
     if (T.tool === 'cursor' || !param || !param.point) return;
     const pt = snap(param); if (!pt) return;
     if (T.tool === 'h') { const l = drawings(); l.push({ type: 'h', p: pt.p }); saveDrawings(l); render(); setTool('cursor'); return; }
+    if (T.tool === 'alert') { setTool('cursor'); addAlert(pt.p); return; }
     if (!T.pending) { T.pending = pt; if (T.tool === 'measure') hideMeasure(); return; }
     const a = T.pending; T.pending = null; dropPreview();
     if (T.tool === 'measure') return showMeasure(a, pt);
@@ -269,6 +270,57 @@
   async function loadTrades() {
     try { const d = await window.api('/api/practice'); T.trades = d.running || []; } catch (e) { T.trades = []; }
     tradeLines();
+    loadAlerts();
+  }
+
+  // ------------------------------------------------------------------ price alerts
+  const pfmt = p => p == null ? '-' : (+p).toFixed(fmtP().precision || 5);
+  async function loadAlerts() {
+    try { const d = await window.api('/api/price-alerts'); T.alerts = d.alerts || []; T.alertLimit = d.limit; } catch (e) { T.alerts = []; }
+    alertLines(); if ($('#palm') && $('#palm').classList.contains('on')) alertSheetDraw();
+  }
+  function alertLines() {
+    T.alertLines.forEach(l => { try { S().removePriceLine(l); } catch (e) { } }); T.alertLines = [];
+    if (!S()) return;
+    T.alerts.filter(a => a.status === 'active' && bare(a.symbol) === bare(T.sym)).forEach(a =>
+      T.alertLines.push(S().createPriceLine({ price: a.price, color: cssv('--gold') || '#f5b83d', lineWidth: 1, lineStyle: 1, title: 'Alert' })));
+  }
+  async function addAlert(price, note) {
+    try {
+      const a = await window.api('/api/price-alerts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbol: T.sym, price, note: note || '' }) });
+      window.toast(`Alert set: ${esc(bare(a.symbol))} ${a.above ? 'rises to' : 'falls to'} ${pfmt(a.price)}`);
+      loadAlerts();
+    } catch (e) { if (!e.plan) window.toast(esc(e.message)); }
+  }
+  function alertSheet() {
+    let m = $('#palm');
+    if (!m) {
+      document.body.insertAdjacentHTML('beforeend', `<div id="palm" class="modal"><div class="card indc">
+        <div class="tkh"><b style="font-size:17px">Price alerts</b><button class="ghost" id="pal_x" aria-label="Close">${ic('close')}</button></div>
+        <p class="muted small" style="margin:0">Get a notification when price reaches a level. Tip: tap the bell, then tap the chart.</p>
+        <div class="palnew"><label>Price<input id="pal_p" type="number" inputmode="decimal" step="any"></label>
+          <label>Note (optional)<input id="pal_n" maxlength="140" placeholder="e.g. retest of the breakout"></label>
+          <button id="pal_add">Set alert</button><button class="ghost" id="pal_tap">Pick on chart</button></div>
+        <div id="pal_list"></div></div></div>`);
+      m = $('#palm');
+      m.onclick = async e => {
+        if (e.target === m || e.target.closest('#pal_x')) { m.classList.remove('on'); return; }
+        if (e.target.closest('#pal_add')) { await addAlert($('#pal_p').value, $('#pal_n').value); $('#pal_n').value = ''; return; }
+        if (e.target.closest('#pal_tap')) { m.classList.remove('on'); setTool('alert'); return; }
+        const d = e.target.closest('[data-del]');
+        if (d) { try { await window.api('/api/price-alerts/' + d.dataset.del + '/delete', { method: 'POST' }); loadAlerts(); } catch (err) { window.toast(esc(err.message)); } }
+      };
+    }
+    const last = T.bars[T.bars.length - 1]; $('#pal_p').value = last ? pfmt(last.close) : '';
+    m.classList.add('on'); alertSheetDraw(); loadAlerts();
+  }
+  function alertSheetDraw() {
+    const act = T.alerts.filter(a => a.status === 'active'), past = T.alerts.filter(a => a.status === 'triggered');
+    const row = a => `<div class="indrow"><b>${esc(bare(a.symbol))}</b><span class="indp">${a.status === 'active' ? (a.above ? 'rises to ' : 'falls to ') + pfmt(a.price)
+        : 'reached ' + pfmt(a.price) + ' · ' + new Date(a.triggered_at * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${a.note ? ' · ' + esc(a.note) : ''}</span>
+        <button class="ghost" data-del="${a.id}" aria-label="Delete">${ic('trash')}</button></div>`;
+    $('#pal_list').innerHTML = `<div class="grp">Active (${act.length}${T.alertLimit ? '/' + T.alertLimit : ''})</div>` + (act.length ? act.map(row).join('') : '<p class="muted small">No active alerts.</p>')
+      + (past.length ? '<div class="grp">Triggered this week</div>' + past.map(row).join('') : '');
   }
   function tradeLines() {
     T.tradeLines.forEach(l => { try { S().removePriceLine(l); } catch (e) { } }); T.tradeLines = [];
@@ -292,6 +344,7 @@
       <button class="ghost ctb" data-tool="ray" title="Ray" aria-label="Ray">${ic('ray')}</button>
       <button class="ghost ctb" data-tool="fib" title="Fibonacci retracement" aria-label="Fibonacci retracement">${ic('fib')}</button>
       <button class="ghost ctb" data-tool="measure" title="Measure" aria-label="Measure">${ic('ruler')}</button>
+      <button class="ghost ctb" id="ct_alert" title="Price alerts" aria-label="Price alerts">${ic('bell')}</button>
       <span class="ctsep"></span>
       <button class="ghost ctb ${T.magnet ? 'on' : ''}" id="ct_mag" title="Magnet: snap to candle prices" aria-label="Magnet">${ic('magnet')}</button>
       <button class="ghost ctb" id="ct_undo" title="Undo last drawing" aria-label="Undo">${ic('undo')}</button>
@@ -302,6 +355,7 @@
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tool) return setTool(T.tool === b.dataset.tool && b.dataset.tool !== 'cursor' ? 'cursor' : b.dataset.tool);
       if (b.id === 'ct_ind') return sheet();
+      if (b.id === 'ct_alert') return alertSheet();
       if (b.id === 'ct_mag') { T.magnet = !T.magnet; store.set('pd_magnet', T.magnet); b.classList.toggle('on', T.magnet); return; }
       if (b.id === 'ct_undo') { const l = drawings(); l.pop(); saveDrawings(l); render(); hideMeasure(); return; }
       if (b.id === 'ct_clear') { if (drawings().length && !confirm('Remove all drawings on ' + bare(T.sym) + '?')) return; saveDrawings([]); render(); hideMeasure(); }
@@ -337,6 +391,7 @@
       updateLast();
     },
     refreshTrades: loadTrades,
+    alerts: alertSheet,
     showAnalysis: showSigma,
   };
   // the chart may have loaded before this file did

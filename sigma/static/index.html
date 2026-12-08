@@ -404,6 +404,8 @@ button.wide{width:100%}
 #chlegend button{min-height:0;padding:2px;background:none;color:var(--dim);display:inline-grid}#chlegend button svg{width:12px;height:12px}
 #chmeasure{position:absolute;top:34px;left:8px;z-index:3;display:flex;flex-direction:column;gap:1px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;box-shadow:var(--shadow-lg)}
 #chmeasure span{color:var(--dim)}
+.palnew{display:grid;grid-template-columns:1fr 1.4fr auto auto;gap:8px;align-items:end}.palnew label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--dim)}
+@media(max-width:560px){.palnew{grid-template-columns:1fr 1fr}}
 .indc{width:min(520px,100%);max-height:calc(100dvh - 60px);overflow:auto;display:flex;flex-direction:column;gap:8px}
 .indc .grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin-top:6px}
 .indrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line-soft);flex-wrap:wrap}
@@ -1573,8 +1575,8 @@ async function loadMarkets(){const on=document.querySelector('.tab.on').dataset.
    const ns=!PUSH_OK?(isIOS&&!standalone?'Add Pipdesk to your Home Screen to get notifications.':'This browser cannot receive push notifications.')
      :Notification.permission==='granted'?(pushOn?'🔔 Notifications are on for this device.':'🔔 Allowed, connecting…'):Notification.permission==='denied'?'🔕 Blocked in browser settings.':'🔕 Off for this device.';
    const head=`<div class="box" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>${ns}</span>${PUSH_OK&&Notification.permission==='granted'?'<button class="ghost" id="pushtest">Send test notification</button>':PUSH_OK&&Notification.permission==='default'?'<button id="pushask">Turn on notifications</button>':''}</div>`;
-   $('#s-opps').innerHTML=head+(al.length?al.slice().reverse().map(x=>`<div class="box"><div class="muted">${fmtT(x.created_at)}${x.kind==='session'?' · '+esc(x.session)+' open · fast scan':' · deep-confirmed'}</div>${DOMPurify.sanitize(marked.parse(x.body))}
-     <button class="${x.kind==='session'?'':'ghost'}" data-deep="${esc(x.symbol)}" data-tf="${esc(x.timeframe)}" data-aid="${x.analysis_id||''}">${x.kind==='session'?'Run deep analysis':'Open on chart'}</button></div>`).join('')
+   $('#s-opps').innerHTML=head+(al.length?al.slice().reverse().map(x=>`<div class="box"><div class="muted">${fmtT(x.created_at)} · ${x.kind==='session'?esc(x.session)+' open · fast scan':x.kind==='price'?'Your price alert':x.kind==='watch'?'Plan watch · your trade':x.kind==='update'?"Plan watch · Sigma's signal":'deep-confirmed'}</div>${DOMPurify.sanitize(marked.parse(x.body))}
+     <button class="${x.kind==='session'?'':'ghost'}" data-deep="${esc(x.symbol)}" data-tf="${esc(x.timeframe)}" data-aid="${x.kind==='price'?'':x.analysis_id||''}">${x.kind==='session'?'Run deep analysis':'Open on chart'}</button>${x.kind==='watch'?' <a class="btn ghost" href="#paper">Open in Practice</a>':''}</div>`).join('')
    :'<p class="muted">The robot scans the watchlist at every candle close and fast-scans each session open. Opportunities appear here, in the chat, and as a phone notification.</p>');
    const pt=$('#pushtest');if(pt)pt.onclick=async()=>{await ensurePush();const r=await post('/api/push/test',{});toast(r.sent?`Test sent to ${r.sent} device${r.sent>1?'s':''}`:'No device received it. Try turning notifications off and on again.')};
    const pa=$('#pushask');if(pa)pa.onclick=()=>{sessionStorage.removeItem('sigma_notif_later');askNotifications()}}
@@ -1698,10 +1700,11 @@ function toast(html,go){const t=$('#toast');t.innerHTML=html;t.style.display='bl
 async function pollAlerts(){try{const al=await api('/api/alerts'+(lastAlert!=null?'?after_id='+lastAlert:''));
   if(lastAlert==null){lastAlert=al.length?al[al.length-1].id:0;return}
   for(const a of al){lastAlert=a.id;unseen++;
-    toast(`<b>📡 ${esc(a.title)}</b><br><span class="muted">Tap to see the full analysis</span>`,'#markets');
+    const own=a.kind==='price'||a.kind==='watch';
+    toast(`<b>${esc(a.title)}</b><br><span class="muted">${a.kind==='price'?'Tap to open the alerts':own?'Tap to see your trade':'Tap to see the full analysis'}</span>`,a.kind==='watch'?'#paper':'#markets');
     try{if(!pushOn&&'Notification' in window&&Notification.permission==='granted'){const reg=await navigator.serviceWorker?.getRegistration();
-      const opts={body:'Sigma found an opportunity. Tap to open.',icon:'/icon-192.png',tag:'sigma-'+a.id};
-      if(reg)reg.showNotification('📡 '+a.title,opts);else new Notification('📡 '+a.title,opts)}}catch(e){}}
+      const opts={body:own?a.body:'Sigma found an opportunity. Tap to open.',icon:'/icon-192.png',tag:'sigma-'+a.id};
+      if(reg)reg.showNotification(a.title,opts);else new Notification(a.title,opts)}}catch(e){}}
   $('#belln').textContent=unseen;$('#belln').style.display=unseen?'block':'none'}catch(e){}}
 $('#bell').onclick=async()=>{unseen=0;$('#belln').style.display='none';
   if(PUSH_OK&&Notification.permission==='default'){sessionStorage.removeItem('sigma_notif_later');askNotifications()}

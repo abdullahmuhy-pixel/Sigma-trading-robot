@@ -26,6 +26,7 @@ PLANS: dict[str, dict] = {
         "deep": 0,             # deep analyses (top-down + look-alike history) a day
         "signal_delay_min": 0, "signal_tfs": ALL_TFS, "alerts": True,
         "pdf": False,
+        "price_alerts": 3,     # active price alerts at once
         "ideas": 2,
         "history_days": 1,
     },
@@ -33,13 +34,13 @@ PLANS: dict[str, dict] = {
         "name": "Gold", "tagline": "More voice in the community, more AI analysis",
         "chat": 25, "images": True, "analysis": 60, "deep": 5,
         "signal_delay_min": 0, "signal_tfs": ALL_TFS, "alerts": True,
-        "pdf": True, "ideas": 10, "history_days": 30,
+        "pdf": True, "ideas": 10, "history_days": 30, "price_alerts": 25,
     },
     "platinum": {
         "name": "Platinum", "tagline": "The inner circle: Platinum desk, weekly outlook, the most analysis",
         "chat": 80, "images": True, "analysis": 300, "deep": 40,
         "signal_delay_min": 0, "signal_tfs": ALL_TFS, "alerts": True,
-        "pdf": True, "ideas": 25, "history_days": 365,
+        "pdf": True, "ideas": 25, "history_days": 365, "price_alerts": 100,
     },
 }
 

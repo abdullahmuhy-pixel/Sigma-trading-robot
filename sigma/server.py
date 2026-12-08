@@ -1641,6 +1641,35 @@ async def practice_watch(trade_id: int, request: Request):
         raise _plan_limit(e)
 
 
+def _palert(fn, *a):
+    from . import plans, pricealerts
+    try:
+        return fn(*a)
+    except pricealerts.AlertError as e:
+        raise HTTPException(400, str(e))
+    except plans.PlanLimit as e:
+        raise _plan_limit(e)
+
+
+@app.get("/api/price-alerts")
+def price_alerts_list():
+    from . import members, plans, pricealerts
+    return {"alerts": pricealerts.mine(members.uid()), "limit": plans.limits()["price_alerts"]}
+
+
+@app.post("/api/price-alerts")
+async def price_alerts_create(request: Request):
+    from . import members, pricealerts
+    b = await request.json()
+    return _palert(pricealerts.create, members.uid(), b.get("symbol"), b.get("price"), b.get("note"))
+
+
+@app.post("/api/price-alerts/{alert_id}/delete")
+def price_alerts_delete(alert_id: int):
+    from . import members, pricealerts
+    return _palert(pricealerts.cancel, members.uid(), alert_id)
+
+
 @app.post("/api/practice/visibility")
 async def practice_visibility(request: Request):
     from . import practice

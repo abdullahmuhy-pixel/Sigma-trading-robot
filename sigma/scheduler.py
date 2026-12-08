@@ -94,6 +94,13 @@ def _monitor() -> None:
             except Exception as e:
                 _err(f"ideas: {e}")
             try:
+                from . import pricealerts
+                n = pricealerts.maybe_run()
+                if n:
+                    log.info("price alerts: %d triggered", n)
+            except Exception as e:
+                _err(f"price alerts: {e}")
+            try:
                 from . import planwatch
                 n = planwatch.maybe_run()
                 if n:

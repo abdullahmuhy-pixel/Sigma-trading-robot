@@ -106,7 +106,7 @@ def send_all(title: str, body: str, url: str = "/app/#markets", tag: str | None 
     return {"sent": sent, "removed": removed, "failed": failed}
 
 
-def notify(title: str, body: str, url: str = "/app/#markets", tag: str | None = None) -> None:
+def notify(title: str, body: str, url: str = "/app/#markets", tag: str | None = None, kind: str | None = None) -> None:
     """Fire-and-forget, so a slow push service never delays a scan."""
     def run():
         try:

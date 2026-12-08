@@ -170,6 +170,20 @@ CREATE TABLE IF NOT EXISTS idea_likes (
 );
 
 -- daily usage per member for plan limits (Ask Sigma messages, chart analyses, deep analyses)
+CREATE TABLE IF NOT EXISTS price_alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT,                   -- NULL = the owner / platform
+    symbol TEXT NOT NULL,
+    above INTEGER NOT NULL,         -- 1: tell me when price reaches it from below, 0: from above
+    price REAL NOT NULL,
+    note TEXT,
+    created_at REAL NOT NULL,
+    expires_at REAL,
+    status TEXT NOT NULL DEFAULT 'active',   -- active | triggered | cancelled | expired
+    triggered_at REAL, triggered_price REAL
+);
+CREATE INDEX IF NOT EXISTS ix_price_alerts ON price_alerts(status, symbol);
+
 CREATE TABLE IF NOT EXISTS usage (
     user_id TEXT NOT NULL, day TEXT NOT NULL, feature TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, day, feature)
