@@ -333,8 +333,8 @@
   }
   function alertSheetDraw() {
     const act = T.alerts.filter(a => a.status === 'active'), past = T.alerts.filter(a => a.status === 'triggered');
-    const row = a => `<div class="indrow"><b>${esc(bare(a.symbol))}</b><span class="indp">${a.status === 'active' ? (a.above ? 'rises to ' : 'falls to ') + pfmt(a.price)
-        : 'reached ' + pfmt(a.price) + ' · ' + new Date(a.triggered_at * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${a.note ? ' · ' + esc(a.note) : ''}</span>
+    const row = a => `<div class="palrow"><span><b>${esc(bare(a.symbol))}</b> ${a.status === 'active' ? (a.above ? 'rises to ' : 'falls to ') + pfmt(a.price)
+        : 'reached ' + pfmt(a.price) + ' · ' + new Date(a.triggered_at * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${a.note ? '<small>' + esc(a.note) + '</small>' : ''}</span>
         <button class="ghost" data-del="${a.id}" aria-label="Delete">${ic('trash')}</button></div>`;
     $('#pal_list').innerHTML = `<div class="grp">Active (${act.length}${T.alertLimit ? '/' + T.alertLimit : ''})</div>` + (act.length ? act.map(row).join('') : '<p class="muted small">No active alerts.</p>')
       + (past.length ? '<div class="grp">Triggered this week</div>' + past.map(row).join('') : '');
