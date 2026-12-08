@@ -69,3 +69,8 @@ These Terms are governed by the laws of the Republic of South Africa, without li
 ## 12. Who we are
 
 {company_block}
+
+## Third-party software
+
+Pipdesk's charts are built with TradingView Lightweight Charts™, used under the Apache License 2.0.
+TradingView Lightweight Charts™ Copyright (c) 2025 TradingView, Inc. [https://www.tradingview.com/](https://www.tradingview.com/)

@@ -514,6 +514,9 @@ body.chfull .chgo{display:none}
 .chsp{flex:1}
 .chact{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;min-height:32px;font-size:13.5px;flex:none}.chact svg.i{width:16px;height:16px}
 #page-chart #chartbox{flex:1;min-height:0;height:auto;border-bottom:0;position:relative}
+.chmark{position:absolute;left:10px;bottom:36px;z-index:3;display:flex;align-items:center;gap:6px;opacity:.55;text-decoration:none;color:var(--text);font-weight:700;font-size:15px;letter-spacing:-.01em}
+.chmark img{width:24px;height:24px;border-radius:6px}.chmark b{color:var(--accent-ink,var(--accent))}.chmark:hover{opacity:.9}
+#h_chart{position:relative}
 #chq{position:absolute;top:6px;left:10px;z-index:3;pointer-events:none;max-width:calc(100% - 90px)}
 #chq .q1{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden}#chq .q1 b{color:var(--text);font-size:13.5px}
 #chq .q2{display:flex;gap:8px;align-items:baseline;margin-top:1px;font:600 12.5px var(--mono)}#chq_px{color:var(--text)}
@@ -881,6 +884,7 @@ body.chfull .chgo{display:none}
       <a href="/guidelines" target="_blank"><span><svg class="i"><use href="#i-book"/></svg></span><b>Community guidelines</b></a>
       <a href="/terms" target="_blank"><span><svg class="i"><use href="#i-file"/></svg></span><b>Terms</b></a><a href="/privacy" target="_blank"><span><svg class="i"><use href="#i-lock"/></svg></span><b>Privacy</b></a>
       <a href="/risk" target="_blank"><span><svg class="i"><use href="#i-alert"/></svg></span><b>Risk disclosure</b></a>
+      <a href="https://www.tradingview.com/" target="_blank" rel="noopener"><span><svg class="i"><use href="#i-candle"/></svg></span><b>Chart technology</b><em>Charts by TradingView Lightweight Charts™</em></a>
       <a href="mailto:info.pipdesk@gmail.com"><span><svg class="i"><use href="#i-mail"/></svg></span><b>Contact support</b><em>info.pipdesk@gmail.com</em></a>
     </div>
     <div class="melist"><a href="#" id="me_out"><span><svg class="i"><use href="#i-logout"/></svg></span><b>Sign out</b></a><a href="#" id="me_delete" class="danger"><span><svg class="i"><use href="#i-trash"/></svg></span><b>Delete my account</b></a></div>
@@ -1022,10 +1026,13 @@ function avatarHTML(el,p){if(p&&p.avatar_url){el.style.backgroundImage=`url("${p
 const HC={sym:'frxEURUSD',name:'EUR/USD',tf:'H1',chart:null,series:null,timer:null,last:null};
 try{const v=JSON.parse(localStorage.getItem('pd_homechart')||'null');if(v)Object.assign(HC,{sym:v.sym,name:v.name,tf:v.tf})}catch(e){}
 const HC_SYMS=[['frxEURUSD','EUR/USD'],['frxXAUUSD','Gold'],['frxGBPUSD','GBP/USD'],['frxUSDJPY','USD/JPY'],['cryBTCUSD','Bitcoin']];
+// Pipdesk's mark where the chart library would put its own logo (TradingView is credited under Me and on the website)
+function brandMark(el){if(!el||el.querySelector('.chmark'))return;const m=document.createElement('a');m.className='chmark';m.href='/';m.target='_blank';m.rel='noopener';m.title='Pipdesk';m.setAttribute('aria-label','Pipdesk');
+  m.innerHTML='<img src="/brand/favicon-48.png" alt=""><span>Pip<b>desk</b></span>';el.appendChild(m)}
 function hcMake(){if(HC.chart)return;const el=$('#h_chart');if(!el||!window.LightweightCharts)return;
   HC.chart=LightweightCharts.createChart(el,{...chartTheme(),timeScale:{timeVisible:true,borderColor:cssv('--line')},rightPriceScale:{borderColor:cssv('--line')},
     handleScroll:false,handleScale:false,crosshair:{mode:0},localization:{timeFormatter:t=>fmtT(t)}});
-  HC.series=HC.chart.addCandlestickSeries({...candleTheme(),borderVisible:false});
+  HC.series=HC.chart.addCandlestickSeries({...candleTheme(),borderVisible:false});brandMark(el);
   new ResizeObserver(()=>{if(el.clientWidth)HC.chart.applyOptions({width:el.clientWidth,height:el.clientHeight})}).observe(el);
   addEventListener('themechange',()=>{HC.chart.applyOptions(chartTheme());HC.series.applyOptions(candleTheme())})}
 async function hcLoad(){hcMake();if(!HC.series)return;
@@ -1468,13 +1475,13 @@ $('#input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();se
 document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{if(b.dataset.fill){$('#input').value=b.dataset.fill;$('#input').focus()}else send(b.dataset.q)});
 
 // ---------------- chart
-const chartTheme=()=>({layout:{background:{color:cssv('--panel')},textColor:cssv('--dim'),fontFamily:'Inter, system-ui, sans-serif'},
+const chartTheme=()=>({layout:{attributionLogo:false,background:{color:cssv('--panel')},textColor:cssv('--dim'),fontFamily:'Inter, system-ui, sans-serif'},
   grid:{vertLines:{color:cssv('--line-soft')},horzLines:{color:cssv('--line-soft')}},timeScale:{borderColor:cssv('--line')},rightPriceScale:{borderColor:cssv('--line')}});
 const chart=LightweightCharts.createChart($('#chartbox'),{...chartTheme(),timeScale:{timeVisible:true,borderColor:cssv('--line')},localization:{timeFormatter:t=>fmtT(t)}});
 const candleTheme=()=>({upColor:cssv('--up'),downColor:cssv('--down'),wickUpColor:cssv('--up'),wickDownColor:cssv('--down')});
 const series=chart.addCandlestickSeries({...candleTheme(),borderVisible:false});
 addEventListener('themechange',()=>{chart.applyOptions(chartTheme());series.applyOptions(candleTheme())});
-window.PD_CHART={chart,series};
+window.PD_CHART={chart,series};brandMark($('#chartbox'));
 let lines=[],chartLoaded=false,chartReq=0;
 const fit=()=>{const el=$('#chartbox');if(el.clientWidth)chart.applyOptions({width:el.clientWidth,height:el.clientHeight})};
 new ResizeObserver(fit).observe($('#chartbox'));
