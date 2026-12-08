@@ -1227,6 +1227,8 @@ class GroupIn(BaseModel):
     rules: str | None = None
     icon: str | None = None
     channels: list[str] | None = None   # channel templates to create with the group
+    mod_bot: bool | None = None         # Pipdesk's moderation robot (always on in official groups)
+    allow_links: bool | None = None
 
 
 @app.get("/api/groups")
@@ -1244,8 +1246,12 @@ def groups_list(request: Request, sort: str = "rank", q: str = ""):
 @app.post("/api/groups")
 def groups_create(body: GroupIn, request: Request):
     from . import groups
-    return _group_call(groups.create, _user(request), body.name or "", body.description or "",
-                       body.visibility or "public", bool(body.locked), body.rules or "", body.icon or "", body.channels)
+    u = _user(request)
+    g = _group_call(groups.create, u, body.name or "", body.description or "",
+                    body.visibility or "public", bool(body.locked), body.rules or "", body.icon or "", body.channels)
+    if body.mod_bot is False or body.allow_links:
+        g = _group_call(groups.update, u, g["id"], mod_bot=body.mod_bot, allow_links=body.allow_links)
+    return g
 
 
 @app.get("/api/groups/{room}")
@@ -1305,7 +1311,7 @@ def groups_members(room: str, request: Request):
 
 class ManageIn(BaseModel):
     user_id: str
-    action: str                          # promote | demote | remove
+    action: str                          # promote | demote | make_mod | unmod | remove
 
 
 @app.post("/api/groups/{room}/members")
@@ -1314,6 +1320,19 @@ def groups_manage(room: str, body: ManageIn, request: Request):
     _group_call(groups.manage, _user(request), room, body.user_id, body.action)
     return {"ok": True}
 
+
+
+@app.get("/api/groups/{room}/modlog")
+def groups_modlog(room: str, request: Request):
+    from . import groups
+    return _group_call(groups.mod_log, _user(request), room)
+
+
+@app.get("/api/modlog")
+def modlog_all(request: Request):
+    """Staff: everything the moderation robot blocked or suspended, across the community."""
+    from . import groups
+    return _group_call(groups.mod_log, _user(request), None)
 
 
 class ChannelIn(BaseModel):

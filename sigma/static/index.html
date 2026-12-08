@@ -434,6 +434,9 @@ button.wide{width:100%}
 .dmbar{display:flex;gap:8px;align-items:flex-end}.dmbar textarea{flex:1;resize:none;min-height:40px;max-height:120px}
 a.dot{position:relative}a.dot::after{content:"";position:absolute;top:6px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--down)}
 .safec{width:min(480px,100%)}.sflist{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5}.sflist li{margin:4px 0}
+.modpick{display:flex;flex-direction:column;gap:8px}.modpick .chk{align-items:flex-start}.modpick .chk>span{display:flex;flex-direction:column;gap:2px}
+.modpick input{margin-top:3px}.cm-m.modded .txt{color:var(--dim);font-style:italic}
+.mlog{display:flex;flex-direction:column}.mlog .mrow{align-items:flex-start;border-bottom:1px solid var(--line-soft);padding:7px 0}.mlog .ex{color:var(--dim);font-size:12.5px}
 /* theme switch */
 .themeseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
 .themeseg button{background:none;color:var(--dim);min-height:30px;padding:4px 11px;border-radius:7px;font-weight:500;font-size:13px}
@@ -490,6 +493,12 @@ a.dot{position:relative}a.dot::after{content:"";position:absolute;top:6px;right:
   <label>Visibility</label><select id="gc_vis"></select>
   <label class="chk"><input type="checkbox" id="gc_locked"> Only admins can post in the main chat</label>
   <label>Channels (you can change these later)</label><div id="gc_chans" class="chgrid"></div>
+  <label>Who keeps the group safe?</label>
+  <div class="modpick"><label class="chk"><input type="radio" name="gc_mod" value="bot" checked> <span><b>Pipdesk's moderation robot + moderators you appoint</b>
+    <span class="muted small">The robot instantly removes links, phone numbers, WhatsApp/Telegram contacts, wallet addresses, scam offers and spam, and suspends repeat offenders. Recommended.</span></span></label>
+    <label class="chk"><input type="radio" name="gc_mod" value="human"> <span><b>Only moderators you appoint</b>
+    <span class="muted small">You and the members you make moderators remove messages yourselves. You can switch the robot on any time.</span></span></label></div>
+  <label class="chk"><input type="checkbox" id="gc_links"> Allow members to post links</label>
   <label>Rules (optional)</label><textarea id="gc_rules" maxlength="1000" rows="3" placeholder="Be respectful. No selling or managing money for others."></textarea>
   <div class="notice"><svg class="i"><use href="#i-trophy"/></svg><div><b>Your group will be ranked</b>
     <p>Every trade your admins post in the group is graded automatically against real prices, and the results are public:
@@ -800,6 +809,11 @@ a.dot{position:relative}a.dot::after{content:"";position:absolute;top:6px;right:
     </div>
     <div class="box" id="ad_meta"><h4 style="display:flex;gap:8px;align-items:center;margin-top:0"><svg class="i"><use href="#i-plug"/></svg>MetaApi · MT5 connection</h4>
       <div id="ad_meta_body"><p class="muted small">Loading…</p></div></div>
+    <div class="box"><h4 style="display:flex;gap:8px;align-items:center;margin-top:0"><svg class="i"><use href="#i-shield"/></svg>Moderation robot</h4>
+      <p class="muted small" style="margin-top:0">Runs in every community room and official group, and in user groups that keep it on. It removes links, phone numbers,
+        WhatsApp/Telegram contacts, wallet addresses, scam offers and spam instantly, and suspends anyone with 3 removals in 24 hours. Private message requests
+        and messages with these are refused.</p>
+      <div id="ad_mod" class="mlog"><p class="muted small">Loading…</p></div></div>
     <div id="ad_owner"></div>
   </div></section>
 
@@ -880,7 +894,7 @@ function show(){if(/^#saved\/\d+$/.test(location.hash)){const id=+location.hash.
   document.querySelectorAll('#nav a,#tabbar a,.cmseg a').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(a.dataset.g||'').split(' ').includes(p)));
   document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`)||[...document.querySelectorAll('#nav a')].find(a=>(a.dataset.g||'').split(' ').includes(p))?.querySelector('em');$('#ptitle').textContent=nl?nl.textContent:(p==='profile'?'@'+decodeURIComponent(h.slice(1)):'');
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
-  if(p==='admin'&&!document.body.classList.contains('member'))loadMeta();if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='me')loadMe();if(p==='admin'&&window.SigmaPlans)SigmaPlans.ownerTools('#ad_owner');if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
+  if(p==='admin'&&!document.body.classList.contains('member')){loadMeta();loadModlog()}if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='me')loadMe();if(p==='admin'&&window.SigmaPlans)SigmaPlans.ownerTools('#ad_owner');if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
 window.addEventListener('hashchange',show);
 // ---------------- demo account markets
 const MK=[['forex','Forex'],['metal','Gold & metals'],['crypto','Crypto'],['index','Stock indices'],['commodity','Oil & commodities'],['synthetic','Synthetic indices']];
@@ -1038,6 +1052,11 @@ $('#me_edit').onclick=e=>{e.preventDefault();openProfile(false)};
 $('#me_notif').onclick=e=>{e.preventDefault();if(typeof askNotifications==='function')askNotifications();setTimeout(loadMe,1500)};
 $('#me_install').onclick=e=>{e.preventDefault();if(typeof installEvt!=='undefined'&&installEvt)$('#install').click();
   else toast(/iPhone|iPad/.test(navigator.userAgent)?'In Safari: Share → Add to Home Screen.':'Open your browser menu (⋮) and choose Install app / Add to Home screen.')};
+async function loadModlog(){const box=$('#ad_mod');try{const rows=await api('/api/modlog');
+  box.innerHTML=rows.length?rows.slice(0,40).map(r=>`<div class="mrow"><span class="pill ${r.action==='blocked'?'':'off'}">${esc(r.action)}</span><div style="flex:1">
+    <b>@${esc(r.username||'member')}</b> <span class="muted small">${new Date(r.created_at).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${esc(r.room_id||'')} · ${esc(r.reason)}</span>
+    ${r.excerpt?`<div class="ex">"${esc(r.excerpt.slice(0,160))}"</div>`:''}</div></div>`).join(''):'<p class="muted small">Nothing removed yet.</p>'}
+  catch(e){box.innerHTML=`<p class="muted small">${esc(e.message)}</p>`}}
 async function loadMeta(){const box=$('#ad_meta_body');let d;
   try{d=await api('/api/admin/mt5/status')}catch(e){box.innerHTML=`<p class="warn small">${esc(e.message)}</p>`;return}
   const ok=(b,t)=>`<div class="mrow"><span class="${b?'long':'short'}">${b?'✓':'✗'}</span><span>${t}</span></div>`;

@@ -89,6 +89,16 @@ def _admin(user: dict, room: str) -> dict:
     return g
 
 
+def _mod(user: dict, room: str) -> dict:
+    """Owner, admins and the moderators they appointed."""
+    g = get_room(room)
+    if not g:
+        raise GroupError("Group not found.")
+    if not (_staff(user) or role(room, user.get("id")) in ("owner", "admin", "moderator")):
+        raise GroupError("Only the group's moderators can do that.")
+    return g
+
+
 def _clean(text: str | None, n: int) -> str | None:
     t = (text or "").strip()
     return t[:n] if t else None
@@ -199,6 +209,12 @@ def update(user: dict, room: str, **f) -> dict:
         upd["rules"] = _clean(f["rules"], 1000)
     if f.get("locked") is not None:
         upd["locked"] = bool(f["locked"])
+    if f.get("mod_bot") is not None:
+        if g.get("official") and not f["mod_bot"]:
+            raise GroupError("Pipdesk's moderation robot always runs in the official groups.")
+        upd["mod_bot"] = bool(f["mod_bot"])
+    if f.get("allow_links") is not None:
+        upd["allow_links"] = bool(f["allow_links"])
     if f.get("icon"):
         upd["icon"] = f["icon"][:4]
     if f.get("visibility") and f["visibility"] != g["visibility"]:
@@ -276,14 +292,26 @@ def leave(user: dict, room: str) -> None:
 
 
 def manage(user: dict, room: str, member: str, action: str) -> None:
-    _admin(user, room)
+    """Owner: chooses admins. Owner and admins: appoint moderators. Moderators: remove ordinary members."""
+    _mod(user, room)
+    mine = "staff" if _staff(user) else role(room, user["id"])
     target = role(room, member)
     if not target:
         raise GroupError("That person isn't in the group.")
     if target == "owner":
         raise GroupError("The owner can't be changed.")
-    if action in ("promote", "demote") and not (_staff(user) or role(room, user["id"]) == "owner"):
+    if action in ("promote", "demote") and mine not in ("staff", "owner"):
         raise GroupError("Only the owner can choose admins.")
+    if action in ("make_mod", "unmod"):
+        if mine not in ("staff", "owner", "admin"):
+            raise GroupError("Only the owner and admins can appoint moderators.")
+        if target == "admin":
+            raise GroupError("Admins already moderate the group.")
+        db.execute(f"UPDATE {T('group_members')} SET role=? WHERE room_id=? AND user_id={U()}",
+                   ("moderator" if action == "make_mod" else "member", room, member))
+        return
+    if action == "remove" and mine == "moderator" and target != "member":
+        raise GroupError("Moderators can only remove members.")
     if action == "promote":
         db.execute(f"UPDATE {T('group_members')} SET role='admin' WHERE room_id=? AND user_id={U()}", (room, member))
     elif action == "demote":
@@ -298,7 +326,7 @@ def manage(user: dict, room: str, member: str, action: str) -> None:
 
 def members(room: str, limit: int = 200) -> list[dict]:
     rows = db.q(f"SELECT {'user_id::text' if _pg() else 'user_id'} user_id, role, joined_at FROM {T('group_members')} "
-                f"WHERE room_id=? ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, joined_at "
+                f"WHERE room_id=? ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 WHEN 'moderator' THEN 2 ELSE 3 END, joined_at "
                 f"LIMIT ?", (room, limit))
     people = ideas.profiles(r["user_id"] for r in rows)
     return [{**r, "joined_at": str(r["joined_at"]), **{k: (people.get(r["user_id"]) or {}).get(k)
@@ -383,5 +411,22 @@ def detail(user: dict | None, room: str) -> dict:
     if out["my_role"] in ("owner", "admin") or staff:
         out["invite_code"] = g.get("invite_code")
     out["can_post_trades"] = out["my_role"] in ("owner", "admin") or staff
+    out["mod_bot"] = bool(g.get("mod_bot", True)) or bool(g.get("official"))
+    out["allow_links"] = bool(g.get("allow_links"))
     out["channels"] = channels(room)
     return out
+
+
+def mod_log(user: dict, room: str | None = None, limit: int = 60) -> list[dict]:
+    """What the moderation robot blocked and who it suspended - a group's own log, or everything for staff."""
+    if room:
+        _mod(user, room)
+        rows = db.q(f"SELECT a.* FROM public.mod_actions a JOIN {T('rooms')} r ON r.id = a.room_id "
+                    "WHERE coalesce(r.parent_id, r.id) = ? ORDER BY a.created_at DESC LIMIT ?", (room, limit))
+    else:
+        if not _staff(user):
+            raise GroupError("Staff only.")
+        rows = db.q("SELECT * FROM public.mod_actions ORDER BY created_at DESC LIMIT ?", (limit,))
+    people = ideas.profiles(str(r["user_id"]) for r in rows if r.get("user_id"))
+    return [{**{k: (str(v) if k in ("created_at", "user_id") and v is not None else v) for k, v in r.items()},
+             "username": (people.get(str(r.get("user_id"))) or {}).get("username")} for r in rows]

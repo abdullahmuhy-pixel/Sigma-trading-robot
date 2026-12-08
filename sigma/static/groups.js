@@ -63,7 +63,7 @@
     try { g = await api('/api/groups/' + encodeURIComponent(id)); }
     catch (e) { $('#gv_body').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
     G.cur = g;
-    const admin = g.my_role === 'owner' || g.my_role === 'admin' || G.staff;
+    const admin = g.my_role === 'owner' || g.my_role === 'admin' || G.staff, mod = admin || g.my_role === 'moderator';
     const act = g.my_role ? `<button data-gact="chat">Open chat</button>${g.my_role !== 'owner' ? '<button class="ghost" data-gact="leave">Leave</button>' : ''}`
       : g.visibility === 'public' ? `<button data-gact="join">Join group</button><button class="ghost" data-gact="peek">Preview chat</button>` : '';
     $('#gv_body').innerHTML = `<div class="ih"><span class="gic big">${esc(g.icon)}</span><div class="who"><h2 style="margin:0">${esc(g.name)}</h2>
@@ -75,9 +75,9 @@
         : `Gets ranked after ${G.min || 5} graded trades.`} Analysis and education, not financial advice.</p>
       <div class="row">${act}</div>
       <div class="chips gtabs"><button class="tfb" data-gt="trades">Trades</button><button class="tfb" data-gt="members">Members</button>
-        ${g.rules ? '<button class="tfb" data-gt="rules">Rules</button>' : ''}${admin ? '<button class="tfb" data-gt="settings">Settings</button>' : ''}</div>
+        ${g.rules ? '<button class="tfb" data-gt="rules">Rules</button>' : ''}${mod ? '<button class="tfb" data-gt="mod">Moderation</button>' : ''}${admin ? '<button class="tfb" data-gt="settings">Settings</button>' : ''}</div>
       <div id="gv_tab"></div>`;
-    tab(G.tab === 'settings' && !admin ? 'trades' : G.tab);
+    tab((G.tab === 'settings' && !admin) || (G.tab === 'mod' && !mod) ? 'trades' : G.tab);
   }
 
   async function tab(t) {
@@ -93,12 +93,30 @@
       box.innerHTML = '<p class="muted">Loading…</p>';
       let ms;
       try { ms = await api(`/api/groups/${g.id}/members`); } catch (e) { box.innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
-      const owner = g.my_role === 'owner' || G.staff, admin = owner || g.my_role === 'admin';
+      const owner = g.my_role === 'owner' || G.staff, admin = owner || g.my_role === 'admin', modr = g.my_role === 'moderator';
       box.innerHTML = ms.map(m => `<div class="mrow"><a href="#" class="tlink" data-u="${esc(m.username || '')}"><b>${esc(m.display_name || m.username || 'member')}</b>
           <span class="muted small">@${esc(m.username || '')}</span></a>
           ${m.role !== 'member' ? `<span class="pill">${m.role}</span>` : ''}<span class="spacer"></span>
           ${m.role !== 'owner' && m.user_id !== G.me ? `${owner ? `<button class="ghost" data-mact="${m.role === 'admin' ? 'demote' : 'promote'}" data-uid="${esc(m.user_id)}">${m.role === 'admin' ? 'Remove admin' : 'Make admin'}</button>` : ''}
-            ${admin && (m.role === 'member' || owner) ? `<button class="ghost danger" data-mact="remove" data-uid="${esc(m.user_id)}">Remove</button>` : ''}` : ''}</div>`).join('');
+            ${admin && (m.role === 'member' || m.role === 'moderator') ? `<button class="ghost" data-mact="${m.role === 'moderator' ? 'unmod' : 'make_mod'}" data-uid="${esc(m.user_id)}">${m.role === 'moderator' ? 'Remove moderator' : 'Make moderator'}</button>` : ''}
+            ${(admin && (m.role !== 'admin' || owner)) || (modr && m.role === 'member') ? `<button class="ghost danger" data-mact="remove" data-uid="${esc(m.user_id)}">Remove</button>` : ''}` : ''}</div>`).join('');
+    }
+    if (t === 'mod') {
+      const admin = g.my_role === 'owner' || g.my_role === 'admin' || G.staff;
+      box.innerHTML = `<div class="box gset"><h4 style="margin-top:0">Who keeps ${esc(g.name)} safe</h4>
+        <label class="chk"><input type="checkbox" id="gm_bot" ${g.mod_bot ? 'checked' : ''} ${!admin || g.official ? 'disabled' : ''}> Pipdesk's moderation robot</label>
+        <p class="muted small">${g.official ? 'Always on in the official groups. ' : ''}Instantly removes links, phone numbers, WhatsApp/Telegram contacts, crypto wallet addresses,
+          "account management" and guaranteed-profit offers and repeated spam. The sender is told why; three removals in a day suspend them from posting for 24 hours.</p>
+        <label class="chk"><input type="checkbox" id="gm_links" ${g.allow_links ? 'checked' : ''} ${!admin ? 'disabled' : ''}> Allow members to post links</label>
+        <p class="muted small">TradingView, Forex Factory, Investing.com, Babypips and Myfxbook links are always allowed. Admins and moderators can always post links.</p>
+        <p class="muted small"><b>Human moderators:</b> ${admin ? 'appoint them in the Members tab (Make moderator). ' : ''}Moderators can remove messages and members, but can't post group trades or change settings.</p>
+        <h4>Moderation log</h4><div id="gm_log" class="mlog"><p class="muted small">Loading…</p></div></div>`;
+      const lg = $('#gm_log');
+      try { const rows = await api(`/api/groups/${g.id}/modlog`);
+        lg.innerHTML = rows.length ? rows.map(r => `<div class="mrow"><span class="pill ${r.action === 'blocked' ? '' : 'off'}">${esc(r.action)}</span><div style="flex:1">
+          <b>@${esc(r.username || 'member')}</b> <span class="muted small">${new Date(r.created_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${esc(r.reason)}</span>
+          ${r.excerpt ? `<div class="ex">"${esc(r.excerpt.slice(0, 160))}"</div>` : ''}</div></div>`).join('') : '<p class="muted small">Nothing removed yet.</p>';
+      } catch (e) { lg.innerHTML = `<p class="muted small">${esc(e.message)}</p>`; }
     }
     if (t === 'settings') {
       box.innerHTML = `<div class="box gset">
@@ -165,6 +183,7 @@
       try {
         const g = await post('/api/groups', { name: $('#gc_name').value, description: $('#gc_desc').value, rules: $('#gc_rules').value,
           visibility: $('#gc_vis').value, locked: $('#gc_locked').checked,
+          mod_bot: (document.querySelector('input[name=gc_mod]:checked') || {}).value !== 'human', allow_links: $('#gc_links').checked,
           channels: [...document.querySelectorAll('#gc_chans input:checked')].map(i => i.value) });
         $('#gcreate').classList.remove('on'); toast(`${esc(g.name)} is live. Share the invite link from its settings.`);
         G.tab = 'settings'; load(); openGroup(g.id); if (window.SigmaCommunity) SigmaCommunity.refresh();
@@ -187,6 +206,12 @@
       if (k === 'remove' && !confirm('Remove this member from the group?')) return;
       try { await post(`/api/groups/${G.cur.id}/members`, { user_id: ma.dataset.uid, action: k }); tab('members'); }
       catch (err) { toast(esc(err.message)); }
+    }
+    if (t.id === 'gm_bot' || t.id === 'gm_links') {
+      try { G.cur = await post(`/api/groups/${G.cur.id}`, t.id === 'gm_bot' ? { mod_bot: t.checked } : { allow_links: t.checked });
+        toast(t.id === 'gm_bot' ? (t.checked ? 'Moderation robot on' : 'Moderation robot off - your moderators keep the group safe') : (t.checked ? 'Links allowed' : 'Links blocked'));
+      } catch (err) { t.checked = !t.checked; toast(esc(err.message)); }
+      return;
     }
     if (t.id === 'gs_save') {
       try {

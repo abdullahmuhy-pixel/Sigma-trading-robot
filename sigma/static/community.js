@@ -80,6 +80,7 @@
   }
   const kids = id => C.all.filter(x => x.parent_id === id).sort((a, b) => (a.sort || 0) - (b.sort || 0));
   const isGroupAdmin = r => { const g = root(r); return !!g && g.kind === 'group' && ['owner', 'admin'].includes(C.roles[g.id]); };
+  const isGroupMod = r => { const g = root(r); return !!g && g.kind === 'group' && ['owner', 'admin', 'moderator'].includes(C.roles[g.id]); };
 
   function drawRooms() {
     const groups = [['official', 'Official groups'], ['lounge', 'Lounges'], ['group', 'My groups'], ['market', 'Markets'], ['session', 'Sessions']];
@@ -143,7 +144,7 @@
   }
 
   async function loadMore(first) {
-    let q = C.sb.from('messages').select('id,room_id,user_id,body,reply_to,created_at,edited_at,deleted_at,attachment_path,attachment_type')
+    let q = C.sb.from('messages').select('id,room_id,user_id,body,reply_to,created_at,edited_at,deleted_at,attachment_path,attachment_type,mod_reason')
       .eq('room_id', C.room.id).order('created_at', { ascending: false }).limit(LIMIT);
     if (!first && C.oldest) q = q.lt('created_at', C.oldest);
     const roomAtStart = C.room.id;
@@ -167,6 +168,7 @@
     if (C.blocked && C.blocked.has(m.user_id)) return `<div class="cm-m del" data-id="${m.id}"><div class="av xs"></div><div class="b"><i class="muted">message from someone you blocked</i></div></div>`;
     const p = C.profiles[m.user_id] || { username: '…' };
     const mine = m.user_id === C.me;
+    if (m.mod_reason) return m.user_id === C.me ? `<div class="cm-m del modded" data-id="${m.id}"><div class="av xs"></div><div class="b"><div class="txt">🛡️ Your message was removed by Pipdesk's moderation robot: ${esc(m.mod_reason)}. Repeated removals suspend posting for 24 hours.</div></div></div>` : '';
     if (m.deleted_at) return `<div class="cm-m del" data-id="${m.id}"><div class="av xs"></div><div class="b"><i class="muted">message removed</i></div></div>`;
     const rep = m.reply_to ? C.msgs.find(x => x.id === m.reply_to) : null;
     const rp = rep ? (C.profiles[rep.user_id] || {}) : null;
@@ -176,7 +178,7 @@
         <span class="muted t">${when(m.created_at)}${m.edited_at ? ' · edited' : ''}</span></div>
         ${rep ? `<div class="quote">↪ <b>${esc(rp.username || '')}</b>: ${esc((rep.deleted_at ? 'message removed' : rep.body).slice(0, 120))}</div>` : ''}
         ${m.attachment_path ? attHTML(m) : ''}${m.body && m.body.trim() ? `<div class="txt">${textHTML(m.body)}</div>` : ''}
-        <div class="acts"><button data-act="reply">Reply</button>${mine || C.staff || isGroupAdmin(C.room) ? '<button data-act="del">Remove</button>' : ''}
+        <div class="acts"><button data-act="reply">Reply</button>${mine || C.staff || isGroupMod(C.room) ? '<button data-act="del">Remove</button>' : ''}
           ${!mine ? '<button data-act="dm">Message</button><button data-act="report">Report</button><button data-act="block">Block</button>' : ''}${C.staff && !mine ? '<button data-act="ban">Ban…</button>' : ''}</div></div></div>`;
   }
 
@@ -297,7 +299,7 @@
     const { error } = await C.sb.from('messages').insert(row);
     $('#cm_send').disabled = false;
     if (error) return toast(esc(/Slow down/.test(error.message) ? 'Slow down - max 5 messages in 10 seconds.' :
-      /row-level security/.test(error.message) ? 'You can\'t post here right now.' : error.message));
+      /row-level security/.test(error.message) ? 'You can\'t post here right now - the room may be admins-only, or you\'re suspended from posting after moderation removals.' : error.message));
     t.value = ''; C.replyTo = null; drawReply(); clearPending(); t.focus();
   }
 
