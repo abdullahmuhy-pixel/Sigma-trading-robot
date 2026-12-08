@@ -96,13 +96,22 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
 .cmpt .y{color:var(--up);font-weight:700}.cmpt .n{color:#53627a}
 .plus{font:600 12px var(--mono);color:var(--dim);margin-top:16px;text-transform:uppercase;letter-spacing:.05em}
 @media(max-width:900px){.spot{grid-template-columns:1fr}}
+.rec{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px}
+.rech{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.per{display:flex;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px}.per button{border:0;background:none;color:var(--dim);font:600 13px var(--sans,inherit);padding:6px 12px;border-radius:7px;cursor:pointer}.per button.on{background:var(--line);color:var(--text)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:18px}.kpis div{background:var(--panel2);border-radius:12px;padding:12px 14px}.kpis span{display:block;font-size:12px;color:var(--dim)}.kpis b{font:700 22px var(--mono)}
+.reccols{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-top:16px}.reccols h4{margin:0 0 8px;font-size:14px;color:var(--dim);font-weight:600}
+.rt{width:100%;border-collapse:collapse;font-size:13.5px}.rt td,.rt th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}.rt td:first-child,.rt th:first-child{text-align:left}.rt th{color:var(--dim);font-weight:500}
+.up{color:var(--up)}.dn{color:var(--down)}
+#rec_curve{width:100%;height:120px;margin-top:14px;display:block}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.reccols{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-sigma" viewBox="0 0 24 24"><path d="M18 7V4H6l6 8-6 8h12v-3"/></symbol><symbol id="i-practice" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/><path d="M16 8h4v4"/></symbol><symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9Z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-verified" viewBox="0 0 24 24"><path d="M12 2.5 14.6 5H18v3.4l2.5 2.6-2.5 2.6V17h-3.4L12 19.5 9.4 17H6v-3.4L3.5 11 6 8.4V5h3.4Z"/><path d="m9 11 2 2 4-4"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol><symbol id="i-candle" viewBox="0 0 24 24"><path d="M8 4v4M8 16v4M16 3v5M16 14v7"/><rect x="5" y="8" width="6" height="8" rx="1"/><rect x="13" y="8" width="6" height="6" rx="1"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></symbol><symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></symbol></svg>
 <nav class="top"><div class="wrap">
   <a class="brand" href="/"><img src="/brand/favicon-48.png" alt=""><span>Pip<b>desk</b></span></a>
-  <div class="links"><a href="#analysis">Analysis</a><a href="#features">Community</a><a href="#how">How it works</a><a href="#plans">Plans</a><a href="#faq">FAQ</a></div>
+  <div class="links"><a href="#analysis">Analysis</a><a href="#record">Track record</a><a href="#features">Community</a><a href="#how">How it works</a><a href="#plans">Plans</a><a href="#faq">FAQ</a></div>
   <span class="sp"></span>
   <a class="btn ghost sm navsign" href="/app/">Open the app</a>
   <button class="btn gold sm" data-install>Install app</button>
@@ -175,6 +184,16 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
         <span>The trade was up 1.4R and has given most of it back (now +0.2R) - momentum is reversing; consider closing or moving the stop to breakeven.</span></div>
       <p class="small" style="margin:10px 2px 0">Example notifications. Analysis, not advice.</p></div>
   </div>
+</div></section>
+
+<section id="record"><div class="wrap">
+  <h2>Sigma's public scorecard</h2>
+  <p class="sub">Every signal Sigma posts is paper-traded at real prices with the spread charged, and every result counts - wins, losses and orders that never filled. Nothing is hand-picked.</p>
+  <div class="rec">
+    <div class="rech"><b id="rec_title">Last 90 days</b><div class="per" id="rec_per"><button data-d="30">30 days</button><button data-d="90" class="on">90 days</button><button data-d="0">All time</button></div></div>
+    <div id="rec_body"><p class="small" style="margin-top:14px">Loading the latest results…</p></div>
+  </div>
+  <p class="small" style="margin-top:12px">R = the trade's own risk: +2R means the trade made twice what it risked, -1R is a full stop-loss. Paper results; live trading adds slippage and your broker's own costs. Past results do not guarantee future results.</p>
 </div></section>
 
 <section id="features"><div class="wrap">
@@ -321,6 +340,28 @@ loadPlans('currency=USD');
   const go=n=>{i=(n+cards.length)%cards.length;cards.forEach((c,k)=>c.classList.toggle('on',k===i));dots.forEach((d,k)=>d.classList.toggle('on',k===i))};
   const auto=()=>{clearInterval(t);t=setInterval(()=>go(i+1),5000)};
   dots.forEach((d,k)=>d.onclick=()=>{go(k);auto()});auto()})();
+</script>
+<script>
+(function(){const body=document.getElementById('rec_body');if(!body)return;
+  const P=x=>x==null?'-':Math.round(x*100)+'%',R=x=>x==null?'-':(x>0?'+':'')+(+x).toFixed(2)+'R',C=x=>x>0?'up':x<0?'dn':'';
+  const E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function curve(pts){if(pts.length<2)return'';const W=600,H=120,ys=pts.map(p=>p.r),lo=Math.min(0,...ys),hi=Math.max(0,...ys),sp=(hi-lo)||1;
+    const xy=pts.map((p,i)=>`${(i/(pts.length-1)*W).toFixed(1)},${(H-6-(p.r-lo)/sp*(H-12)).toFixed(1)}`).join(' ');const z=(H-6-(0-lo)/sp*(H-12)).toFixed(1);
+    return `<svg id="rec_curve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Cumulative result in R"><line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="var(--line)" stroke-dasharray="4 4"/><polyline fill="none" stroke="var(--gold)" stroke-width="2" vector-effect="non-scaling-stroke" points="${xy}"/></svg>`}
+  async function load(d){document.getElementById('rec_title').textContent=d?`Last ${d} days`:'All time';
+    try{const r=await fetch('/api/public/sigma-record?days='+d).then(x=>x.json()),s=r.summary;
+      if(!s.trades){body.innerHTML='<p class="small" style="margin-top:14px">No graded signals in this period yet - results appear here as Sigma\'s signals close.</p>';return}
+      const head=r.enough?'':`<p class="small" style="margin:14px 0 0">Early days: ${s.trades} graded signal${s.trades>1?'s':''} so far. We show the numbers anyway - judge them once there are at least ${r.min_shown}.</p>`;
+      body.innerHTML=head+`<div class="kpis"><div><span>Signals graded</span><b>${s.trades}</b></div><div><span>Win rate</span><b>${P(s.win_rate)}</b></div>
+        <div><span>Average per signal</span><b class="${C(s.expectancy_r)}">${R(s.expectancy_r)}</b></div><div><span>Total</span><b class="${C(s.total_r)}">${R(s.total_r)}</b></div>
+        <div><span>Direction called right</span><b>${P(r.call_accuracy)}</b></div></div>${curve(r.curve)}
+        <div class="reccols"><div><h4>By market</h4><table class="rt"><tr><th>Market</th><th>Signals</th><th>Win rate</th><th>Avg</th></tr>
+          ${r.by_market.length?r.by_market.slice(0,10).map(m=>`<tr><td>${E(m.name)}</td><td>${m.trades}</td><td>${P(m.win_rate)}</td><td class="${C(m.expectancy_r)}">${R(m.expectancy_r)}</td></tr>`).join(''):'<tr><td colspan="4">Markets appear after 3 signals each.</td></tr>'}</table></div>
+          <div><h4>Latest results</h4><table class="rt"><tr><th>Signal</th><th>Closed</th><th>Result</th></tr>
+          ${r.recent.map(t=>`<tr><td>${E(t.symbol)} <span class="small">${E(t.order_type||'')} ${E(t.timeframe)}</span></td><td>${new Date(t.closed_at*1000).toLocaleDateString([],{day:'numeric',month:'short'})}</td><td class="${C(t.r_multiple)}">${R(t.r_multiple)}</td></tr>`).join('')}</table></div></div>`;
+    }catch(e){body.innerHTML='<p class="small" style="margin-top:14px">Couldn\'t load the scorecard right now.</p>'}}
+  document.getElementById('rec_per').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#rec_per button').forEach(x=>x.classList.toggle('on',x===b));load(+b.dataset.d)};
+  load(90)})();
 </script>
 </body>
 </html>

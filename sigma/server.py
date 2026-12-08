@@ -30,7 +30,7 @@ def _startup():
 # ------------------------------------------------------------------ login --
 PUBLIC = {"/login", "/api/login", "/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png", "/favicon.ico",
           "/apple-touch-icon.png", "/api/health", "/api/public-config", "/api/me", "/session.js", "/api/logout",
-          "/api/billing/webhook", "/api/public/plans", "/offline.html",
+          "/api/billing/webhook", "/api/public/plans", "/api/public/sigma-record", "/offline.html",
           "/terms", "/privacy", "/risk", "/guidelines", "/refunds", "/delete-account", "/site", "/", "/app/login"}
 PUBLIC_PREFIXES = ("/brand/", "/.well-known/")
 LEGAL = {"/terms": "terms", "/privacy": "privacy", "/risk": "risk", "/guidelines": "guidelines",
@@ -1424,6 +1424,13 @@ def groups_edit_channel(room: str, channel: str, body: ChannelEdit, request: Req
 
 
 # ---------------------------------------------------------------- public website: plans + legal pages
+
+@app.get("/api/public/sigma-record")
+def public_sigma_record(days: int = 90):
+    """Sigma's public scorecard (website and app)."""
+    from . import scorecard
+    return scorecard.public(days if days in (30, 90, 365) else None)
+
 
 @app.get("/api/public/plans")
 def public_plans(currency: str = "USD", country: str | None = None):
