@@ -32,7 +32,8 @@
   }
 
   async function init() {
-    if (C.loaded) return openRoom(C.room && C.room.id);
+    if (C.loaded) return openRoom(C.want || (C.room && C.room.id));
+    if (C.starting) return; C.starting = true;
     const { sb, session } = await Sigma.ready;
     if (!sb || !session) { $('#cm_msgs').innerHTML = '<p class="muted pad">Sign in with your Sigma account to join the community.</p>'; return; }
     C.sb = sb; C.me = session.user.id;
@@ -40,38 +41,69 @@
     let plan = C.staff ? 'platinum' : ((me && me.plan) || 'free');
     if (plan !== 'free' && me.plan_until && me.plan_until * 1000 < Date.now()) plan = 'free';
     C.rank = RANK[plan];
-    const { data: rooms, error } = await sb.from('rooms').select('*').order('sort');
-    if (error) { $('#cm_msgs').innerHTML = `<p class="warn pad">${esc(error.message)}</p>`; return; }
-    C.rooms = rooms || [];
+    if (!(await loadRooms())) { C.starting = false; return; }
     if (!C.rooms.length) {
       $('#cm_msgs').innerHTML = '<p class="muted pad">The community opens soon. You\'ll be able to chat here with traders from around the world.</p>';
+      C.starting = false;
       return;
     }
     C.loaded = true;
     drawRooms();
     if (C.staff) staffBar();
     let last = null; try { last = localStorage.getItem('sigma_room'); } catch (e) {}
-    openRoom(C.rooms.some(r => r.id === last) ? last : C.rooms[0].id);
+    openRoom(C.want && C.rooms.some(r => r.id === C.want) ? C.want : C.rooms.some(r => r.id === last) ? last : C.rooms[0].id);
   }
 
+  const COLS = 'id,name,description,kind,icon,sort,locked,min_plan,owner_id,visibility,member_count';
+  async function loadRooms() {
+    const [{ data: rooms, error }, { data: mem }] = await Promise.all([
+      C.sb.from('rooms').select(COLS).order('sort'),
+      C.sb.from('group_members').select('room_id,role').eq('user_id', C.me)]);
+    if (error) { $('#cm_msgs').innerHTML = `<p class="warn pad">${esc(error.message)}</p>`; return false; }
+    C.roles = {}; (mem || []).forEach(m => { C.roles[m.room_id] = m.role; });
+    // public groups you haven't joined live in the Groups directory, not in your room list
+    C.rooms = (rooms || []).filter(r => r.kind !== 'group' || C.roles[r.id] || r.id === C.want || (C.room && C.room.id === r.id));
+    return true;
+  }
+  const isGroupAdmin = r => r && r.kind === 'group' && ['owner', 'admin'].includes(C.roles[r.id]);
+
   function drawRooms() {
-    const groups = [['lounge', 'Lounges'], ['market', 'Markets'], ['session', 'Sessions']];
+    const groups = [['lounge', 'Lounges'], ['group', 'My groups'], ['market', 'Markets'], ['session', 'Sessions']];
     $('#cm_rooms').innerHTML = groups.map(([k, label]) => {
       const rs = C.rooms.filter(r => r.kind === k);
       return rs.length ? `<div class="rg">${label}</div>` + rs.map(r =>
         `<button class="room ${C.room && C.room.id === r.id ? 'on' : ''} ${locked(r) ? 'lock' : ''}" data-room="${esc(r.id)}"><span>${esc(r.icon || '#')}</span>${esc(r.name)}${locked(r) ? '<span class="lk">🔒</span>' : (r.min_plan && r.min_plan !== 'free' ? `<span class="lk">${r.min_plan === 'gold' ? '🥇' : '💎'}</span>` : '')}</button>`).join('') : '';
-    }).join('');
+    }).join('') + (C.rooms.some(r => r.kind === 'group') ? '' :
+      '<div class="rg">My groups</div><a class="room" href="#groups"><span>➕</span>Find or create a group</a>');
   }
 
   async function openRoom(id) {
-    const r = C.rooms.find(x => x.id === id) || C.rooms[0];
+    let r = C.rooms.find(x => x.id === id);
+    if (!r && id) {          // a public group opened from the directory (preview before joining)
+      const { data } = await C.sb.from('rooms').select(COLS).eq('id', id).maybeSingle();
+      if (data) { C.rooms.push(data); r = data; }
+    }
+    r = r || C.rooms[0];
+    C.want = null;
     if (!r) return;
     C.room = r; C.msgs = []; C.oldest = null; C.replyTo = null; drawReply();
     try { localStorage.setItem('sigma_room', r.id); } catch (e) {}
     document.body.classList.remove('rooms-open');
     drawRooms();
-    $('#cm_title').innerHTML = `${esc(r.icon || '#')} ${esc(r.name)}`;
+    $('#cm_title').innerHTML = `${esc(r.icon || '#')} ${esc(r.name)}` + (r.kind === 'group'
+      ? ` <a class="ginfo" href="#groups" data-group="${esc(r.id)}">Group page · ${r.member_count || 0} members →</a>` : '');
     $('#cm_desc').textContent = r.description || '';
+    if (r.kind === 'group') {
+      const mine = C.roles[r.id], canPost = C.staff || (mine && (!r.locked || isGroupAdmin(r)));
+      $('#cm_text').disabled = $('#cm_send').disabled = !canPost;
+      $('#cm_text').placeholder = !mine ? 'Join the group to chat' : canPost ? 'Message the group…' : 'Only the group\'s admins post here';
+      if (C.channel) { C.sb.removeChannel(C.channel); C.channel = null; }
+      $('#cm_msgs').innerHTML = '<p class="muted pad">Loading…</p>';
+      await loadMore(true);
+      subscribe();
+      return;
+    }
+    $('#cm_text').placeholder = 'Message the room…';
     if (locked(r)) {
       if (C.channel) { C.sb.removeChannel(C.channel); C.channel = null; }
       const need = r.min_plan === 'platinum' ? 'Platinum' : 'Gold';
@@ -113,7 +145,7 @@
         <span class="muted t">${when(m.created_at)}${m.edited_at ? ' · edited' : ''}</span></div>
         ${rep ? `<div class="quote">↪ <b>${esc(rp.username || '')}</b>: ${esc((rep.deleted_at ? 'message removed' : rep.body).slice(0, 120))}</div>` : ''}
         <div class="txt">${textHTML(m.body)}</div>
-        <div class="acts"><button data-act="reply">Reply</button>${mine || C.staff ? '<button data-act="del">Remove</button>' : ''}
+        <div class="acts"><button data-act="reply">Reply</button>${mine || C.staff || isGroupAdmin(C.room) ? '<button data-act="del">Remove</button>' : ''}
           ${!mine ? '<button data-act="report">Report</button>' : ''}${C.staff && !mine ? '<button data-act="ban">Ban…</button>' : ''}</div></div></div>`;
   }
 
@@ -243,6 +275,13 @@
   });
   window.addEventListener('DOMContentLoaded', () => { const b = $('#cm_send'); if (b) b.onclick = send; });
   if (document.readyState !== 'loading') { const b = document.querySelector('#cm_send'); if (b) b.onclick = send; }
-  window.SigmaCommunity = { init };
+  async function openGroup(id) {
+    C.want = id;
+    if (!C.loaded) { location.hash = '#community'; return; }      // init() picks up C.want
+    await loadRooms(); drawRooms(); await openRoom(id);
+    if (location.hash !== '#community') location.hash = '#community';
+  }
+  async function refresh() { if (C.loaded) { await loadRooms(); drawRooms(); } }
+  window.SigmaCommunity = { init, open: openGroup, refresh };
   if (location.hash === '#community') init();
 })();

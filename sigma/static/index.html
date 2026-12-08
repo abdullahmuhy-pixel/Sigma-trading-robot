@@ -160,7 +160,7 @@ body.member .owner-only{display:none!important}
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg2 button{background:var(--panel2);color:var(--dim);border:1px solid var(--line)}
 .seg2 .buy.on{background:#123622;color:var(--up);border-color:var(--up)}.seg2 .sell.on{background:#3a1414;color:var(--down);border-color:var(--down)}
 .seg{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 12px}
-.seg a{flex:1;text-align:center;padding:8px 6px;border-radius:9px;color:var(--dim);text-decoration:none;font-weight:600;font-size:14px}
+.seg a{flex:1;text-align:center;padding:8px 4px;white-space:nowrap;border-radius:9px;color:var(--dim);text-decoration:none;font-weight:600;font-size:14px}
 .seg a.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
 .cmseg-wrap{padding:8px 10px 0}.cmseg-wrap .seg{margin:0}
 .ideas{max-width:780px;margin:0 auto}
@@ -180,6 +180,16 @@ body.member .owner-only{display:none!important}
 .ifoot{display:flex;gap:6px;align-items:center;margin-top:10px}.ifoot button{white-space:nowrap;background:none;border:1px solid var(--line);color:var(--dim);padding:5px 10px;font-size:13px}
 .like.on{color:#f472b6;border-color:#f472b6}
 .ldt{display:flex;flex-direction:column;gap:6px}
+.modal .card.wide{width:min(760px,100%)}.chk{display:flex!important;gap:8px;align-items:center;color:var(--text)!important}.chk input{width:auto!important}
+.glist{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.gcard{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);text-decoration:none}
+.gcard:hover{border-color:#3a4252}.gcard .rk{width:30px;text-align:center;font:700 15px var(--mono);color:var(--dim)}
+.gic{font-size:24px;width:42px;height:42px;display:grid;place-items:center;background:var(--panel2);border-radius:12px;flex:none}.gic.big{width:56px;height:56px;font-size:30px}
+.gcard .nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.gcard .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcard .num{text-align:right;display:flex;flex-direction:column}.gcard .num b{font:700 18px var(--mono)}
+.gtabs{margin:16px 0 10px}.mrow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.mrow a{color:var(--text);text-decoration:none}
+.inv{display:flex;gap:6px}.inv input{flex:1}.ginfo{font-size:12px;font-weight:600;margin-left:8px;color:var(--accent);text-decoration:none}
+#gview .row{justify-content:flex-start;flex-wrap:wrap}
 .ldr{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text);text-decoration:none}
 .ldr .rk{width:30px;text-align:center;font:700 15px var(--mono);color:var(--dim)}.ldr .rk.top{font-size:20px}
 .ldr .nm{flex:1;min-width:0;display:flex;flex-direction:column}.ldr .num{text-align:right;display:flex;flex-direction:column}
@@ -262,6 +272,7 @@ body.member .owner-only{display:none!important}
 <script src="/community.js" defer></script>
 <script src="/ideas.js" defer></script>
 <script src="/plans.js" defer></script>
+<script src="/groups.js" defer></script>
 </head>
 <body>
 <div id="icomp" class="modal"><div class="card">
@@ -276,6 +287,18 @@ body.member .owner-only{display:none!important}
   <p class="warn small" id="ic_msg"></p>
   <div class="row"><button class="ghost" id="ic_cancel">Cancel</button><button id="ic_post">Post idea</button></div>
 </div></div>
+<div id="gcreate" class="modal"><div class="card">
+  <h2 style="margin:0 0 4px">Create a group</h2><p class="muted small" style="margin:0">Like a Telegram group, with a verified paper-trading record. Public groups are ranked by win rate.</p>
+  <label>Name</label><input id="gc_name" maxlength="40" placeholder="e.g. Gold Snipers SA">
+  <label>What's it about?</label><textarea id="gc_desc" maxlength="300" rows="2" placeholder="Markets, style, sessions…"></textarea>
+  <label>Visibility</label><select id="gc_vis"></select>
+  <label class="chk"><input type="checkbox" id="gc_locked"> Only admins can post in the chat (a channel)</label>
+  <label>Rules (optional)</label><textarea id="gc_rules" maxlength="1000" rows="3" placeholder="Be respectful. No selling or managing money for others."></textarea>
+  <p class="muted small">Group trades are education, not financial advice. You may not charge members or manage their money through Sigma.</p>
+  <p class="warn small" id="gc_msg"></p>
+  <div class="row"><button class="ghost" id="gc_cancel">Cancel</button><button id="gc_go">Create group</button></div>
+</div></div>
+<div id="gview" class="modal"><div class="card wide"><div class="row" style="margin:0 0 6px"><button class="ghost" id="gv_close">✕ Close</button></div><div id="gv_body"></div></div></div>
 <div id="trd" class="modal"><div class="card"><div class="row" style="margin:0 0 6px"><button class="ghost" id="trd_close">✕ Close</button></div><div id="trd_body"></div></div></div>
 <div id="prof"><div class="card">
   <h2 id="pf_title" style="margin:0 0 4px">Your profile</h2><p class="muted" id="pf_sub" style="margin:0">This is how other traders see you.</p>
@@ -299,6 +322,7 @@ body.member .owner-only{display:none!important}
     <a href="#home" data-p="home"><span>🏠</span><em>Home</em></a>
     <a href="#community" data-p="community"><span>🌍</span><em>Rooms</em></a>
     <a href="#ideas" data-p="ideas"><span>💡</span><em>Trade ideas</em></a>
+    <a href="#groups" data-p="groups"><span>👥</span><em>Groups</em></a>
     <a href="#leaders" data-p="leaders"><span>🏆</span><em>Leaderboard</em></a>
     <a href="#chat" data-p="chat"><span>💬</span><em>Ask Sigma</em></a>
     <a href="#chart" data-p="chart"><span>📈</span><em>Chart &amp; analysis</em></a>
@@ -327,7 +351,7 @@ body.member .owner-only{display:none!important}
 </header>
 <nav id="tabbar">
   <a href="#home" data-p="home"><span>🏠</span>Home</a>
-  <a href="#ideas" data-p="ideas" data-g="community ideas leaders"><span>🌍</span>Community</a>
+  <a href="#ideas" data-p="ideas" data-g="community ideas groups leaders"><span>🌍</span>Community</a>
   <a href="#chat" data-p="chat"><span>💬</span>Ask</a>
   <a href="#chart" data-p="chart"><span>📈</span>Chart</a>
   <a href="#markets" data-p="markets"><span>📡</span>Markets</a>
@@ -354,15 +378,25 @@ body.member .owner-only{display:none!important}
   </div></section>
 
   <section class="page" id="page-ideas"><div class="wrap ideas">
-    <div class="seg cmseg"><a href="#community" data-p="community">💬 Rooms</a><a href="#ideas" data-p="ideas">💡 Ideas</a><a href="#leaders" data-p="leaders">🏆 Leaders</a></div>
+    <div class="seg cmseg"><a href="#community" data-p="community">💬 Rooms</a><a href="#ideas" data-p="ideas">💡 Ideas</a><a href="#groups" data-p="groups">👥 Groups</a><a href="#leaders" data-p="leaders">🏆 Leaders</a></div>
     <div class="idbar"><div class="chips" id="id_filters"><button class="tfb on" data-f="all">All</button><button class="tfb" data-f="live">Live</button>
       <button class="tfb" data-f="closed">Graded</button><button class="tfb" data-f="mine">Mine</button></div>
       <select id="id_sym"><option value="">All markets</option></select><span class="spacer"></span><button id="id_new">+ Post idea</button></div>
     <div id="id_list"><p class="muted">Loading…</p></div>
   </div></section>
 
+  <section class="page" id="page-groups"><div class="wrap ideas">
+    <div class="seg cmseg"><a href="#community" data-p="community">💬 Rooms</a><a href="#ideas" data-p="ideas">💡 Ideas</a><a href="#groups" data-p="groups">👥 Groups</a><a href="#leaders" data-p="leaders">🏆 Leaders</a></div>
+    <div class="idbar"><input id="gr_q" placeholder="Search groups…" style="flex:1;min-width:140px"><button id="gr_new">+ Create a group</button></div>
+    <div class="idbar"><input id="gr_code" placeholder="Got an invite link or code? Paste it here" style="flex:1;min-width:140px"><button class="ghost" id="gr_join">Join</button></div>
+    <div id="gr_mine"></div>
+    <div class="idbar"><h3 style="margin:0">Public groups</h3><span class="spacer"></span><div class="chips" id="gr_sort">
+      <button class="tfb on" data-s="rank">Top win rate</button><button class="tfb" data-s="members">Most members</button><button class="tfb" data-s="new">Newest</button></div></div>
+    <div id="gr_list" class="glist"><p class="muted">Loading…</p></div>
+  </div></section>
+
   <section class="page" id="page-leaders"><div class="wrap ideas">
-    <div class="seg cmseg"><a href="#community" data-p="community">💬 Rooms</a><a href="#ideas" data-p="ideas">💡 Ideas</a><a href="#leaders" data-p="leaders">🏆 Leaders</a></div>
+    <div class="seg cmseg"><a href="#community" data-p="community">💬 Rooms</a><a href="#ideas" data-p="ideas">💡 Ideas</a><a href="#groups" data-p="groups">👥 Groups</a><a href="#leaders" data-p="leaders">🏆 Leaders</a></div>
     <div class="idbar"><h3 style="margin:0">Top traders</h3><span class="spacer"></span><div class="chips" id="ld_days">
       <button class="tfb" data-d="7">7 days</button><button class="tfb on" data-d="30">30 days</button><button class="tfb" data-d="90">90 days</button><button class="tfb" data-d="365">1 year</button></div></div>
     <p class="muted small">Ranked by total R from ideas graded automatically against real prices. 1R = the amount risked, so a +2R win made twice the risk - fair across any account size.</p>
@@ -372,7 +406,7 @@ body.member .owner-only{display:none!important}
   <section class="page" id="page-community"><div class="cm">
     <aside class="cm-rooms" id="cm_rooms"></aside>
     <div class="cm-main">
-      <div class="cmseg-wrap"><div class="seg cmseg"><a href="#community" data-p="community">💬 Rooms</a><a href="#ideas" data-p="ideas">💡 Ideas</a><a href="#leaders" data-p="leaders">🏆 Leaders</a></div></div>
+      <div class="cmseg-wrap"><div class="seg cmseg"><a href="#community" data-p="community">💬 Rooms</a><a href="#ideas" data-p="ideas">💡 Ideas</a><a href="#groups" data-p="groups">👥 Groups</a><a href="#leaders" data-p="leaders">🏆 Leaders</a></div></div>
       <div class="cm-head"><button class="ghost" id="cm_pick" title="Rooms">☰ Rooms</button>
         <div><div class="cm-title" id="cm_title">Community</div><div class="muted small" id="cm_desc"></div></div></div>
       <div class="cm-staff" id="cm_staff"></div>
@@ -573,13 +607,13 @@ const dirTxt=(d,o)=>`<span class="${d>0?'long':'short'}">${esc(o||(d>0?'BUY':'SE
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString('en-ZA',{timeZone:TZ})+' SAST',1000);
 
 // ---------------- pages (each has its own address: #chat, #chart, #paper, #markets)
-const PAGES=['home','community','ideas','leaders','plans','chat','chart','paper','markets','bot'];
+const PAGES=['home','community','ideas','groups','leaders','plans','chat','chart','paper','markets','bot'];
 function show(){const p=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'home';
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
   document.querySelectorAll('#nav a,#tabbar a,.cmseg a').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(a.dataset.g||'').split(' ').includes(p)));
   document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`);$('#ptitle').textContent=nl?nl.textContent:'';
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
-  if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='chat')$('#msgs').scrollTop=1e9}
+  if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
 window.addEventListener('hashchange',show);
 // ---------------- demo account markets
 const MK=[['forex','Forex'],['metal','Gold & metals'],['crypto','Crypto'],['index','Stock indices'],['commodity','Oil & commodities'],['synthetic','Synthetic indices']];

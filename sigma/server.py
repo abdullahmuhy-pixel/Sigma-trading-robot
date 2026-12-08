@@ -90,6 +90,11 @@ def me(request: Request):
     return u
 
 
+@app.get("/groups.js")
+def groups_js():
+    return FileResponse(STATIC / "groups.js", media_type="application/javascript")
+
+
 @app.get("/plans.js")
 def plans_js():
     return FileResponse(STATIC / "plans.js", media_type="application/javascript")
@@ -1128,3 +1133,114 @@ def admin_outlook():
         return outlook.run()
     except Exception as e:
         raise HTTPException(400, str(e))
+
+
+# ---------------------------------------------------------------- groups
+
+def _user(request: Request) -> dict:
+    u = getattr(request.state, "user", None)
+    if not u or not u.get("id"):
+        raise HTTPException(403, "Sign in with your Sigma account to do this.")
+    return u
+
+
+def _group_call(fn, *a, **k):
+    from . import groups, plans
+    try:
+        return fn(*a, **k)
+    except plans.PlanLimit as e:
+        raise _plan_limit(e)
+    except groups.GroupError as e:
+        raise HTTPException(400, str(e))
+
+
+class GroupIn(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    visibility: str | None = None
+    locked: bool | None = None          # True = only admins can post (a channel)
+    rules: str | None = None
+    icon: str | None = None
+
+
+@app.get("/api/groups")
+def groups_list(request: Request, sort: str = "rank", q: str = ""):
+    from . import groups
+    u = getattr(request.state, "user", None)
+    uid = u.get("id") if u else None
+    return {"groups": groups.directory(uid, sort, q), "mine": groups.mine(uid) if uid else [],
+            "limits": groups.LIMITS, "min_ranked": groups.MIN_RANKED}
+
+
+@app.post("/api/groups")
+def groups_create(body: GroupIn, request: Request):
+    from . import groups
+    return _group_call(groups.create, _user(request), body.name or "", body.description or "",
+                       body.visibility or "public", bool(body.locked), body.rules or "", body.icon or "")
+
+
+@app.get("/api/groups/{room}")
+def groups_get(room: str, request: Request):
+    from . import groups
+    return _group_call(groups.detail, getattr(request.state, "user", None), room)
+
+
+@app.post("/api/groups/{room}")
+def groups_update(room: str, body: GroupIn, request: Request):
+    from . import groups
+    return _group_call(groups.update, _user(request), room, **body.model_dump())
+
+
+@app.post("/api/groups/{room}/delete")
+def groups_delete(room: str, request: Request):
+    from . import groups
+    _group_call(groups.delete, _user(request), room)
+    return {"ok": True}
+
+
+@app.post("/api/groups/{room}/join")
+def groups_join(room: str, request: Request):
+    from . import groups
+    return _group_call(groups.join, _user(request), room)
+
+
+class CodeIn(BaseModel):
+    code: str
+
+
+@app.post("/api/groups-join")
+def groups_join_code(body: CodeIn, request: Request):
+    from . import groups
+    return _group_call(groups.join_code, _user(request), body.code)
+
+
+@app.post("/api/groups/{room}/leave")
+def groups_leave(room: str, request: Request):
+    from . import groups
+    _group_call(groups.leave, _user(request), room)
+    return {"ok": True}
+
+
+@app.post("/api/groups/{room}/invite")
+def groups_invite(room: str, request: Request):
+    from . import groups
+    return {"invite_code": _group_call(groups.reset_invite, _user(request), room)}
+
+
+@app.get("/api/groups/{room}/members")
+def groups_members(room: str, request: Request):
+    from . import groups
+    _group_call(groups.detail, getattr(request.state, "user", None), room)      # private: members only
+    return groups.members(room)
+
+
+class ManageIn(BaseModel):
+    user_id: str
+    action: str                          # promote | demote | remove
+
+
+@app.post("/api/groups/{room}/members")
+def groups_manage(room: str, body: ManageIn, request: Request):
+    from . import groups
+    _group_call(groups.manage, _user(request), room, body.user_id, body.action)
+    return {"ok": True}

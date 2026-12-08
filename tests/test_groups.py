@@ -1,0 +1,106 @@
+import os
+import tempfile
+import time
+
+import pytest
+
+from sigma import db, groups, plans
+
+GOLD = {"id": "u-gold", "plan": "gold", "plan_until": time.time() + 86400}
+PLAT = {"id": "u-plat", "plan": "platinum", "plan_until": None}
+FREE = {"id": "u-free", "plan": "free"}
+FREE2 = {"id": "u-free2", "plan": "free"}
+MOD = {"id": "u-mod", "plan": "free", "role": "moderator"}
+
+
+@pytest.fixture(autouse=True)
+def fresh():
+    db.connect(os.path.join(tempfile.mkdtemp(), "g.db"))
+    db.execute("CREATE TABLE rooms (id TEXT PRIMARY KEY, name TEXT, description TEXT, kind TEXT, symbol TEXT, icon TEXT,"
+               " sort INTEGER, locked INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP, min_plan TEXT,"
+               " owner_id TEXT, visibility TEXT, invite_code TEXT UNIQUE, member_count INTEGER DEFAULT 0, rules TEXT)")
+    db.execute("CREATE TABLE group_members (room_id TEXT, user_id TEXT, role TEXT, joined_at TEXT DEFAULT CURRENT_TIMESTAMP,"
+               " PRIMARY KEY (room_id, user_id))")
+
+
+def test_plan_limits_for_creating_groups():
+    with pytest.raises(plans.PlanLimit, match="Gold"):
+        groups.create(FREE, "Free folk")
+    g = groups.create(GOLD, "Gold Snipers", "XAU scalps", "public")
+    assert g["my_role"] == "owner" and g["invite_code"] and g["visibility"] == "public"
+    with pytest.raises(plans.PlanLimit, match="Platinum"):
+        groups.create(GOLD, "Second one")
+    with pytest.raises(plans.PlanLimit, match="Private groups are part of Platinum"):
+        groups.create({**GOLD, "id": "u-gold2"}, "Secret", visibility="private")
+    for i, v in enumerate(("private", "public", "private")):
+        groups.create(PLAT, f"Plat {i}", visibility=v)
+    with pytest.raises(plans.PlanLimit):
+        groups.create(PLAT, "Plat 4")
+    groups.create(MOD, "Staff can always")
+    with pytest.raises(groups.GroupError, match="already a group"):
+        groups.create(MOD, "gold snipers")
+    expired = {**GOLD, "id": "u-x", "plan_until": time.time() - 5}
+    with pytest.raises(plans.PlanLimit):
+        groups.create(expired, "Lapsed")
+
+
+def test_join_public_private_and_invites():
+    pub = groups.create(GOLD, "Open House")
+    priv = groups.create(PLAT, "Inner Circle", visibility="private")
+    assert groups.join(FREE, pub["id"])["my_role"] == "member"
+    with pytest.raises(groups.GroupError, match="private"):
+        groups.join(FREE, priv["id"])
+    with pytest.raises(groups.GroupError, match="private"):
+        groups.detail(FREE, priv["id"])                                   # can't even peek
+    assert "invite_code" not in groups.detail(FREE, pub["id"])           # members don't see the code
+    g = groups.join_code(FREE, priv["invite_code"].lower())
+    assert g["my_role"] == "member" and g["id"] == priv["id"]
+    new = groups.reset_invite(PLAT, priv["id"])
+    with pytest.raises(groups.GroupError, match="isn't valid"):
+        groups.join_code(FREE2, priv["invite_code"])                    # old link stops working
+    groups.join_code(FREE2, new)
+    assert [g["id"] for g in groups.directory(FREE["id"])] == [pub["id"]]   # private never listed
+    assert {g["id"] for g in groups.mine(FREE["id"])} == {pub["id"], priv["id"]}
+
+
+def test_admin_rights():
+    g = groups.create(PLAT, "Desk")["id"]
+    groups.join(FREE, g); groups.join(FREE2, g)
+    with pytest.raises(groups.GroupError, match="admins"):
+        groups.manage(FREE, g, FREE2["id"], "remove")
+    groups.manage(PLAT, g, FREE["id"], "promote")
+    assert groups.role(g, FREE["id"]) == "admin"
+    with pytest.raises(groups.GroupError, match="Only the owner"):
+        groups.manage(FREE, g, FREE2["id"], "promote")
+    groups.manage(FREE, g, FREE2["id"], "remove")                     # admins can remove members
+    assert groups.role(g, FREE2["id"]) is None
+    with pytest.raises(groups.GroupError, match="owner can't"):
+        groups.manage(FREE, g, PLAT["id"], "remove")
+    with pytest.raises(groups.GroupError, match="own this group"):
+        groups.leave(PLAT, g)
+    upd = groups.update(FREE, g, locked=True, description="Signals desk")
+    assert upd["locked"] and upd["description"] == "Signals desk"
+    with pytest.raises(groups.GroupError, match="Only the group's owner"):
+        groups.delete(FREE, g)
+    groups.delete(PLAT, g)
+    assert groups.get_room(g) is None
+
+
+def test_ranking_by_win_rate():
+    a = groups.create(GOLD, "Alpha")["id"]
+    b = groups.create(PLAT, "Bravo")["id"]
+    c = groups.create(MOD, "Charlie")["id"]
+    now = time.time()
+
+    def trades(room, results):
+        for r in results:
+            db.insert("ideas", {"user_id": "x", "created_at": now, "symbol": "EURUSD", "timeframe": "H1", "direction": 1,
+                                "order_type": "MARKET", "entry": 1.1, "sl": 1.09, "tp": 1.12, "expires_at": now + 9e3,
+                                "status": "won" if r > 0 else "lost", "r_multiple": r, "room_id": room})
+    trades(a, [2, 2, -1, -1, -1])           # 40%
+    trades(b, [2, 2, 2, -1, -1, -1])        # 50%
+    trades(c, [2, 2])                       # too few to rank
+    d = groups.directory(None)
+    assert [g["name"] for g in d] == ["Bravo", "Alpha", "Charlie"]
+    assert d[0]["rank"] == 1 and d[1]["rank"] == 2 and "rank" not in d[2]
+    assert d[0]["record"]["win_rate"] == 0.5 and not d[2]["record"]["ranked"]
