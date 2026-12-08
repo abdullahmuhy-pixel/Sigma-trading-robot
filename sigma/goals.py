@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-from . import config, db, learning
+from . import members, config, db, learning
 
 PERIOD_TRADING_DAYS = {"day": 1, "week": 5, "month": 21}
 SAFE_RISK_PCT = 1.0       # risk per trade we recommend
@@ -53,7 +53,7 @@ def log_result(amount: float, note: str = "") -> dict:
 
 
 def _period_start(period: str) -> float:
-    now = datetime.now(ZoneInfo(config.DISPLAY_TZ))
+    now = datetime.now(ZoneInfo(members.tz()))
     d0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
     if period == "week":
         d0 = d0 - timedelta(days=d0.weekday())

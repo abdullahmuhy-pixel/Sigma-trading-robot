@@ -67,9 +67,11 @@ async def require_login(request: Request, call_next):
         if runner and not runner.get("owner") and members.owner_path(path):
             return JSONResponse({"detail": "owner only"}, status_code=403)
         tok = members.set_current(runner)
+        tzt = members.set_tz(request.headers.get("x-tz") or request.query_params.get("tz"))
         try:
             return await call_next(request)
         finally:
+            members._tz.reset(tzt)
             members.reset(tok)
     if u and path in WAITLIST_OK:
         return await call_next(request)

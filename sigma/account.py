@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from .symbols import resolve
-from . import config, db, learning
+from . import config, db, learning, members
 
 DEFAULTS = {"start_balance": 10_000.0, "currency": "USD", "risk_pct": 1.0,
             # which kinds of market the robot's own signals may trade on the demo account
@@ -166,7 +166,7 @@ def summary(with_prices: bool = True) -> dict:
         r["pnl"] = (r["r_multiple"] or 0) * (r["risk_amount"] or 0)
     bal = s["start_balance"] + sum(r["pnl"] for r in closed)
 
-    tz = ZoneInfo(config.DISPLAY_TZ)
+    tz = ZoneInfo(members.tz())
     now = datetime.now(tz)
     day0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
     starts = {"today": day0.timestamp(), "this_week": (day0 - timedelta(days=day0.weekday())).timestamp(),

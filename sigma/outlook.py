@@ -26,7 +26,7 @@ def prompt() -> str:
     return (f"Write the Pipdesk Weekly Outlook for the week starting {time.strftime('%d %B %Y', time.gmtime(time.time() + 86400))}. "
             f"Use your tools: analyse {MARKETS} on D1 and H4, and check the economic calendar for this week's high-impact events. "
             "For each market give: the bias (bullish / bearish / range) and why in one line, the key support and resistance "
-            "levels, and what would change your mind. Then list the week's high-impact events with day and time (SAST). "
+            "levels, and what would change your mind. Then list the week's high-impact events with day and time (UTC). "
             "End with one line on risk: which day looks most volatile. Plain text, short lines, no tables, under 450 words. "
             "This is market education, not financial advice - say so once in the last line.")
 

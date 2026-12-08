@@ -897,15 +897,16 @@ button.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
 </div></div>
 
 <script>
-const TZ='Africa/Johannesburg';
+const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Johannesburg'}catch(e){return 'Africa/Johannesburg'}})();
+const TZN=(()=>{try{return new Intl.DateTimeFormat([],{timeZone:TZ,timeZoneName:'short'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value}catch(e){return ''}})();
 const $=s=>document.querySelector(s);
-const fmtT=t=>t?new Date(t*1000).toLocaleString('en-ZA',{timeZone:TZ,month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+const fmtT=t=>t?new Date(t*1000).toLocaleString([],{timeZone:TZ,month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 const fx=(v,d)=>v==null?'–':(d==null?(Math.abs(v)<10?(+v).toFixed(5):(+v).toFixed(2)):(+v).toFixed(d));
 const money=(v,c)=>v==null?'–':(v<0?'-':'')+Math.abs(v).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2})+(c?' '+c:'');
 const pct=v=>v==null?'–':(v*100).toFixed(1)+'%';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cls=v=>v>0?'long':v<0?'short':'';
-async function api(path,opts){const r=await fetch(path,opts);if(r.status===401){location.href='/login';throw new Error('login required')}
+async function api(path,opts){opts=opts||{};opts.headers={...(opts.headers||{}),'X-TZ':TZ};const r=await fetch(path,opts);if(r.status===401){location.href='/login';throw new Error('login required')}
   if(r.status===402){const d=(await r.json().catch(()=>({}))).detail||{};if(window.upgradePrompt)upgradePrompt(d.message||'Upgrade to unlock this.',d.need);
     const e=new Error(d.message||'Upgrade to unlock this.');e.plan=true;throw e}
   if(!r.ok)throw new Error((await r.json().catch(()=>({detail:r.statusText}))).detail);return r.json()}
@@ -914,7 +915,7 @@ const kv=(k,v,c='')=>`<div class="kv"><div class="k">${k}</div><div class="v ${c
 function table(cols,rows,empty='Nothing here yet.'){if(!rows||!rows.length)return `<p class="muted">${empty}</p>`;
   return `<table class="grid"><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${rows.map(r=>`<tr>${cols.map(c=>`<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</table>`}
 const dirTxt=(d,o)=>`<span class="${d>0?'long':'short'}">${esc(o||(d>0?'BUY':'SELL'))}</span>`;
-setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString('en-ZA',{timeZone:TZ})+' SAST',1000);
+setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString([],{timeZone:TZ})+' '+TZN,1000);
 
 // ---------------- pages (each has its own address: #chat, #chart, #paper, #markets)
 const PAGES=['home','me','admin','profile','community','ideas','groups','leaders','plans','chat','chart','paper','markets','bot'];
@@ -1208,7 +1209,8 @@ if(window.Sigma)Sigma.me().then(u=>{if(u&&!u.owner&&u.role!=='admin'){document.b
   else $('#acctwho').textContent='Signed in with the device password'});
 
 // ---------------- PDF report
-$('#rep_days').onchange=e=>{$('#rep_dl').href='/api/report/trades.pdf?days='+e.target.value};
+$('#rep_days').onchange=e=>{$('#rep_dl').href='/api/report/trades.pdf?days='+e.target.value+'&tz='+encodeURIComponent(TZ)};
+$('#rep_dl').href='/api/report/trades.pdf?days=30&tz='+encodeURIComponent(TZ);
 $('#rep_dl').onclick=()=>toast('Preparing the PDF…');
 
 // ---------------- copy trading
@@ -1333,7 +1335,7 @@ function addMsg(role,text,tools){const d=document.createElement('div');
 async function syncChat(){try{const rows=await api('/api/chat/history?after_id='+lastId+(lastId?'':'&limit=80'));
   if(!lastId&&!rows.length&&!greeted&&(greeted=true))addMsg('bot','Hi, I\'m **Sigma**. Ask me to analyse any Deriv market, scan for opportunities, **review a trade you are thinking of taking**, or tell me your real balance and goal and I\'ll find trades for it. A deep analysis takes 1-2 minutes, because I check it properly.');
   rows.forEach(m=>{if(m.id>lastId){addMsg(m.role,m.content);lastId=m.id}});
-  $('#syncpill').textContent='synced '+new Date().toLocaleTimeString('en-ZA',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});$('#syncpill').className='pill ok'}
+  $('#syncpill').textContent='synced '+new Date().toLocaleTimeString([],{timeZone:TZ,hour:'2-digit',minute:'2-digit'});$('#syncpill').className='pill ok'}
   catch(e){$('#syncpill').textContent='offline';$('#syncpill').className='pill off'}}
 function shrink(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height));
   const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
@@ -1623,7 +1625,7 @@ async function loadMarkets(){const on=document.querySelector('.tab.on').dataset.
        const j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);
        $('#bk_msg').textContent='Restored: '+Object.entries(j.restored).map(([k,v])=>k+' '+v).join(', ')}
      catch(err){$('#bk_msg').textContent='Restore failed: '+err.message}finally{e.target.value=''}}}
- if(on==='cal'){const c=await api('/api/calendar');$('#s-cal').innerHTML='<div class="scroll">'+table([['Time (SAST)',r=>fmtT(r.time)],['Ccy',r=>esc(r.currency)],['Impact',r=>`<span class="${r.impact==='High'?'short':''}">${esc(r.impact)}</span>`],['Event',r=>esc(r.title)],['Forecast',r=>esc(r.forecast)],['Previous',r=>esc(r.previous)],['Actual',r=>esc(r.actual)]],c.filter(e=>e.time>Date.now()/1000-86400))+'</div>'}
+ if(on==='cal'){const c=await api('/api/calendar');$('#s-cal').innerHTML='<div class="scroll">'+table([['Time ('+TZN+')',r=>fmtT(r.time)],['Ccy',r=>esc(r.currency)],['Impact',r=>`<span class="${r.impact==='High'?'short':''}">${esc(r.impact)}</span>`],['Event',r=>esc(r.title)],['Forecast',r=>esc(r.forecast)],['Previous',r=>esc(r.previous)],['Actual',r=>esc(r.actual)]],c.filter(e=>e.time>Date.now()/1000-86400))+'</div>'}
 }catch(e){document.querySelector('.sub.on').innerHTML='<p class="short">'+esc(e.message)+'</p>'}}
 // ---------------- watchlist & session editors: change on screen instantly, save in the background
 let WL=null,SS=null;

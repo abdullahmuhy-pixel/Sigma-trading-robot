@@ -27,7 +27,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import (KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table,
                                 TableStyle)
 
-from . import account, config, db
+from . import members, account, config, db
 from .symbols import resolve
 
 ASCII = {"→": "->", "←": "<-", "≥": ">=", "≤": "<=", "−": "-", "–": "-", "—": "-", "…": "...", "×": "x",
@@ -47,7 +47,7 @@ def clean(s) -> str:
 def _when(ts) -> str:
     if not ts:
         return ""
-    return datetime.fromtimestamp(ts, ZoneInfo(config.DISPLAY_TZ)).strftime("%d %b %H:%M")
+    return datetime.fromtimestamp(ts, ZoneInfo(members.tz())).strftime("%d %b %H:%M")
 
 
 def _load(days: int | None):
@@ -119,8 +119,8 @@ def build(days: int | None = None) -> bytes:
 
     out = [Paragraph("Pipdesk - closed paper trades report", H1),
            Paragraph(clean(f"Demo account, {'last ' + str(days) + ' days' if days else 'all trades since the account started'}. "
-                           f"Generated {datetime.now(ZoneInfo(config.DISPLAY_TZ)).strftime('%d %b %Y %H:%M')} "
-                           f"({config.DISPLAY_TZ}). R = the trade's stop distance: -1R is a full stop-loss, "
+                           f"Generated {datetime.now(ZoneInfo(members.tz())).strftime('%d %b %Y %H:%M')} "
+                           f"({members.tz()}). R = the trade's stop distance: -1R is a full stop-loss, "
                            f"+{config.REWARD_R:g}R the take profit."), M),
            Paragraph(clean("Demo (paper) trades for education. Pipdesk provides market analysis, not financial advice; "
                            "past results do not guarantee future results and trading carries a high risk of loss."), M),

@@ -18,6 +18,7 @@ import contextvars
 import threading
 
 _current: contextvars.ContextVar[dict | None] = contextvars.ContextVar("sigma_member", default=None)
+_tz: contextvars.ContextVar[str | None] = contextvars.ContextVar("sigma_tz", default=None)
 
 PERSONAL_KEYS = {"demo_account", "goals", "trade_alerts"}
 OWNER_PATHS = ("/api/bot", "/api/copy", "/api/admin", "/api/sources", "/api/watchlist", "/api/sessions",
@@ -29,6 +30,25 @@ OWNER_TOOLS = {"auto_bot", "copy_trading", "data_sources", "background_watchlist
 def set_current(user: dict | None):
     """user = auth.verify(...) result; the owner counts as the platform (None)."""
     return _current.set(None if (not user or user.get("owner")) else user)
+
+
+def set_tz(name: str | None):
+    """The time zone of the device making this request (sent by the app), if it's a real IANA zone."""
+    from zoneinfo import ZoneInfo
+    ok = None
+    if name and len(name) <= 64:
+        try:
+            ZoneInfo(name)
+            ok = name
+        except Exception:
+            ok = None
+    return _tz.set(ok)
+
+
+def tz() -> str:
+    """Where times should be shown for whoever Sigma is working for: their device's zone, else the platform's."""
+    from . import config
+    return _tz.get() or config.DISPLAY_TZ
 
 
 def reset(token) -> None:

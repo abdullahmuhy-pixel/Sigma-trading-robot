@@ -9,7 +9,7 @@ import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from . import backtest, config, db, deep, engine, learning, paper, review
+from . import backtest, config, db, deep, engine, learning, members, paper, review
 from .analysis import fundamental, sentiment
 from .data import market, news
 from .symbols import TIMEFRAMES, resolve
@@ -225,7 +225,7 @@ TOOLS = [
 def _local(ts: float | None) -> str | None:
     if ts is None:
         return None
-    return datetime.fromtimestamp(ts, ZoneInfo(config.DISPLAY_TZ)).strftime("%Y-%m-%d %H:%M %Z")
+    return datetime.fromtimestamp(ts, ZoneInfo(members.tz())).strftime("%Y-%m-%d %H:%M %Z")
 
 
 def _r(x, n=5):
@@ -572,7 +572,7 @@ def chat(message: str, session: str = "default", max_turns: int = 12, images: li
     stored = message + (f"\n\n[{len(images)} chart image(s) attached]" if images else "")
     db.insert("chat", {"session": session, "created_at": time.time(), "role": "user", "content": stored})
 
-    system = SYSTEM.format(tz=config.DISPLAY_TZ, now=_local(time.time()))
+    system = SYSTEM.format(tz=members.tz(), now=_local(time.time()))
     from . import members as _m
     if _m.is_member():
         system += MEMBER_RULES
