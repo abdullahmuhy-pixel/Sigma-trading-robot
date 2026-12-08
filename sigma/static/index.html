@@ -404,6 +404,7 @@ button.wide{width:100%}
 #chlegend button{min-height:0;padding:2px;background:none;color:var(--dim);display:inline-grid}#chlegend button svg{width:12px;height:12px}
 #chmeasure{position:absolute;top:34px;left:8px;z-index:3;display:flex;flex-direction:column;gap:1px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;box-shadow:var(--shadow-lg)}
 #chmeasure span{color:var(--dim)}
+.nfrow{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:14.5px}.nfrow input[type=checkbox]{width:18px;height:18px;flex:none}.nfrow input[type=time]{width:auto;padding:4px 6px;margin:0 4px}
 .palnew{display:grid;grid-template-columns:1fr 1.4fr auto auto;gap:8px;align-items:end}.palnew label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--dim)}
 @media(max-width:560px){.palnew{grid-template-columns:1fr 1fr}}
 .indc{width:min(520px,100%);max-height:calc(100dvh - 60px);overflow:auto;display:flex;flex-direction:column;gap:8px}
@@ -1118,7 +1119,25 @@ async function loadMe(){liveCheck();const p=await myProfile().catch(()=>null);if
   const on=('Notification' in window)&&Notification.permission==='granted';$('#me_notifline').textContent=on?'On for this device':'Off - tap to turn on'}
 $('#me_profile').onclick=async e=>{e.preventDefault();const p=await myProfile().catch(()=>null);if(p&&p.username)location.hash='#@'+p.username};
 $('#me_edit').onclick=e=>{e.preventDefault();openProfile(false)};
-$('#me_notif').onclick=e=>{e.preventDefault();if(typeof askNotifications==='function')askNotifications();setTimeout(loadMe,1500)};
+$('#me_notif').onclick=e=>{e.preventDefault();notifSheet()};
+async function notifSheet(){let m=$('#notifm');
+  if(!m){document.body.insertAdjacentHTML('beforeend',`<div id="notifm" class="modal"><div class="card indc">
+    <div class="tkh"><b style="font-size:17px">Notifications</b><button class="ghost" id="nf_x" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div id="nf_dev"></div><div class="grp">Send me</div><div id="nf_kinds"></div>
+    <div class="grp">Quiet hours</div>
+    <label class="nfrow"><input type="checkbox" id="nf_q"> <span>Hold notifications between <input type="time" id="nf_from"> and <input type="time" id="nf_to"></span></label>
+    <p class="muted small" style="margin:0">Your price alerts still come through. Anything held back stays in the app's alerts.</p>
+    <button id="nf_save">Save</button></div></div>`);m=$('#notifm');
+    m.onclick=async e=>{if(e.target===m||e.target.closest('#nf_x')){m.classList.remove('on');return}
+      if(e.target.closest('#nf_on')){if(typeof askNotifications==='function')askNotifications();setTimeout(()=>{notifSheet();loadMe()},1500);return}
+      if(e.target.closest('#nf_save')){const kinds={};m.querySelectorAll('[data-k]').forEach(c=>kinds[c.dataset.k]=c.checked);
+        try{await post('/api/notifications/prefs',{kinds,quiet:{on:$('#nf_q').checked,from:$('#nf_from').value,to:$('#nf_to').value}});toast('Notification settings saved');m.classList.remove('on')}catch(err){toast(esc(err.message))}}}}
+  const on=('Notification' in window)&&Notification.permission==='granted';
+  $('#nf_dev').innerHTML=on?'<p class="muted small" style="margin:0">Notifications are on for this device.</p>':'<div class="row" style="margin:0;justify-content:flex-start;align-items:center;gap:10px"><span class="muted small">Notifications are off on this device.</span><button id="nf_on">Turn on</button></div>';
+  m.classList.add('on');
+  try{const p=await api('/api/notifications/prefs');
+    $('#nf_kinds').innerHTML=Object.entries(p.labels).map(([k,l])=>`<label class="nfrow"><input type="checkbox" data-k="${k}" ${p.kinds[k]?'checked':''}> <span>${esc(l)}</span></label>`).join('');
+    $('#nf_q').checked=p.quiet.on;$('#nf_from').value=p.quiet.from;$('#nf_to').value=p.quiet.to}catch(err){$('#nf_kinds').innerHTML=`<p class="muted small">${esc(err.message)}</p>`}}
 $('#me_install').onclick=e=>{e.preventDefault();if(typeof installEvt!=='undefined'&&installEvt)$('#install').click();
   else toast(/iPhone|iPad/.test(navigator.userAgent)?'In Safari: Share → Add to Home Screen.':'Open your browser menu (⋮) and choose Install app / Add to Home screen.')};
 async function loadModlog(){const box=$('#ad_mod');try{const rows=await api('/api/modlog');

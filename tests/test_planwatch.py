@@ -70,7 +70,7 @@ def test_run_once_tells_the_member_once(monkeypatch):
     monkeypatch.setattr(planwatch, "_bars", lambda t, now: bars([(1.1042, 1.0995, 1.1040), (1.1041, 1.1015, 1.1017)]))
     monkeypatch.setattr(planwatch, "_read", lambda s, tf, b: None)
     sent = []
-    monkeypatch.setattr(push, "notify", lambda title, body, url, tag=None: sent.append((members.uid(), title, url)))
+    monkeypatch.setattr(push, "notify", lambda title, body, url, tag=None, kind=None: sent.append((members.uid(), title, url)))
     assert planwatch.run_once(now) == 1
     assert sent == [("member-a", "Plan watch: EURUSD BUY LIMIT - consider cancelling the order", "/app/#paper")]
     a = db.q1("SELECT * FROM alerts")

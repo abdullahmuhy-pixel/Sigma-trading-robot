@@ -12,7 +12,7 @@ from sigma import db, paper, push, trade_alerts as ta
 def env(monkeypatch):
     db.connect(os.path.join(tempfile.mkdtemp(), "ta.db"))
     sent = []
-    monkeypatch.setattr(push, "notify", lambda title, body, url="/", tag=None: sent.append((title, body)))
+    monkeypatch.setattr(push, "notify", lambda title, body, url="/", tag=None, kind=None: sent.append((title, body)))
     monkeypatch.setattr(ta, "run", lambda fn, *a: fn(*a))                 # synchronous for tests
     from sigma import agent
     monkeypatch.setattr(agent, "fx_rate", lambda a, b: 1.0 if a == b else {"JPYUSD": 1 / 155.0}.get(a + b, 1.0))

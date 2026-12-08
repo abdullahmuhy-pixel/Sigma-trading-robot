@@ -251,7 +251,7 @@ def broadcast_signal(r: dict, title: str, body: str, analysis_id: int | None = N
         try:
             with members.run_as(u):
                 push.notify("📡 Sigma's analysis: " + title, push.plain(body)[:170] + " · Analysis, not advice.",
-                            url="/app/#markets", tag=f"{r['symbol']}-{r['timeframe']}")
+                            url="/app/#markets", tag=f"{r['symbol']}-{r['timeframe']}", kind="signals")
             sent += 1
         except Exception as e:
             log.debug("broadcast to %s: %s", u["id"], e)

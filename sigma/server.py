@@ -1665,6 +1665,18 @@ def _palert(fn, *a):
         raise _plan_limit(e)
 
 
+@app.get("/api/notifications/prefs")
+def notif_prefs():
+    from . import notifprefs
+    return {**notifprefs.get(), "labels": notifprefs.KINDS}
+
+
+@app.post("/api/notifications/prefs")
+async def notif_prefs_save(request: Request):
+    from . import notifprefs
+    return {**notifprefs.save(await request.json()), "labels": notifprefs.KINDS}
+
+
 @app.get("/api/price-alerts")
 def price_alerts_list():
     from . import members, plans, pricealerts

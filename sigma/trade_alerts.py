@@ -109,7 +109,7 @@ def _announce(t: dict, title: str, body: str, kind: str, chat: bool = False) -> 
         if chat:
             db.insert("chat", {"session": members.chat_session(), "created_at": now, "role": "assistant", "content": body})
         from . import push
-        push.notify(title, push.plain(body)[:230], url="/app/#paper", tag=f"trade-{t['id']}")
+        push.notify(title, push.plain(body)[:230], url="/app/#paper", tag=f"trade-{t['id']}", kind="trades")
     except Exception as e:
         log.warning("trade alert failed: %s", e)
 

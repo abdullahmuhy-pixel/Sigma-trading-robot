@@ -108,6 +108,13 @@ def send_all(title: str, body: str, url: str = "/app/#markets", tag: str | None 
 
 def notify(title: str, body: str, url: str = "/app/#markets", tag: str | None = None, kind: str | None = None) -> None:
     """Fire-and-forget, so a slow push service never delays a scan."""
+    if kind:
+        from . import notifprefs
+        try:
+            if not notifprefs.allowed(kind):
+                return
+        except Exception as e:
+            log.debug("notification settings: %s", e)
     def run():
         try:
             r = send_all(title, body, url, tag)

@@ -210,7 +210,7 @@ def _tell(t: dict, reason: str, title: str, body: str) -> None:
     db.insert("alerts", row)
     user = {"id": t["user_id"], "owner": False} if t.get("user_id") else None
     with members.run_as(user):
-        push.notify(title, body, url, tag=f"watch-{t['id']}-{reason}")
+        push.notify(title, body, url, tag=f"watch-{t['id']}-{reason}", kind="watch")
 
 
 def run_once(now: float | None = None, reads: int = MAX_READS) -> int:
