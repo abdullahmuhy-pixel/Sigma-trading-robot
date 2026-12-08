@@ -201,7 +201,7 @@ def _daily_review(s: dict, st: dict, equity: float) -> None:
                f"{x['gave_back_after_profit']} trades gave back profit.")
         say("Daily review - " + msg)
         from .. import push
-        push.notify("Sigma bot: daily review", msg, url="/#bot", tag="sigma-bot-daily")
+        push.notify("Sigma bot: daily review", msg, url="/app/#bot", tag="sigma-bot-daily")
     except Exception as e:
         log.debug("daily review: %s", e)
 

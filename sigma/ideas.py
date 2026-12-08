@@ -254,7 +254,7 @@ def announce(t: dict, kind: str) -> None:
         for s in subs:
             with members.run_as({"id": s["user_id"], "owner": False}):
                 push.notify(f"👥 {(title or {}).get('name', 'Group')}", body.split("\n")[0][:180],
-                            url="/#community", tag=f"g-{t['room_id']}-{t['id']}")
+                            url="/app/#community", tag=f"g-{t['room_id']}-{t['id']}")
     except Exception as e:
         log.debug("group push: %s", e)
 

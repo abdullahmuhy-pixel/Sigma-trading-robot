@@ -1,6 +1,6 @@
 // Pipdesk service worker: lets the app install on phones/desktops and open instantly.
 // Live data (/api) always comes from the server so every device sees the same state.
-const CACHE = 'pipdesk-v45';
+const CACHE = 'pipdesk-v46';
 const SHELL = ['/offline.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/brand/favicon-48.png'];
 
 self.addEventListener('install', e => {
@@ -31,14 +31,14 @@ self.addEventListener('push', e => {
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = {title: 'Pipdesk', body: e.data ? e.data.text() : ''}; }
   e.waitUntil(self.registration.showNotification(d.title || 'Pipdesk', {
     body: d.body || '', icon: d.icon || '/icon-192.png', badge: '/icon-192.png',
-    tag: d.tag || undefined, renotify: true, data: {url: d.url || '/#markets'}, vibrate: [120, 60, 120]
+    tag: d.tag || undefined, renotify: true, data: {url: d.url || '/app/#markets'}, vibrate: [120, 60, 120]
   }));
 });
 
 // tapping a notification opens (or focuses) the app on the right page
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || '/#markets';
+  const url = (e.notification.data && e.notification.data.url) || '/app/#markets';
   e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
     for (const c of list) { if ('focus' in c) { c.navigate(url); return c.focus(); } }
     return self.clients.openWindow(url);

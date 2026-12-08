@@ -3,8 +3,8 @@
   "name": "Pipdesk - trading community",
   "short_name": "Pipdesk",
   "description": "A trading community with an AI analyst: rooms, groups, trade ideas graded against real prices, and Sigma's market analysis. Education, not financial advice.",
-  "start_url": "/?source=pwa",
-  "scope": "/",
+  "start_url": "/app/?source=pwa",
+  "scope": "/app/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
@@ -19,8 +19,8 @@
     {"src": "/brand/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
-    {"name": "Community", "url": "/#community", "icons": [{"src": "/icon-192.png", "sizes": "192x192"}]},
-    {"name": "Ask Sigma", "url": "/#chat", "icons": [{"src": "/icon-192.png", "sizes": "192x192"}]},
-    {"name": "Trade ideas", "url": "/#ideas", "icons": [{"src": "/icon-192.png", "sizes": "192x192"}]}
+    {"name": "Community", "url": "/app/#community", "icons": [{"src": "/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Ask Sigma", "url": "/app/#chat", "icons": [{"src": "/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Trade ideas", "url": "/app/#ideas", "icons": [{"src": "/icon-192.png", "sizes": "192x192"}]}
   ]
 }

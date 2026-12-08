@@ -31,11 +31,11 @@ def _startup():
 PUBLIC = {"/login", "/api/login", "/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png", "/favicon.ico",
           "/apple-touch-icon.png", "/api/health", "/api/public-config", "/api/me", "/session.js", "/api/logout",
           "/api/billing/webhook", "/api/public/plans", "/offline.html",
-          "/terms", "/privacy", "/risk", "/guidelines", "/refunds", "/delete-account", "/site"}
+          "/terms", "/privacy", "/risk", "/guidelines", "/refunds", "/delete-account", "/site", "/", "/app/login"}
 PUBLIC_PREFIXES = ("/brand/", "/.well-known/")
 LEGAL = {"/terms": "terms", "/privacy": "privacy", "/risk": "risk", "/guidelines": "guidelines",
          "/refunds": "refunds", "/delete-account": "delete-account"}
-WAITLIST_OK = {"/api/me", "/api/logout", "/waitlist"}
+WAITLIST_OK = {"/api/me", "/api/logout", "/waitlist", "/app/waitlist"}
 COOKIE = "sigma_auth"
 
 
@@ -75,13 +75,11 @@ async def require_login(request: Request, call_next):
         return await call_next(request)
     if path.startswith("/api/"):
         return JSONResponse({"detail": "waitlist" if u else "login required"}, status_code=403 if u else 401)
-    if path == "/" and not u:
-        # visitors get the website; the installed app (start_url /?source=pwa) goes straight to sign-in
-        src = request.query_params.get("source")
-        if src in ("pwa", "play", "appstore"):
-            return RedirectResponse("/login" + (f"?source={src}" if src != "pwa" else ""))
-        return FileResponse(STATIC / "site.html", headers={"Cache-Control": "no-cache"})
-    return RedirectResponse("/waitlist" if u else "/login")
+    # the app lives under /app/ (its own sign-in page too, so the installed app never leaves its scope)
+    inapp = path.startswith("/app")
+    src = request.query_params.get("source")
+    q = f"?source={src}" if src in ("play", "appstore") else ""
+    return RedirectResponse(("/app/waitlist" if inapp else "/waitlist") if u else (("/app/login" if inapp else "/login") + q))
 
 
 @app.get("/api/public-config")
@@ -157,6 +155,7 @@ def logout(request: Request):
 
 
 @app.get("/waitlist")
+@app.get("/app/waitlist")
 def waitlist_page():
     return FileResponse(STATIC / "waitlist.html")
 
@@ -178,6 +177,7 @@ def login(body: LoginIn):
 
 
 @app.get("/login")
+@app.get("/app/login")
 def login_page():
     return FileResponse(STATIC / "login.html")
 
@@ -189,14 +189,27 @@ def health():
 
 # ------------------------------------------------------------- app shell --
 @app.get("/")
-def index():
-    return FileResponse(STATIC / "index.html")
+def website(source: str | None = None):
+    """The public website - for everyone, signed in or not. The app is at /app/ (so an installed app
+    doesn't take over links to the website). Old installs and store builds that open /?source=... go to the app."""
+    if source in ("pwa", "play", "appstore"):
+        return RedirectResponse("/app/" + (f"?source={source}" if source != "pwa" else ""))
+    return FileResponse(STATIC / "site.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/site")
-def website():
-    """The public website, also for people who are signed in (who get the app at /)."""
-    return FileResponse(STATIC / "site.html", headers={"Cache-Control": "no-cache"})
+def website_alias():
+    return RedirectResponse("/")
+
+
+@app.get("/app")
+def app_bare():
+    return RedirectResponse("/app/")
+
+
+@app.get("/app/")
+def index():
+    return FileResponse(STATIC / "index.html")
 
 
 @app.get("/manifest.webmanifest")
@@ -772,7 +785,7 @@ def push_test():
     from . import push
     try:
         return push.send_all("🔔 Pipdesk notifications are on",
-                             "You'll get opportunity alerts here even when the app is closed.", url="/#markets",
+                             "You'll get opportunity alerts here even when the app is closed.", url="/app/#markets",
                              tag="sigma-test")
     except Exception as e:
         raise HTTPException(500, f"push failed: {e}")
@@ -1157,7 +1170,7 @@ def billing_return(reference: str | None = None, trxref: str | None = None):
             ok = bool(billing.verify(ref))
         except Exception as e:
             log.warning("verify %s: %s", ref, e)
-    return RedirectResponse("/?paid=1#plans" if ok else "/?paid=0#plans")
+    return RedirectResponse("/app/?paid=1#plans" if ok else "/app/?paid=0#plans")
 
 
 @app.post("/api/billing/webhook")

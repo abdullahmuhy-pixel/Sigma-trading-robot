@@ -36,7 +36,7 @@
     try { if (sb) await sb.auth.signOut(); } catch (e) {}
     setCookie('', 0);
     try { await fetch('/api/logout', { method: 'POST' }); } catch (e) {}
-    location.href = '/login';
+    location.href = location.pathname.startsWith('/app') ? '/app/login' : '/login';
   }
   async function me() {
     const r = await fetch('/api/me');

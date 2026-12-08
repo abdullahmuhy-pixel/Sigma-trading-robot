@@ -93,7 +93,7 @@ if (wantMode === 'up') setMode('up');
 
 async function enter() {
   const me = await Sigma.me();
-  location.href = me && me.access === 'full' ? '/' : '/waitlist';
+  location.href = me && me.access === 'full' ? '/app/' : '/app/waitlist';
 }
 
 (async () => {
@@ -152,7 +152,7 @@ $('#legacy').onsubmit = async e => {
   e.preventDefault();
   const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ password: $('#lpw').value }) });
-  if (r.ok) location.href = '/'; else say('Wrong password');
+  if (r.ok) location.href = '/app/'; else say('Wrong password');
 };
 </script>
 </body>

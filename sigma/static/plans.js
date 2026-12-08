@@ -32,7 +32,7 @@
     draw();
     const q = new URLSearchParams(location.search);
     if (q.has('paid')) {
-      history.replaceState(null, '', '/#plans');
+      history.replaceState(null, '', '/app/#plans');
       if (q.get('paid') === '1') {
         toast(`🎉 Welcome to ${d.plan === 'platinum' ? 'Platinum' : 'Gold'}! Everything is unlocked.`);
         if (window.drawPlanBadge) drawPlanBadge();

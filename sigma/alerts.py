@@ -92,7 +92,7 @@ def _push(title: str, r: dict, kind: str) -> None:
         from . import push
         tps = " ".join(f"{t['name']} {_fmt(t['price'])}" for t in (r.get("take_profits") or [])[:3])
         push.notify(title, f"{kind}. Entry {_fmt(r['entry'])} · SL {_fmt(r['sl'])} · {tps} · "
-                           f"P(win) {r['probability']:.0%}. Tap to open.", url="/#markets",
+                           f"P(win) {r['probability']:.0%}. Tap to open.", url="/app/#markets",
                     tag=f"{r['symbol']}-{r['timeframe']}")
     except Exception as e:
         log.debug("push skipped: %s", e)
