@@ -182,6 +182,30 @@ def analyze(symbol: str, timeframe: str = "H1", deep: bool = True):
         raise HTTPException(400, str(e))
 
 
+@app.get("/api/admin/backup")
+def admin_backup():
+    from fastapi.responses import Response
+    from . import backup
+    blob = backup.export()
+    name = f"sigma-backup-{time.strftime('%Y-%m-%d-%H%M')}.json.gz"
+    return Response(blob, media_type="application/gzip",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
+
+
+@app.post("/api/admin/restore")
+async def admin_restore(request: Request, confirm: str = ""):
+    from . import backup
+    if confirm != "REPLACE":
+        raise HTTPException(400, "Restoring replaces everything in the current database: confirm=REPLACE is required.")
+    blob = await request.body()
+    if not blob:
+        raise HTTPException(400, "No backup file received.")
+    try:
+        return backup.restore(blob)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @app.get("/api/saved")
 def saved_list(hours: float = 24):
     """Analyses you ran recently, newest first, with what happened to their paper trade."""

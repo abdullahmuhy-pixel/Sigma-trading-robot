@@ -716,7 +716,20 @@ async function loadMarkets(){const on=document.querySelector('.tab.on').dataset.
      hyperliquid:'Hyperliquid (crypto funding / open interest)',kraken:'Kraken Futures (crypto funding / open interest)',okx:'OKX (crypto long/short)'};
    const rows=Object.entries(r).filter(([k])=>k!=='checked_at').map(([k,v])=>({k,...v}));
    $('#s-src').innerHTML='<div class="scroll">'+table([['Source',x=>esc(names[x.k]||x.k)],['Status',x=>x.ok===true?'<span class="long">working</span>':x.ok===false?'<span class="short">not reachable</span>':'<span class="muted">not set up</span>'],
-     ['Time',x=>x.ms!=null?x.ms+' ms':''],['Details',x=>`<div style="white-space:normal;min-width:220px;word-break:break-word">${esc(x.error||x.note||(x.markets?x.markets+' markets':''))}</div>`]],rows)+'</div><p class="muted">Sources that fail are skipped automatically; Sigma uses whatever works.</p>'}
+     ['Time',x=>x.ms!=null?x.ms+' ms':''],['Details',x=>`<div style="white-space:normal;min-width:220px;word-break:break-word">${esc(x.error||x.note||(x.markets?x.markets+' markets':''))}</div>`]],rows)+'</div><p class="muted">Sources that fail are skipped automatically; Sigma uses whatever works.</p>'+
+     `<div class="box"><h4>Backup &amp; restore</h4><p class="muted">A backup holds everything Sigma has stored: what it learned, settings, paper trades,
+       analyses, journal, alerts and chat. Use it to move Sigma to a new database.</p>
+       <div class="form"><a class="btn" href="/api/admin/backup" download id="bk_dl">⬇ Download backup</a>
+       <label class="ghost btn" style="cursor:pointer">⬆ Restore from file<input type="file" id="bk_up" accept=".gz,.json,application/gzip" style="display:none"></label></div>
+       <p class="muted" id="bk_msg"></p></div>`;
+   $('#bk_dl').onclick=()=>toast('Preparing the backup…');
+   $('#bk_up').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+     if(!confirm('Restore '+f.name+'? This REPLACES everything in the database Sigma is using now.')){e.target.value='';return}
+     $('#bk_msg').textContent='Restoring… (up to a minute)';
+     try{const r=await fetch('/api/admin/restore?confirm=REPLACE',{method:'POST',body:f,headers:{'Content-Type':'application/gzip'}});
+       const j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);
+       $('#bk_msg').textContent='Restored: '+Object.entries(j.restored).map(([k,v])=>k+' '+v).join(', ')}
+     catch(err){$('#bk_msg').textContent='Restore failed: '+err.message}finally{e.target.value=''}}}
  if(on==='cal'){const c=await api('/api/calendar');$('#s-cal').innerHTML='<div class="scroll">'+table([['Time (SAST)',r=>fmtT(r.time)],['Ccy',r=>esc(r.currency)],['Impact',r=>`<span class="${r.impact==='High'?'short':''}">${esc(r.impact)}</span>`],['Event',r=>esc(r.title)],['Forecast',r=>esc(r.forecast)],['Previous',r=>esc(r.previous)],['Actual',r=>esc(r.actual)]],c.filter(e=>e.time>Date.now()/1000-86400))+'</div>'}
 }catch(e){document.querySelector('.sub.on').innerHTML='<p class="short">'+esc(e.message)+'</p>'}}
 // ---------------- watchlist & session editors: change on screen instantly, save in the background
