@@ -126,7 +126,11 @@ a.btn{display:inline-block;padding:8px 14px;border-radius:8px;background:var(--a
 #notif .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:420px;width:100%}
 #notif h2{margin:0 0 8px;font-size:19px}#notif p{color:var(--dim);margin:0 0 14px}
 #notif .row{display:flex;gap:8px;justify-content:flex-end}
+#acct{position:relative}#acctmenu{display:none;position:absolute;right:0;top:110%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:200px;z-index:50}
+#acctmenu.on{display:block}#acctmenu div{padding:6px 8px;color:var(--dim);font-size:13px}#acctmenu button{width:100%;text-align:left;margin-top:4px}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/session.js"></script>
 </head>
 <body>
 <header>
@@ -143,6 +147,8 @@ a.btn{display:inline-block;padding:8px 14px;border-radius:8px;background:var(--a
   <span id="syncpill" class="pill">sync …</span>
   <button id="bell" class="ghost" title="Opportunity alerts">🔔<span class="n" id="belln">0</span></button>
   <button id="install" class="ghost">Install app</button>
+  <span id="acct"><button id="acctbtn" class="ghost" title="Your account">👤</button>
+    <span id="acctmenu"><div id="acctwho">Signed in</div><button class="ghost" id="signout">Sign out</button></span></span>
 </header>
 <main>
   <section class="page" id="page-chat">
@@ -357,6 +363,13 @@ $('#ta_on').onclick=async e=>{const k=e.target.dataset?.ta;if(!k||!taS)return;co
 $('#ta_save').onclick=async e=>{const n=id=>$(id).value===''?null:+String($(id).value).replace(',','.');
   try{await post('/api/trade-alerts',{real_balance:n('#ta_bal'),currency:$('#ta_cur').value.trim()||null,risk_pct:n('#ta_risk')});
     ['#ta_bal','#ta_cur','#ta_risk'].forEach(id=>delete $(id).dataset.dirty);toast('Saved');loadTA()}catch(err){toast(esc(err.message))}};
+
+// ---------------- account
+$('#acctbtn').onclick=e=>{e.stopPropagation();$('#acctmenu').classList.toggle('on')};
+document.addEventListener('click',()=>$('#acctmenu').classList.remove('on'));
+$('#signout').onclick=()=>window.Sigma?Sigma.signOut():fetch('/api/logout',{method:'POST'}).then(()=>location.href='/login');
+if(window.Sigma)Sigma.me().then(u=>{if(u)$('#acctwho').innerHTML=`@${esc(u.username||'trader')}<br>${esc(u.email)}${u.owner?'<br>owner · admin':''}`;
+  else $('#acctwho').textContent='Signed in with the device password'});
 
 // ---------------- PDF report
 $('#rep_days').onchange=e=>{$('#rep_dl').href='/api/report/trades.pdf?days='+e.target.value};

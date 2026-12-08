@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0f14">
+<title>Sigma · You're on the list</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(1200px 600px at 20% -10%,#1b2433 0,#0b0f14 55%);color:#e6edf3;font:15px Inter,system-ui,sans-serif;padding:20px}
+.card{background:#121821;border:1px solid #243041;border-radius:16px;padding:28px;width:min(420px,100%);line-height:1.5}
+h1{margin:0 0 8px;font-size:22px}h1 b{color:#f5b83d}p{color:#9aa6b4}
+ul{color:#9aa6b4;padding-left:20px}button{margin-top:10px;background:none;border:1px solid #243041;color:#e6edf3;border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/session.js"></script>
+</head>
+<body>
+<div class="card">
+  <h1>Σ <b>SIGMA</b></h1>
+  <p id="hi">You're on the list.</p>
+  <p>Sigma is opening soon as a trading community with an AI analyst built in:</p>
+  <ul><li>live rooms for every market and session</li><li>an ideas feed where every call is graded automatically</li>
+    <li>verified track records and leaderboards</li><li>your own AI analyst, watchlist, alerts and paper account</li></ul>
+  <p>We'll email you the moment your account opens.</p>
+  <button onclick="Sigma.signOut()">Sign out</button>
+</div>
+<script>
+Sigma.me().then(u => { if (!u) location.href = '/login'; else if (u.access === 'full') location.href = '/';
+  else document.getElementById('hi').textContent = `You're on the list, @${u.username || 'trader'}.`; });
+</script>
+</body>
+</html>

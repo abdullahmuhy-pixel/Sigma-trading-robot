@@ -29,7 +29,8 @@ def _startup():
 
 # ------------------------------------------------------------------ login --
 PUBLIC = {"/login", "/api/login", "/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png",
-          "/apple-touch-icon.png", "/api/health"}
+          "/apple-touch-icon.png", "/api/health", "/api/public-config", "/api/me", "/session.js", "/api/logout"}
+WAITLIST_OK = {"/api/me", "/api/logout", "/waitlist"}
 COOKIE = "sigma_auth"
 
 
@@ -46,12 +47,58 @@ def is_authorised(cookie: str | None, header: str | None = None) -> bool:
 
 @app.middleware("http")
 async def require_login(request: Request, call_next):
+    from starlette.concurrency import run_in_threadpool
+    from . import auth
     path = request.url.path
-    if path in PUBLIC or is_authorised(request.cookies.get(COOKIE), request.headers.get("x-sigma-token")):
+    request.state.user = None
+    if auth.enabled():
+        request.state.user = await run_in_threadpool(auth.from_request, request.headers, request.cookies)
+    u = request.state.user
+    # the old device password still lets the owner in while everyone moves to accounts
+    legacy = bool(config.APP_PASSWORD) and is_authorised(request.cookies.get(COOKIE), request.headers.get("x-sigma-token"))
+    if path in PUBLIC or legacy or (u and u["access"] == "full") or (not auth.enabled() and is_authorised(None)):
+        return await call_next(request)
+    if u and path in WAITLIST_OK:
         return await call_next(request)
     if path.startswith("/api/"):
-        return JSONResponse({"detail": "login required"}, status_code=401)
-    return RedirectResponse("/login")
+        return JSONResponse({"detail": "waitlist" if u else "login required"}, status_code=403 if u else 401)
+    return RedirectResponse("/waitlist" if u else "/login")
+
+
+@app.get("/api/public-config")
+def public_config():
+    """What the browser needs to talk to Supabase Auth (the publishable key is meant to be public)."""
+    from . import auth
+    return {"supabase_url": config.SUPABASE_URL, "supabase_key": config.SUPABASE_KEY, "accounts": auth.enabled(),
+            "signups_open": config.SIGNUPS_OPEN, "legacy_password": bool(config.APP_PASSWORD)}
+
+
+@app.get("/api/me")
+def me(request: Request):
+    u = getattr(request.state, "user", None)
+    if not u:
+        raise HTTPException(401, "not signed in")
+    return u
+
+
+@app.get("/session.js")
+def session_js():
+    return FileResponse(STATIC / "session.js", media_type="application/javascript")
+
+
+@app.post("/api/logout")
+def logout(request: Request):
+    from . import auth
+    auth.forget(request.cookies.get(auth.COOKIE))
+    r = JSONResponse({"ok": True})
+    r.delete_cookie(auth.COOKIE, path="/")
+    r.delete_cookie(COOKIE, path="/")
+    return r
+
+
+@app.get("/waitlist")
+def waitlist_page():
+    return FileResponse(STATIC / "waitlist.html")
 
 
 class LoginIn(BaseModel):
