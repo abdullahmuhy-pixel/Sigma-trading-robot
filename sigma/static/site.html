@@ -40,6 +40,10 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold2),var(--gold
 .cta{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 14px}.small{font-size:13.5px;color:var(--dim)}
 .mock{background:linear-gradient(180deg,var(--panel),#0d131c);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 30px 80px #0008}
 .mock .tag{font:600 11px var(--mono);color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
+.ideas{display:grid}.ideas .idea{grid-area:1/1;opacity:0;transition:opacity .5s;pointer-events:none}.ideas .idea.on{opacity:1;pointer-events:auto}
+.dots{display:flex;gap:6px;justify-content:center;margin:12px 0 4px}.dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:var(--line);cursor:pointer}.dots button.on{background:var(--gold);width:20px;border-radius:4px}
+.idea .st.live{background:#0f2c47;color:#5aa9ff}.idea .st.pend{background:#2a2410;color:var(--gold)}
+.idea .sym span.sell{color:var(--down);background:#3a1414}.read.disagree{border-left-color:var(--down)}
 .idea{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px}
 .ih{display:flex;gap:10px;align-items:center}.av{width:36px;height:36px;border-radius:50%;background:#1d2838;display:grid;place-items:center;font-weight:700;color:var(--gold)}
 .st{margin-left:auto;font:700 11px var(--mono);padding:4px 9px;border-radius:20px;background:#123622;color:var(--up)}
@@ -98,15 +102,30 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
     <div class="small">Android, iPhone, iPad, laptop and desktop. Free plan forever. No card needed.</div>
   </div>
   <div class="mock" aria-label="Example of a trade idea on Pipdesk">
-    <div class="tag">Example trade idea</div>
-    <div class="idea">
-      <div class="ih"><div class="av">T</div><div><b>Thandi</b> <span class="small">🇿🇦 · 🔥 3 wins in a row</span><div class="small">@gold_hunter · 12m ago</div></div><span class="st">Won +1.9R</span></div>
-      <div class="sym">XAUUSD <span>BUY</span></div>
-      <div class="lv"><div><span>Entry</span><b>2651.30</b></div><div><span>Stop</span><b style="color:var(--down)">2641.00</b></div><div><span>Target</span><b style="color:var(--up)">2672.00</b></div><div><span>R:R</span><b>1:2.0</b></div></div>
-      <div class="read"><b>Σ Sigma's read</b> agrees - trend up on H4, price holding above the London low.</div>
+    <div class="tag">Example trade ideas</div>
+    <div class="ideas" id="ideas_demo">
+    <div class="idea on">
+      <div class="ih"><div class="av">T</div><div><b>Thandi</b> <span class="small">🇿🇦 · 🔥 3 wins in a row</span><div class="small">@gold_hunter · Johannesburg · 12m ago</div></div><span class="st won">Won +1.9R</span></div>
+      <div class="sym">XAUUSD <span class="buy">BUY</span></div>
+      <div class="lv"><div><span>Entry</span><b>3781.30</b></div><div><span>Stop</span><b style="color:var(--down)">3771.30</b></div><div><span>Target</span><b style="color:var(--up)">3801.30</b></div><div><span>R:R</span><b>1:2.0</b></div></div>
+      <div class="read agree"><b>Σ Sigma's read</b> agrees - trend up on H4, price holding above the London low.</div>
     </div>
+    <div class="idea">
+      <div class="ih"><div class="av">C</div><div><b>Chidi</b> <span class="small">🇳🇬 · 🎯 Sharpshooter</span><div class="small">@lagos_pips · Lagos · 34m ago</div></div><span class="st live">Live</span></div>
+      <div class="sym">EURUSD <span class="sell">SELL</span></div>
+      <div class="lv"><div><span>Entry</span><b>1.08545</b></div><div><span>Stop</span><b style="color:var(--down)">1.08795</b></div><div><span>Target</span><b style="color:var(--up)">1.08045</b></div><div><span>R:R</span><b>1:2.0</b></div></div>
+      <div class="read agree"><b>Σ Sigma's read</b> agrees - lower highs on H1 and price back below the Asian range.</div>
+    </div>
+    <div class="idea">
+      <div class="ih"><div class="av">J</div><div><b>Jordan</b> <span class="small">🇺🇸 · ⭐ Trader of the month</span><div class="small">@nyc_breakout · New York · 1h ago</div></div><span class="st pend">Waiting for entry</span></div>
+      <div class="sym">GBPUSD <span class="buy">BUY LIMIT</span></div>
+      <div class="lv"><div><span>Entry</span><b>1.29900</b></div><div><span>Stop</span><b style="color:var(--down)">1.29650</b></div><div><span>Target</span><b style="color:var(--up)">1.30400</b></div><div><span>R:R</span><b>1:2.0</b></div></div>
+      <div class="read disagree"><b>Σ Sigma's read</b> disagrees - the H4 trend is still down; the London open could sweep 1.2980 first.</div>
+    </div>
+    </div>
+    <div class="dots" id="ideas_dots"><button class="on" aria-label="South Africa example"></button><button aria-label="Nigeria example"></button><button aria-label="United States example"></button></div>
     <div class="chips"><span class="chip">💬 #share-analysis</span><span class="chip">🏆 #share-wins</span><span class="chip">🎙️ voice notes</span><span class="chip">👥 groups</span></div>
-    <div class="small" style="margin-top:10px">Illustration of the app. Graded automatically when the stop or target is hit.</div>
+    <div class="small" style="margin-top:10px">Illustrations of the app with example members. Ideas are graded automatically when the stop or target is hit - and Sigma says when it disagrees.</div>
   </div>
 </div></header>
 
@@ -240,6 +259,12 @@ function loadPlans(q) {
 }
 loadPlans('currency=USD');
 
+</script>
+<script>
+(function(){const box=document.getElementById('ideas_demo');if(!box)return;const cards=[...box.children],dots=[...document.querySelectorAll('#ideas_dots button')];let i=0,t;
+  const go=n=>{i=(n+cards.length)%cards.length;cards.forEach((c,k)=>c.classList.toggle('on',k===i));dots.forEach((d,k)=>d.classList.toggle('on',k===i))};
+  const auto=()=>{clearInterval(t);t=setInterval(()=>go(i+1),5000)};
+  dots.forEach((d,k)=>d.onclick=()=>{go(k);auto()});auto()})();
 </script>
 </body>
 </html>
