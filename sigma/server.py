@@ -31,7 +31,7 @@ def _startup():
 PUBLIC = {"/login", "/api/login", "/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png", "/favicon.ico",
           "/apple-touch-icon.png", "/api/health", "/api/public-config", "/api/me", "/session.js", "/api/logout",
           "/api/billing/webhook", "/api/public/plans", "/offline.html",
-          "/terms", "/privacy", "/risk", "/guidelines", "/refunds", "/delete-account"}
+          "/terms", "/privacy", "/risk", "/guidelines", "/refunds", "/delete-account", "/site"}
 PUBLIC_PREFIXES = ("/brand/", "/.well-known/")
 LEGAL = {"/terms": "terms", "/privacy": "privacy", "/risk": "risk", "/guidelines": "guidelines",
          "/refunds": "refunds", "/delete-account": "delete-account"}
@@ -170,6 +170,12 @@ def health():
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/site")
+def website():
+    """The public website, also for people who are signed in (who get the app at /)."""
+    return FileResponse(STATIC / "site.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/manifest.webmanifest")
