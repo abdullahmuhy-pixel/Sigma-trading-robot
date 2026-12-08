@@ -131,3 +131,34 @@ def test_watch_on_order_follows_the_plan(env):
         assert order(**copy)["watch"] == 0                                   # Free: never
     with members.run_as({"id": U1, "owner": False, "plan": "platinum"}):
         assert order(kind="limit", entry=1.0985, watch=True)["watch"] == 1   # Platinum: own plans too
+
+
+def test_breakdown_and_reflection(env):
+    from sigma import practice as P
+    now = time.time()
+
+    def closed(sym, d, r, hour, order="BUY", ref=None):
+        aid = db.insert("analyses", {"created_at": now, "symbol": sym, "timeframe": "H1", "source": "manual", "price": 1.1,
+                                     "entry": 1.1, "sl": 1.09, "tp": 1.12})
+        opened = (now // 86400 - 1) * 86400 + hour * 3600
+        return db.insert("trades", {"user_id": U1, "analysis_id": aid, "symbol": sym, "timeframe": "H1", "source": "practice",
+                                    "origin": "user", "direction": d, "entry": 1.1, "sl": 1.09 if d > 0 else 1.11, "tp": 1.12,
+                                    "opened_at": opened, "closed_at": opened + 3600, "expires_at": now + 1e6,
+                                    "status": "won" if r > 0 else "lost", "r_multiple": r, "exit_price": 1.1 + 0.01 * r * d,
+                                    "order_type": order, "demo": 1, "sigma_ref": ref})
+    for r in (2.0, 2.0, -1.0, 2.0, 2.0):
+        closed("EURUSD", 1, r, 9)                     # London buys: strong
+    for r in (-1.0, -1.0, -1.0, 2.0, -1.0):
+        closed("XAUUSD", -1, r, 20, "SELL LIMIT", 5)  # New York gold sells from Sigma: weak
+    b = P.breakdown(U1)
+    g = {k: {x["name"]: x for x in v} for k, v in b["groups"].items()}
+    assert g["session"]["London"]["trades"] == 5 and g["session"]["New York"]["trades"] == 5
+    assert set(g["order"]) == {"Market", "Limit"} and set(g["plan"]) == {"Sigma's analyses", "Your own plans"}
+    assert any(n.startswith("Strongest:") for n in b["notes"]) and any(n.startswith("Weakest:") for n in b["notes"])
+    tid = db.q1("SELECT id FROM trades WHERE symbol='XAUUSD'")["id"]
+    assert P.reflect(U1, tid, "  sold into support  ")["reflection"] == "sold into support"
+    with pytest.raises(P.PracticeError):
+        P.reflect(U2, tid, "not mine")
+    run = order(kind="market")
+    with pytest.raises(P.PracticeError):
+        P.reflect(U1, run["id"], "too early")

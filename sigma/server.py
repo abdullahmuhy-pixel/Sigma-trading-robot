@@ -1645,6 +1645,12 @@ async def practice_modify(trade_id: int, request: Request):
     return _practice(practice.modify, _user(request)["id"], trade_id, b.get("sl"), b.get("tp"))
 
 
+@app.post("/api/practice/{trade_id}/reflect")
+async def practice_reflect(trade_id: int, request: Request):
+    from . import practice
+    return _practice(practice.reflect, _user(request)["id"], trade_id, (await request.json()).get("text"))
+
+
 @app.post("/api/practice/{trade_id}/watch")
 async def practice_watch(trade_id: int, request: Request):
     from . import plans, practice

@@ -191,6 +191,9 @@
       <div class="pr2 muted small">Entry ${f(t.entry)} · SL ${f(t.sl, t.entry)} · TP ${f(t.tp, t.entry)}${t.exit_price ? ' · exit ' + f(t.exit_price, t.entry) : ''}
         · ${new Date((t.closed_at || t.opened_at) * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
       ${t.note ? `<div class="pr2 small">${esc(t.note)}</div>` : ''}
+      ${res ? (t.reflection ? `<div class="prlearn small"><b>What I learned:</b> ${esc(t.reflection)} <button class="ghost linkb" data-a="learn">Edit</button></div>`
+        : `<div class="pr3"><button class="ghost" data-a="learn">${ic('bulb')}What did you learn?</button></div>`)
+        + `<div class="prlrn" hidden><textarea maxlength="500" rows="2" placeholder="e.g. entered before the candle closed; the stop was inside the range">${esc(t.reflection || '')}</textarea><button data-a="savelearn">Save</button></div>` : ''}
       ${(t.warnings || []).length ? `<div class="prwarn"><svg class="i"><use href="#i-alert"/></svg><span><b>Sigma's plan watch:</b> ${t.warnings.map(w => esc(WATCH[w.reason] || w.reason)).join(' · ')}.
         Consider ${t.warnings.some(w => w.kind === 'cancel') ? 'cancelling the order' : 'closing the trade or moving the stop'} - analysis, not advice.</span></div>` : ''}
       ${live || pend ? `<div class="pr3"><button class="ghost${t.watching ? ' on' : ''}" data-a="watch" aria-pressed="${t.watching}" title="${t.from_sigma ? 'From a Sigma analysis' : 'Your own trade plan'}"><svg class="i"><use href="#i-activity"/></svg>${t.watching ? 'Watching' : 'Watch trade'}</button><button class="ghost" data-a="edit">Edit stop / target</button><button class="ghost" data-a="close">${live ? 'Close at market' : 'Cancel order'}</button></div>
@@ -204,6 +207,16 @@
         ${st('Total', R(r.total_r), r.total_r >= 0 ? 'long' : 'short')}${st('Profit factor', r.profit_factor == null ? '-' : r.profit_factor)}
         ${st('Max drawdown', r.max_drawdown_r + 'R')}${st('Best streak', r.best_streak)}</div>`;
   }
+  function bdHTML(b) {
+    if (!b || !b.groups || !Object.values(b.groups).some(l => l.length)) return '';
+    const P = x => x == null ? '-' : Math.round(x * 100) + '%';
+    const names = { market: 'By market', session: 'By session (opened)', order: 'By order type', side: 'Buys vs sells', plan: "Sigma's analyses vs your own plans" };
+    const tbl = (k, l) => l.length ? `<div class="bdt"><h5>${names[k]}</h5><table class="grid"><tr><th></th><th>Trades</th><th>Win rate</th><th>Average</th></tr>
+      ${l.map(x => `<tr><td>${esc(x.name)}</td><td>${x.trades}</td><td>${P(x.win_rate)}</td><td class="${x.avg_r > 0 ? 'long' : x.avg_r < 0 ? 'short' : ''}">${R(x.avg_r)}</td></tr>`).join('')}</table></div>` : '';
+    return `<details class="prbd"><summary>Where your results come from</summary>
+      ${b.notes.length ? `<p class="small" style="margin:8px 0 0">${b.notes.map(esc).join('<br>')}</p>` : '<p class="muted small" style="margin:8px 0 0">Groups appear once they have 2 closed trades; strengths and weaknesses once they have 5.</p>'}
+      <div class="bdg">${Object.entries(b.groups).map(([k, l]) => tbl(k, l)).join('')}</div></details>`;
+  }
   async function load() {
     mount();
     let d;
@@ -211,7 +224,7 @@
     S.d = d;
     try { S.acct = await api('/api/account'); } catch (e) { S.acct = null; }
     const r = d.record;
-    $('#pr_rec').innerHTML = recHTML(r) + `<label class="prpub"><input type="checkbox" id="pr_pub" ${r.public ? 'checked' : ''}> Show my practice record on my profile and the leaderboard</label>`;
+    $('#pr_rec').innerHTML = recHTML(r) + bdHTML(d.breakdown) + `<label class="prpub"><input type="checkbox" id="pr_pub" ${r.public ? 'checked' : ''}> Show my practice record on my profile and the leaderboard</label>`;
     $('#pr_pub').onchange = async e => { try { await post('/api/practice/visibility', { public: e.target.checked }); toast(e.target.checked ? 'Your practice record is public' : 'Your practice record is hidden'); } catch (err) { toast(esc(err.message)); } };
     $('#pr_run').innerHTML = d.running.length ? `<h4>Running (${d.running.length}/${d.max_live})</h4>` + d.running.map(row).join('') : '';
     $('#pr_hist').innerHTML = d.closed.length ? d.closed.map(row).join('') : '<p class="muted small">Nothing closed yet.</p>';
@@ -220,6 +233,7 @@
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const el = b.closest('.prow'), id = el.dataset.id;
     if (b.dataset.a === 'edit') { el.querySelector('.pred').hidden = !el.querySelector('.pred').hidden; return; }
+    if (b.dataset.a === 'learn') { const x = el.querySelector('.prlrn'); x.hidden = !x.hidden; if (!x.hidden) x.querySelector('textarea').focus(); return; }
     try {
       if (b.dataset.a === 'watch') {
         const on = b.getAttribute('aria-pressed') !== 'true';
@@ -231,6 +245,9 @@
         const t = await post(`/api/practice/${id}/close`, {});
         toast(t.status === 'cancelled' ? 'Order cancelled' : `Closed at ${f(t.exit_price)}: ${R(t.r_multiple)}`);
         if (window.ChartTools) ChartTools.refreshTrades();
+      } else if (b.dataset.a === 'savelearn') {
+        await post(`/api/practice/${id}/reflect`, { text: el.querySelector('.prlrn textarea').value });
+        toast('Saved to your trade history');
       } else if (b.dataset.a === 'save') {
         await post(`/api/practice/${id}/modify`, { sl: el.querySelector('[data-f=sl]').value, tp: el.querySelector('[data-f=tp]').value });
         toast('Updated');

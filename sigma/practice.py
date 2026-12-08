@@ -376,6 +376,65 @@ def record(uid: str) -> dict:
             "public": is_public(uid)}
 
 
+def session_of(ts: float) -> str:
+    """The trading session a trade opened in (UTC hours, the usual forex split)."""
+    h = time.gmtime(ts).tm_hour
+    if 7 <= h < 12:
+        return "London"
+    if 12 <= h < 16:
+        return "London + New York"
+    if 16 <= h < 21:
+        return "New York"
+    return "Asia / off-hours"
+
+
+def breakdown(uid: str) -> dict:
+    """Where the member's results come from: by market, session, order type, side, and Sigma's plans vs their own.
+    Only groups with at least 2 closed trades are shown; 'note' points out the clearest strength and weakness."""
+    rows = _rows(uid)
+    if not rows:
+        return {"groups": {}, "notes": []}
+    keys = {"market": lambda t: t["symbol"], "session": lambda t: session_of(t["opened_at"]),
+            "order": lambda t: (t.get("order_type") or "MARKET").split(" ")[-1].replace("BUY", "MARKET").replace("SELL", "MARKET").title(),
+            "side": lambda t: "Buy" if t["direction"] > 0 else "Sell",
+            "plan": lambda t: "Sigma's analyses" if t.get("sigma_ref") else "Your own plans"}
+    out = {}
+    for name, key in keys.items():
+        g: dict[str, list] = {}
+        for t in rows:
+            g.setdefault(key(t), []).append(t)
+        lines = []
+        for k, ts in g.items():
+            if len(ts) < 2:
+                continue
+            st = stats(ts)
+            lines.append({"name": k, "trades": st["trades"], "win_rate": st["win_rate"], "avg_r": st["avg_r"], "total_r": st["total_r"]})
+        out[name] = sorted(lines, key=lambda x: -x["trades"])
+    notes = []
+    flat = [(name, l) for name, ls in out.items() for l in ls if l["trades"] >= 5 and name != "plan"]
+    if flat:
+        best = max(flat, key=lambda x: x[1]["avg_r"])
+        worst = min(flat, key=lambda x: x[1]["avg_r"])
+        if best[1]["avg_r"] > 0:
+            notes.append(f"Strongest: {best[1]['name']} - {best[1]['trades']} trades averaging {best[1]['avg_r']:+.2f}R.")
+        if worst[1]["avg_r"] < 0 and worst is not best:
+            notes.append(f"Weakest: {worst[1]['name']} - {worst[1]['trades']} trades averaging {worst[1]['avg_r']:+.2f}R. "
+                         "Worth reviewing what those trades had in common.")
+    return {"groups": out, "notes": notes}
+
+
+def reflect(uid: str, trade_id: int, text: str) -> dict:
+    """The member's own lesson from a finished trade (shown in their history; private)."""
+    t = db.q1("SELECT t.*, a.source a_source FROM trades t JOIN analyses a ON a.id=t.analysis_id WHERE t.id=?", (trade_id,))
+    if not t or t.get("user_id") != uid or t.get("a_source") != "manual":
+        raise PracticeError("Trade not found.")
+    if t["status"] in ("open", "pending"):
+        raise PracticeError("Add what you learned once the trade has finished.")
+    text = str(text or "").strip()[:500] or None
+    db.execute("UPDATE trades SET reflection=? WHERE id=?", (text, trade_id))
+    return {"id": trade_id, "reflection": text}
+
+
 def public(uid: str) -> dict | None:
     """What other members see on the profile (nothing if hidden or empty)."""
     if not is_public(uid):
@@ -397,7 +456,7 @@ def mine(uid: str) -> dict:
                           for r in warn[t["id"]]]
     return {"running": [t for t in rows if t["status"] in ("open", "pending")],
             "closed": [t for t in rows if t["status"] not in ("open", "pending")][:50],
-            "record": record(uid), "max_live": MAX_LIVE}
+            "record": record(uid), "breakdown": breakdown(uid), "max_live": MAX_LIVE}
 
 
 def leaderboard(days: int = 30, min_trades: int = MIN_RANKED) -> list[dict]:

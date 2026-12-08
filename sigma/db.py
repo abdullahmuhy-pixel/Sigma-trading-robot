@@ -280,7 +280,9 @@ MIGRATIONS = [("analyses", "raw_probability", "REAL"), ("trades", "origin", "TEX
               # group paper trades are ideas posted in a group
               ("ideas", "room_id", "TEXT"), ("ideas", "closed_by", "TEXT"),
               # plan watch: switched on per trade; sigma_ref = the Sigma analysis a practice trade was copied from
-              ("trades", "watch", "INTEGER DEFAULT 0"), ("trades", "sigma_ref", "INTEGER")]
+              ("trades", "watch", "INTEGER DEFAULT 0"), ("trades", "sigma_ref", "INTEGER"),
+              # practice: what the member learned from a closed trade
+              ("trades", "reflection", "TEXT")]
 
 
 def _migrate(execute_fn, pg: bool) -> None:
