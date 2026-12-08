@@ -8,7 +8,7 @@ Pipdesk has a **Free** plan and two paid plans, **Gold** and **Platinum**, bille
 
 ## Billing and renewal
 
-- On the website, payments are processed by **Paystack** in {currency}. Your plan starts as soon as the payment succeeds.
+- On the website, payments are processed by **Paystack**. Prices are shown in your own currency where we can charge it (for example rand, naira or US dollars); otherwise the page shows the currency you'll be charged in with an approximate amount in yours - your bank's exchange rate may differ slightly. Your plan starts as soon as the payment succeeds.
 - Subscriptions **renew automatically** at the end of each month or year until you cancel. We show the renewal date on your Plans page.
 - If you subscribe inside an app from the Google Play Store or Apple App Store, that store bills you and its own renewal, cancellation and refund rules apply; manage it in your store account.
 - If a renewal payment fails, your plan stays active for a short grace period, then moves to Free.

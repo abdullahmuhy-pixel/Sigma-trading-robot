@@ -1083,9 +1083,9 @@ def ideas_markets():
 # ---------------------------------------------------------------- plans & billing
 
 @app.get("/api/plans")
-def plans_status(request: Request):
+def plans_status(request: Request, currency: str | None = None):
     from . import billing, plans
-    out = plans.status()
+    out = plans.status(currency)
     out["disclaimer"] = plans.DISCLAIMER
     u = getattr(request.state, "user", None)
     out["subscription"] = billing.mine(u["id"]) if u and u.get("id") else None
@@ -1095,13 +1095,14 @@ def plans_status(request: Request):
 class CheckoutIn(BaseModel):
     plan: str
     period: str = "monthly"
+    currency: str | None = None          # the currency the member is viewing prices in
 
 
 @app.post("/api/billing/checkout")
 def billing_checkout(body: CheckoutIn, request: Request):
     from . import billing
     try:
-        return billing.checkout(getattr(request.state, "user", None), body.plan, body.period)
+        return billing.checkout(getattr(request.state, "user", None), body.plan, body.period, body.currency)
     except billing.BillingError as e:
         raise HTTPException(400, str(e))
 
@@ -1332,14 +1333,15 @@ def groups_edit_channel(room: str, channel: str, body: ChannelEdit, request: Req
 # ---------------------------------------------------------------- public website: plans + legal pages
 
 @app.get("/api/public/plans")
-def public_plans():
-    from . import plans
-    cur = (config.BILLING_CURRENCY or "ZAR").upper()
-    prices = plans.PRICES.get(cur, plans.PRICES["USD"])
-    return {"currency": cur, "disclaimer": plans.DISCLAIMER,
-            "plans": [{"id": p, "name": plans.PLANS[p]["name"], "tagline": plans.PLANS[p]["tagline"], "card": plans.CARDS[p],
-                       "monthly": 0 if p == "free" else prices[p],
-                       "yearly": 0 if p == "free" else prices[p] * plans.YEAR_MONTHS} for p in plans.ORDER]}
+def public_plans(currency: str = "USD", country: str | None = None):
+    """Website prices in the visitor's currency (from ?currency=, or ?country= guessed by the browser)."""
+    from . import plans, pricing
+    cur = (currency if currency and currency.upper() != "AUTO" else pricing.currency_for(country)).upper()
+    t = pricing.table(cur)
+    return {"currency": t["currency"], "symbol": t["symbol"], "disclaimer": plans.DISCLAIMER,
+            "currencies": sorted(set(pricing.SYMBOLS)), "billing_currencies": t["billing_currencies"],
+            "plans": [{"id": p, "name": plans.PLANS[p]["name"], "tagline": plans.PLANS[p]["tagline"],
+                       "card": plans.CARDS[p], **t["plans"][p]} for p in plans.ORDER]}
 
 
 def _legal(name: str):

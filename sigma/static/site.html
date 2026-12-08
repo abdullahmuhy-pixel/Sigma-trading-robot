@@ -137,7 +137,8 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
   <h2>Simple plans</h2>
   <p class="sub">Sigma's market analysis is the same for everyone. Plans add community access, posting and more AI analysis.</p>
   <div class="plans" id="plans_box"></div>
-  <p class="small" style="margin-top:14px">Prices in <span id="cur">ZAR</span>. Yearly plans: two months free. Cancel any time - you keep your plan until the end of the period you paid for. Payments by Paystack.</p>
+  <p class="small" style="margin-top:14px"><span id="curnote"></span> Yearly plans: two months free. Cancel any time - you keep your plan until the end of the period you paid for. Payments by Paystack.
+    &nbsp;Currency: <select id="cursel" style="background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 8px"></select></p>
 </div></section>
 
 <section id="install"><div class="wrap">
@@ -205,17 +206,39 @@ document.querySelectorAll('[data-install]').forEach(b => b.addEventListener('cli
   location.hash = '#install';
   document.getElementById('inst_note').innerHTML = 'Your browser didn\'t offer a one-click install. Open the browser menu (⋮ or ⋯) and choose <b>Install app</b> / <b>Add to Home screen</b> - or use Chrome or Edge.';
 }));
-// --- plans from the server, so prices always match the app
+// --- plans from the server, in the visitor's own currency (guessed from the device, changeable)
 const SYM = { ZAR: 'R', NGN: '₦', USD: '$', GHS: 'GH₵', KES: 'KSh ' };
-fetch('/api/public/plans').then(r => r.json()).then(d => {
-  document.getElementById('cur').textContent = d.currency;
-  const m = n => (SYM[d.currency] || d.currency + ' ') + Number(n).toLocaleString();
-  document.getElementById('plans_box').innerHTML = d.plans.map(p => `<div class="plan ${p.id}">${p.id === 'gold' ? '<span class="pop">Most popular</span>' : ''}
-    <h3>${p.id === 'free' ? '🌱' : p.id === 'gold' ? '🥇' : '💎'} ${p.name}</h3><div class="small">${p.tagline}</div>
-    <div class="price">${p.monthly ? m(p.monthly) + ' <small>/month</small>' : 'Free'}</div>
-    <div class="small">${p.monthly ? 'or ' + m(p.yearly) + ' a year' : 'forever'}</div>
-    <ul>${p.card.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('');
-}).catch(() => {});
+const TZ = {'Africa/Lagos':'NG','Africa/Johannesburg':'ZA','Africa/Accra':'GH','Africa/Nairobi':'KE','Africa/Cairo':'EG',
+  'Africa/Casablanca':'MA','Africa/Douala':'CM','Africa/Kampala':'UG','Africa/Dar_es_Salaam':'TZ','Africa/Harare':'ZW',
+  'Africa/Lusaka':'ZM','Africa/Gaborone':'BW','Africa/Windhoek':'NA','Africa/Kigali':'RW','Africa/Addis_Ababa':'ET',
+  'Africa/Blantyre':'MW','Africa/Maputo':'MZ','Africa/Luanda':'AO','Africa/Dakar':'SN','Africa/Abidjan':'CI','Africa/Freetown':'SL',
+  'Africa/Monrovia':'LR','Africa/Banjul':'GM','Indian/Mauritius':'MU','Africa/Maseru':'LS','Africa/Mbabane':'SZ',
+  'Europe/London':'GB','America/New_York':'US','America/Chicago':'US','America/Denver':'US','America/Los_Angeles':'US',
+  'America/Toronto':'CA','Australia/Sydney':'AU','Asia/Dubai':'AE','Asia/Riyadh':'SA','Asia/Kolkata':'IN','Asia/Karachi':'PK',
+  'Europe/Paris':'FR','Europe/Berlin':'DE','Europe/Madrid':'ES','Europe/Rome':'IT','Europe/Amsterdam':'NL','Europe/Dublin':'IE',
+  'Europe/Lisbon':'PT','Europe/Brussels':'BE'};
+function guessCountry() {
+  try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (TZ[tz]) return TZ[tz]; } catch (e) {}
+  const m = (navigator.language || '').match(/-([A-Z]{2})$/i); return m ? m[1].toUpperCase() : '';
+}
+const CURS = ['USD','ZAR','NGN','KES','GHS','EUR','GBP','XOF','XAF','EGP','UGX','TZS','ZMW','BWP','RWF','CAD','AUD','AED','INR'];
+function loadPlans(q) {
+  fetch('/api/public/plans?' + q).then(r => r.json()).then(d => {
+    const sel = document.getElementById('cursel');
+    sel.innerHTML = [...new Set([d.currency, ...CURS])].map(c => `<option ${c === d.currency ? 'selected' : ''}>${c}</option>`).join('');
+    const ex = d.plans[1].exact;
+    document.getElementById('curnote').textContent = ex ? `Prices in ${d.currency}.` :
+      `Charged in ${d.plans[1].charged.currency}; ≈ amounts in ${d.currency} use today's exchange rate.`;
+    document.getElementById('plans_box').innerHTML = d.plans.map(p => `<div class="plan ${p.id}">${p.id === 'gold' ? '<span class="pop">Most popular</span>' : ''}
+      <h3>${p.id === 'free' ? '🌱' : p.id === 'gold' ? '🥇' : '💎'} ${p.name}</h3><div class="small">${p.tagline}</div>
+      <div class="price">${p.id === 'free' ? 'Free' : p.monthly_text + ' <small>/month</small>'}</div>
+      <div class="small">${p.id === 'free' ? 'forever' : 'or ' + p.yearly_text + ' a year'}</div>
+      <ul>${p.card.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('');
+  }).catch(() => {});
+}
+let saved = ''; try { saved = localStorage.getItem('pipdesk_cur') || ''; } catch (e) {}
+loadPlans(saved ? 'currency=' + saved : 'currency=auto&country=' + guessCountry());
+document.getElementById('cursel').addEventListener('change', e => { try { localStorage.setItem('pipdesk_cur', e.target.value); } catch (err) {} loadPlans('currency=' + e.target.value); });
 </script>
 </body>
 </html>

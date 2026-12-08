@@ -1,7 +1,11 @@
 // Sigma plans: pricing page, usage, subscription management, upgrade prompts, owner tools.
 // Uses helpers from index.html: $, esc, toast, api, post, Sigma.
 (function () {
-  const P = { period: 'monthly', data: null, owner: false };
+  const P = { period: 'monthly', data: null, owner: false, cur: null };
+  const CURS = [['USD', 'US dollar'], ['ZAR', 'SA rand'], ['NGN', 'Naira'], ['KES', 'Kenyan shilling'], ['GHS', 'Cedi'],
+    ['EUR', 'Euro'], ['GBP', 'Pound'], ['XOF', 'CFA franc (West)'], ['XAF', 'CFA franc (Central)'], ['EGP', 'Egyptian pound'],
+    ['UGX', 'Ugandan shilling'], ['TZS', 'Tanzanian shilling'], ['ZMW', 'Kwacha'], ['BWP', 'Pula'], ['RWF', 'Rwandan franc'],
+    ['CAD', 'Canadian dollar'], ['AUD', 'Australian dollar'], ['AED', 'Dirham'], ['INR', 'Rupee']];
   const SYM = { ZAR: 'R', NGN: '₦', USD: '$', GHS: 'GH₵', KES: 'KSh ' };
   const money = (cur, n) => (SYM[cur] || cur + ' ') + Number(n).toLocaleString();
   const day = ts => new Date(ts * 1000).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
@@ -23,7 +27,7 @@
     const me = window.Sigma ? await Sigma.me().catch(() => null) : null;
     P.owner = !!(me && me.owner);
     let d;
-    try { d = await api('/api/plans'); } catch (e) { $('#pl_body').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
+    try { d = await api('/api/plans' + (P.cur ? '?currency=' + P.cur : '')); } catch (e) { $('#pl_body').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
     P.data = d;
     draw();
     if (P.owner) owner();
@@ -61,16 +65,17 @@
         ${meter('Ask Sigma', d.usage.chat)}${meter('Chart analyses', d.usage.analysis)}${meter('Deep analyses', d.usage.deep)}</div></div>`;
     if (sub && sub.status === 'active') head += `<div class="row-r"><button class="ghost" id="pl_card">Change card</button><button class="ghost danger" id="pl_cancel">Cancel subscription</button></div>`;
     const cards = d.plans.map(p => {
-      const price = yearly ? p.yearly : p.monthly, isMine = p.id === mine;
+      const isMine = p.id === mine;
       const btn = p.id === 'free' ? (isMine ? '<button class="ghost" disabled>Your plan</button>' : '<button class="ghost" disabled>Included</button>')
         : isMine && sub && sub.status === 'active' && sub.period === P.period ? '<button class="ghost" disabled>Your plan</button>'
         : !d.billing ? '<button disabled>Opens at launch</button>'
         : `<button class="${p.id}" data-buy="${p.id}">${isMine ? 'Renew' : (mine === 'platinum' && p.id === 'gold' ? 'Switch to Gold' : 'Get ' + esc(p.name))}</button>`;
       const per = p.id === 'free' ? '' : `<span class="muted">/${yearly ? 'year' : 'month'}</span>`;
-      const save = yearly && p.monthly ? `<div class="save">2 months free - ${money(cur, p.monthly * 12 - p.yearly)} saved</div>` : (p.monthly ? `<div class="save muted">or ${money(cur, p.yearly)}/year (2 months free)</div>` : '<div class="save muted">Free forever</div>');
+      const save = p.id === 'free' ? '<div class="save muted">Free forever</div>' : yearly ? '<div class="save">2 months free</div>'
+        : `<div class="save muted">or ${esc(p.yearly_text)}/year (2 months free)</div>`;
       return `<div class="pc ${p.id} ${p.id === 'gold' ? 'pop' : ''} ${isMine ? 'mine' : ''}">${p.id === 'gold' ? '<div class="tag">Most popular</div>' : ''}
         <h3>${ICON[p.id]} ${esc(p.name)}</h3><div class="muted small">${esc(p.tagline)}</div>
-        <div class="price">${p.monthly ? money(cur, price) : 'Free'} ${per}</div>${save}
+        <div class="price ${p.exact ? '' : 'approx'}">${p.id === 'free' ? 'Free' : esc(yearly ? p.yearly_text : p.monthly_text)} ${per}</div>${save}
         ${btn}
         ${p.id === 'gold' ? '<div class="plus">Everything in Free, plus:</div>' : p.id === 'platinum' ? '<div class="plus">Everything in Gold, plus:</div>' : ''}
         <ul>${(p.card || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
@@ -78,10 +83,13 @@
     const table = `<table class="cmp"><thead><tr><th></th>${d.plans.map(p => `<th>${ICON[p.id]} ${esc(p.name)}</th>`).join('')}</tr></thead>
       <tbody>${d.features.map(f => `<tr><td>${esc(f.label)}</td>${f.values.map(v => `<td>${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     $('#pl_body').innerHTML = head +
-      `<div class="per"><button class="tfb ${yearly ? '' : 'on'}" data-per="monthly">Monthly</button><button class="tfb ${yearly ? 'on' : ''}" data-per="yearly">Yearly · 2 months free</button></div>
+      `<div class="per"><button class="tfb ${yearly ? '' : 'on'}" data-per="monthly">Monthly</button><button class="tfb ${yearly ? 'on' : ''}" data-per="yearly">Yearly · 2 months free</button>
+         <select id="pl_cur" title="Currency">${CURS.map(([c, n]) => `<option value="${c}" ${c === cur ? 'selected' : ''}>${c} · ${n}</option>`).join('')}
+         ${CURS.some(x => x[0] === cur) ? '' : `<option value="${esc(cur)}" selected>${esc(cur)}</option>`}</select></div>
        <div class="pcs">${cards}</div>
        <h3>Compare everything</h3><div class="cmpw">${table}</div>
-       <p class="muted small">Prices in ${esc(cur)}. Payments are processed securely by Paystack for Webpluse Insights - Pipdesk never sees your card.
+       <p class="muted small">${d.plans[1].exact ? `Prices in ${esc(cur)}.` : `You'll be charged in ${esc(d.plans[1].charged.currency)}; the ≈ amount in ${esc(cur)} uses today's exchange rate and your bank may differ slightly.`}
+       Payments are processed securely by Paystack for Webpluse Insights - Pipdesk never sees your card.
        Cancel any time: you keep your plan until the end of the period you paid for.</p>
        <p class="disc">⚠️ ${esc(d.disclaimer || '')} Plans pay for community access and the analysis tools - not for trade calls.</p>`;
   }
@@ -106,13 +114,17 @@
     toast(`${esc(message)} <b>See ${n} →</b>`, 'plans');
   };
 
+  document.addEventListener('change', e => {
+    if (e.target.id === 'pl_cur') { P.cur = e.target.value; try { localStorage.setItem('pipdesk_cur', P.cur); } catch (err) {} load(); }
+  });
+  try { P.cur = localStorage.getItem('pipdesk_cur'); } catch (e) {}
   document.addEventListener('click', async e => {
     const t = e.target;
     const per = t.closest('.per button'); if (per) { P.period = per.dataset.per; return draw(); }
     const buy = t.closest('[data-buy]');
     if (buy) {
       buy.disabled = true; buy.textContent = 'Opening Paystack…';
-      try { const r = await post('/api/billing/checkout', { plan: buy.dataset.buy, period: P.period }); location.href = r.url; }
+      try { const r = await post('/api/billing/checkout', { plan: buy.dataset.buy, period: P.period, currency: P.data.currency }); location.href = r.url; }
       catch (err) { toast(esc(err.message)); draw(); }
       return;
     }

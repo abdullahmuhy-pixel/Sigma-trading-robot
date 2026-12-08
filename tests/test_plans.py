@@ -118,7 +118,7 @@ def test_switching_plan_stops_old_subscription(fresh, monkeypatch):
 def test_status_page_and_catalogue(fresh):
     with members.run_as(FREE):
         plans.use("chat")
-        st = plans.status()
+        st = plans.status("ZAR")
     assert st["plan"] == "free" and st["usage"]["chat"] == {"used": 1, "limit": 3}
     assert [p["monthly"] for p in st["plans"]] == [0, 149, 399] and st["plans"][2]["yearly"] == 3990
     assert all(len(f["values"]) == 3 for f in st["features"]) and st["billing"]

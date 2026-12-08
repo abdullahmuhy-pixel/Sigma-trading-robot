@@ -77,7 +77,10 @@ SIGNUPS_OPEN = (_get("SIGNUPS_OPEN", "false") or "false").lower() in ("1", "true
 
 # --- Subscriptions (Paystack, through Webpluse Insights) ------------------------
 PAYSTACK_SECRET_KEY = (_get("PAYSTACK_SECRET_KEY") or "").strip()      # sk_test_... / sk_live_... - Render only
-BILLING_CURRENCY = (_get("BILLING_CURRENCY", "ZAR") or "ZAR").strip().upper()   # your Paystack account's currency
+BILLING_CURRENCY = (_get("BILLING_CURRENCY", "ZAR") or "ZAR").strip().upper()   # your Paystack account's main currency
+# every currency your Paystack account can charge in: a South African account = "ZAR";
+# a Nigerian account = "NGN,USD" (USD needs a Zenith USD domiciliary account linked in Paystack)
+BILLING_CURRENCIES = (_get("BILLING_CURRENCIES") or BILLING_CURRENCY).strip().upper()
 # --- Company details shown on the legal pages (set in Render; empty = "available on request") -------------
 COMPANY_NAME = _get("COMPANY_NAME", "Webpluse Insights") or "Webpluse Insights"
 COMPANY_REG_ZA = (_get("COMPANY_REG_ZA") or "").strip()        # CIPC registration number

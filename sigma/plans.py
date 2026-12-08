@@ -43,14 +43,8 @@ PLANS: dict[str, dict] = {
     },
 }
 
-# Prices in each currency's main unit. Yearly = 10 months (2 months free).
-PRICES = {
-    "ZAR": {"gold": 149, "platinum": 399},
-    "NGN": {"gold": 9900, "platinum": 24900},
-    "USD": {"gold": 9, "platinum": 24},
-    "GHS": {"gold": 120, "platinum": 320},
-    "KES": {"gold": 1200, "platinum": 3200},
-}
+# Prices live in pricing.py (US dollar base, fixed local prices, everyone's own currency).
+from .pricing import LOCAL_PRICES as PRICES  # noqa: E402  (kept for older callers)
 YEAR_MONTHS = 10
 
 # What the pricing page lists (✓ / ✗ / text per plan), in order.
@@ -190,20 +184,26 @@ def signal_filter(alias: str = "a") -> tuple[str, list]:
     return cond, params
 
 
-def status() -> dict:
-    """What the signed-in person sees on the Plans page: their plan, today's usage, the catalogue."""
-    from . import config
+def status(currency: str | None = None) -> dict:
+    """What the signed-in person sees on the Plans page: their plan, today's usage, the catalogue -
+    priced in their own currency (from their profile country, or the one they picked)."""
+    from . import config, pricing
     u = members.current()
     plan = effective(u)
-    cur = (config.BILLING_CURRENCY or "ZAR").upper()
-    prices = PRICES.get(cur, PRICES["USD"])
+    if currency:                                   # the member picked a currency
+        cur = currency.upper()
+    elif u:                                        # from the country on their profile
+        cur = pricing.currency_for(u.get("country"))
+    else:                                          # the owner: the Paystack account's own currency
+        cur = (config.BILLING_CURRENCY or "ZAR").upper()
+    t = pricing.table(cur)
+    cur = t["currency"]
     return {
         "plan": plan, "plan_until": (u or {}).get("plan_until"),
         "usage": {f: {"used": used(f), "limit": PLANS[plan][f]} for f in ("chat", "analysis", "deep")},
-        "currency": cur,
+        "currency": cur, "symbol": t["symbol"], "billing_currencies": t["billing_currencies"],
         "plans": [{"id": p, "name": PLANS[p]["name"], "tagline": PLANS[p]["tagline"], "card": CARDS[p],
-                   "monthly": 0 if p == "free" else prices[p],
-                   "yearly": 0 if p == "free" else prices[p] * YEAR_MONTHS} for p in ORDER],
+                   **t["plans"][p]} for p in ORDER],
         "features": [{"label": f[0], "values": list(f[1:])} for f in FEATURES],
         "billing": bool(config.PAYSTACK_SECRET_KEY),
     }

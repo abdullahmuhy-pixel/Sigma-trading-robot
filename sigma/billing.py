@@ -47,29 +47,30 @@ def _call(method: str, path: str, body: dict | None = None) -> dict:
     return js.get("data") or {}
 
 
-def amount(plan: str, period: str) -> int:
-    """In the currency's smallest unit (cents / kobo)."""
-    cur = config.BILLING_CURRENCY
-    monthly = plans.PRICES.get(cur, plans.PRICES["USD"])[plan]
-    return int(round((monthly * plans.YEAR_MONTHS if period == "yearly" else monthly) * 100))
+def amount(plan: str, period: str, cur: str | None = None) -> int:
+    """What a member whose own currency is `cur` is charged, in the charge currency's smallest unit."""
+    from . import pricing
+    return pricing.charge(plan, period, (cur or config.BILLING_CURRENCY).upper())[1]
 
 
-def plan_code(plan: str, period: str) -> str:
-    """The Paystack plan for this tier/period/price, created on first use and remembered."""
-    key = f"{plan}:{period}:{config.BILLING_CURRENCY}:{amount(plan, period)}"
+def plan_code(plan: str, period: str, pay: str | None = None, amt: int | None = None) -> str:
+    """The Paystack plan for this tier/period/currency/price, created on first use and remembered."""
+    pay = pay or config.BILLING_CURRENCY
+    amt = amt if amt is not None else amount(plan, period, pay)
+    key = f"{plan}:{period}:{pay}:{amt}"
     codes = db.kv_get("paystack_plans") or {}
     if key in codes:
         return codes[key]
-    d = _call("POST", "/plan", {"name": f"Pipdesk {plans.PLANS[plan]['name']} ({period})",
-                                "interval": PERIODS[period][0], "amount": amount(plan, period),
-                                "currency": config.BILLING_CURRENCY,
+    d = _call("POST", "/plan", {"name": f"Pipdesk {plans.PLANS[plan]['name']} ({period}, {pay})",
+                                "interval": PERIODS[period][0], "amount": amt,
+                                "currency": pay,
                                 "description": f"Pipdesk trading community - {plans.PLANS[plan]['name']} plan, billed {period}"})
     codes[key] = d["plan_code"]
     db.kv_set("paystack_plans", codes)
     return d["plan_code"]
 
 
-def checkout(user: dict, plan: str, period: str) -> dict:
+def checkout(user: dict, plan: str, period: str, currency: str | None = None) -> dict:
     if plan not in ("gold", "platinum") or period not in PERIODS:
         raise BillingError("Choose Gold or Platinum, monthly or yearly.")
     if not user or not user.get("id") or not user.get("email"):
@@ -78,10 +79,13 @@ def checkout(user: dict, plan: str, period: str) -> dict:
     sub = db.q1("SELECT * FROM subscriptions WHERE user_id=?", (user["id"],))
     if sub and sub["status"] == "active" and cur == plan and sub["period"] == period:
         raise BillingError(f"You're already on {plans.PLANS[plan]['name']}.")
+    from . import pricing
+    mine = (currency or pricing.currency_for(user.get("country"))).upper()
+    pay, amt = pricing.charge(plan, period, mine)
     d = _call("POST", "/transaction/initialize", {
-        "email": user["email"], "amount": amount(plan, period), "currency": config.BILLING_CURRENCY,
-        "plan": plan_code(plan, period), "callback_url": f"{config.PUBLIC_URL}/billing/return",
-        "metadata": {"user_id": user["id"], "plan": plan, "period": period,
+        "email": user["email"], "amount": amt, "currency": pay,
+        "plan": plan_code(plan, period, pay, amt), "callback_url": f"{config.PUBLIC_URL}/billing/return",
+        "metadata": {"user_id": user["id"], "plan": plan, "period": period, "currency": pay, "amount": amt,
                      "custom_fields": [{"display_name": "Plan", "variable_name": "plan",
                                         "value": f"Pipdesk {plans.PLANS[plan]['name']} ({period})"}]}})
     return {"url": d["authorization_url"], "reference": d["reference"]}
@@ -122,8 +126,17 @@ def apply_payment(tx: dict) -> dict | None:
     if not uid or plan not in ("gold", "platinum") or period not in PERIODS:
         log.warning("payment %s: can't match it to a member", ref)
         return None
-    paid = (tx.get("amount") or 0)
-    if paid < amount(plan, period) * 0.98 or (tx.get("currency") or config.BILLING_CURRENCY) != config.BILLING_CURRENCY:
+    from . import pricing
+    paid, cur = (tx.get("amount") or 0), (tx.get("currency") or config.BILLING_CURRENCY).upper()
+    old_sub = sub or db.q1("SELECT * FROM subscriptions WHERE user_id=?", (uid,))
+    if meta.get("amount") and (meta.get("currency") or "").upper() == cur:
+        expected = int(meta["amount"])                       # the price quoted at checkout
+    elif old_sub and (old_sub.get("currency") or "").upper() == cur and old_sub.get("amount") \
+            and old_sub["plan"] == plan and old_sub["period"] == period:
+        expected = int(round(old_sub["amount"] * 100))         # a renewal at the subscribed price
+    else:
+        expected = pricing.charge(plan, period, cur)[1]
+    if cur not in pricing.billing_currencies() or paid < expected * 0.98:
         log.warning("payment %s: amount %s %s doesn't match %s %s", ref, paid, tx.get("currency"), plan, period)
         return None
     now = time.time()
