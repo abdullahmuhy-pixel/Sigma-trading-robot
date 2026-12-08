@@ -181,6 +181,15 @@ body.member .owner-only{display:none!important}
 .like.on{color:#f472b6;border-color:#f472b6}
 .ldt{display:flex;flex-direction:column;gap:6px}
 .modal .card.wide{width:min(760px,100%)}.chk{display:flex!important;gap:8px;align-items:center;color:var(--text)!important}.chk input{width:auto!important}
+.phead{display:flex;gap:16px;align-items:center;margin:6px 0 10px}.phead h2{margin:0;font-size:22px}.phead .who{flex:1;min-width:0}
+.av.lg{width:84px;height:84px;font-size:32px;flex:none}.bstrip{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;font-size:20px;align-items:center}
+.pbio{line-height:1.5}.ptabs{margin:14px 0 6px}.lv.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+.spark{width:100%;height:120px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.spark path{fill:none;stroke-width:2.5}
+.spark path.up{stroke:var(--up)}.spark path.down{stroke:var(--down)}.spark .zero{stroke:var(--line);stroke-dasharray:4 4}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bdgc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:3px;opacity:.5;filter:grayscale(1)}
+.bdgc.on{opacity:1;filter:none;border-color:#a16207;box-shadow:0 0 18px #f5b83d14}.bdgc .bi{font-size:28px}.prog-t{font:600 11px var(--mono);color:var(--accent);margin-top:4px}
+#sideme{cursor:pointer}
 .glist{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
 .gcard{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);text-decoration:none}
 .gcard:hover{border-color:#3a4252}.gcard .rk{width:30px;text-align:center;font:700 15px var(--mono);color:var(--dim)}
@@ -536,6 +545,8 @@ body.member .owner-only{display:none!important}
     <div class="sub" id="s-cal"></div>
     <div class="sub" id="s-src"></div>
   </div></section>
+  <section class="page" id="page-profile"><div class="wrap ideas" id="pf_page"></div></section>
+
   <section class="page" id="page-plans"><div class="wrap plans">
     <div id="pl_owner"></div><div id="pl_body"><p class="muted">Loading…</p></div>
   </div></section>
@@ -607,11 +618,11 @@ const dirTxt=(d,o)=>`<span class="${d>0?'long':'short'}">${esc(o||(d>0?'BUY':'SE
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString('en-ZA',{timeZone:TZ})+' SAST',1000);
 
 // ---------------- pages (each has its own address: #chat, #chart, #paper, #markets)
-const PAGES=['home','community','ideas','groups','leaders','plans','chat','chart','paper','markets','bot'];
-function show(){const p=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+const PAGES=['home','profile','community','ideas','groups','leaders','plans','chat','chart','paper','markets','bot'];
+function show(){const h=location.hash.slice(1);const p=h.startsWith('@')?'profile':PAGES.includes(h)?h:'home';
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
   document.querySelectorAll('#nav a,#tabbar a,.cmseg a').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(a.dataset.g||'').split(' ').includes(p)));
-  document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`);$('#ptitle').textContent=nl?nl.textContent:'';
+  document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`);$('#ptitle').textContent=nl?nl.textContent:(p==='profile'?'@'+decodeURIComponent(h.slice(1)):'');
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
   if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
 window.addEventListener('hashchange',show);
@@ -701,6 +712,8 @@ $('#burger').onclick=()=>openMenu(true);$('#sideclose').onclick=()=>openMenu(fal
 $('#tabmore').onclick=e=>{e.preventDefault();openMenu(true)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)});
 $('#side_prof').onclick=()=>{openMenu(false);openProfile(false)};
+window.openProfile=openProfile;
+$('#sideme').onclick=async()=>{const p=await myProfile().catch(()=>null);if(p&&p.username){openMenu(false);location.hash='#@'+p.username}};
 $('#side_out').onclick=()=>$('#signout').onclick();
 async function drawSideMe(){const p=await myProfile().catch(()=>null);avatarHTML($('#side_av'),p);
   if(p){$('#side_name').textContent=p.display_name||'@'+p.username;$('#side_sub').textContent='@'+p.username}drawPlanBadge()}

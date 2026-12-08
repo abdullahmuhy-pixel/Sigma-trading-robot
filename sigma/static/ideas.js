@@ -175,7 +175,10 @@
   function drawFilters() { document.querySelectorAll('#id_filters button').forEach(b => b.classList.toggle('on', b.dataset.f === I.filter)); }
   document.addEventListener('click', async e => {
     const t = e.target;
-    const tl = t.closest('.tlink'); if (tl) { e.preventDefault(); return openTrader(tl.dataset.u); }
+    const tl = t.closest('.tlink');
+    if (tl) { e.preventDefault(); if (!tl.dataset.u) return; ['#gview', '#trd'].forEach(m => $(m) && $(m).classList.remove('on')); location.hash = '#@' + tl.dataset.u; return; }
+    const pt = t.closest('.ptabs button'); if (pt) return profTab(pt.dataset.pt);
+    const pg = t.closest('.pgroup'); if (pg) { e.preventDefault(); if (window.SigmaGroups) SigmaGroups.open(pg.dataset.g); return; }
     const f = t.closest('#id_filters button'); if (f) { I.filter = f.dataset.f; drawFilters(); return load(false); }
     if (t.id === 'id_more') return load(true);
     if (t.id === 'id_new' || t.id === 'id_new2') return openComposer();
@@ -212,7 +215,62 @@
       (rows.length ? rows.map(card).join('') : '<p class="muted">No trades posted yet.</p>');
     const b = $('#gt_new'); if (b) b.onclick = () => openComposer(g);
   }
-  window.SigmaIdeas = { init: initIdeas, leaders: loadLeaders, trader: openTrader, groupTrades };
+  // ---------------- profile page (#@username): Overview · Ideas · Groups · Badges
+  const P = { d: null, tab: 'overview' };
+  function sparkline(pts) {
+    if (pts.length < 2) return '<p class="muted small">The performance curve appears after two graded trades.</p>';
+    const W = 600, H = 120, ys = pts.map(p => p.r), lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), span = hi - lo || 1;
+    const x = i => (i / (pts.length - 1)) * W, y = v => H - ((v - lo) / span) * (H - 10) - 5;
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.r).toFixed(1)}`).join('');
+    const up = ys[ys.length - 1] >= 0;
+    return `<svg viewBox="0 0 ${W} ${H}" class="spark" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="zero"/>
+      <path d="${d}" class="${up ? 'up' : 'down'}"/></svg><div class="muted small">Cumulative result in R over ${pts.length} graded trades</div>`;
+  }
+  async function openProfile(u) {
+    await who();
+    const box = $('#pf_page');
+    box.innerHTML = '<p class="muted">Loading…</p>';
+    let d;
+    try { d = await api('/api/traders/' + encodeURIComponent(u)); } catch (e) { box.innerHTML = `<div class="box empty"><h4>${esc(e.message)}</h4></div>`; return; }
+    P.d = d; if (P.u !== u) P.tab = 'overview'; P.u = u;
+    const p = d.profile, earned = d.badges.filter(b => b.earned), self = p.id === I.me;
+    $('#ptitle').textContent = '@' + p.username;
+    box.innerHTML = `<div class="phead">${av(p, 'lg')}<div class="who"><h2>${esc(p.display_name || p.username)} ${badge(p)} ${flag(p.country)}</h2>
+        <div class="muted">@${esc(p.username)}${p.experience ? ' · ' + esc(p.experience) : ''}${p.joined ? ' · joined ' + new Date(p.joined).toLocaleDateString([], { month: 'short', year: 'numeric' }) : ''}</div>
+        <div class="bstrip">${earned.slice(0, 8).map(b => `<span title="${esc(b.name)}">${b.icon}</span>`).join('')}${earned.length > 8 ? `<span class="muted small">+${earned.length - 8}</span>` : ''}</div></div>
+        ${self ? '<button class="ghost" id="pf_edit_me">Edit profile</button>' : ''}</div>
+      ${p.bio ? `<p class="pbio">${esc(p.bio)}</p>` : ''}
+      ${(p.markets || []).length ? `<div class="chips">${p.markets.map(m => `<span class="pill">${esc(m)}</span>`).join('')}</div>` : ''}
+      <div class="chips ptabs"><button class="tfb" data-pt="overview">Overview</button><button class="tfb" data-pt="ideas">Ideas (${d.all_time.ideas})</button>
+        <button class="tfb" data-pt="groups">Groups (${d.groups.length})</button><button class="tfb" data-pt="badges">Badges (${earned.length})</button></div>
+      <div id="pf_tab"></div>`;
+    const ed = $('#pf_edit_me'); if (ed && window.openProfile) ed.onclick = () => window.openProfile(false);
+    profTab(P.tab);
+  }
+  function profTab(t) {
+    P.tab = t;
+    document.querySelectorAll('.ptabs button').forEach(b => b.classList.toggle('on', b.dataset.pt === t));
+    const d = P.d, box = $('#pf_tab'); if (!d || !box) return;
+    const stat = (k, v, c = '') => `<div><span>${k}</span><b class="${c}">${v}</b></div>`;
+    const row = x => `<div class="lv">${stat('Graded', x.closed)}${stat('Win rate', x.win_rate == null ? '-' : Math.round(x.win_rate * 100) + '%')}
+      ${stat('Total', r(x.total_r) || '0R', x.total_r >= 0 ? 'long' : 'short')}${stat('Average', x.avg_r == null ? '-' : r(x.avg_r))}</div>`;
+    if (t === 'overview') box.innerHTML = `<h4>Last 30 days</h4>${row(d.last_30d)}<h4>All time</h4>${row(d.all_time)}
+      <div class="lv two">${stat('Current win streak', d.streak.current + (d.streak.current >= 3 ? ' 🔥' : ''))}${stat('Best win streak', d.streak.best)}</div>
+      <h4>Performance</h4>${sparkline(d.curve)}
+      <p class="muted small">Verified by Sigma: every idea and group trade is graded against real prices and can't be edited or deleted once live.
+      Analysis and education, not financial advice.</p>`;
+    if (t === 'ideas') box.innerHTML = d.ideas.length ? d.ideas.map(card).join('') : '<p class="muted">No public ideas yet.</p>';
+    if (t === 'groups') box.innerHTML = d.groups.length ? d.groups.map(g => `<a href="#" class="gcard pgroup" data-g="${esc(g.id)}"><span class="gic">${esc(g.icon)}</span>
+        <span class="nm"><b>${esc(g.name)}</b><span class="muted small">${g.their_role === 'member' ? 'Member' : g.their_role === 'owner' ? '👑 Owner' : '⭐ Admin'} · ${g.members} members</span></span>
+        <span class="num">${g.record.ranked ? `<b>${Math.round((g.record.win_rate || 0) * 100)}%</b><span class="muted small">win rate</span>` : '<span class="muted small">not ranked yet</span>'}</span></a>`).join('')
+      : '<p class="muted">Not in any public groups yet.</p>';
+    if (t === 'badges') box.innerHTML = `<div class="bgrid">${d.badges.map(b => `<div class="bdgc ${b.earned ? 'on' : ''}"><span class="bi">${b.icon}</span>
+        <b>${esc(b.name)}</b><span class="muted small">${esc(b.how)}</span>${b.months ? `<span class="small">${b.months.map(esc).join(', ')}</span>` : ''}
+        ${!b.earned && b.progress ? `<span class="prog-t">${esc(b.progress)}</span>` : ''}</div>`).join('')}</div>`;
+  }
+  window.addEventListener('hashchange', () => { if (location.hash.startsWith('#@')) openProfile(decodeURIComponent(location.hash.slice(2))); });
+  if (location.hash.startsWith('#@')) openProfile(decodeURIComponent(location.hash.slice(2)));
+  window.SigmaIdeas = { init: initIdeas, leaders: loadLeaders, trader: u => { location.hash = '#@' + u; }, groupTrades, profile: openProfile };
   if (location.hash === '#ideas') initIdeas();
   if (location.hash === '#leaders') loadLeaders();
 })();

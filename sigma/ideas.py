@@ -395,8 +395,9 @@ def user_by_name(username: str) -> dict | None:
         return None
     try:
         return db.q1("SELECT id::text id, username, display_name, avatar_url, role, is_verified, country, bio, "
-                     "experience, markets, created_at::text joined FROM public.profiles WHERE lower(username)=lower(?)",
-                     (username,))
+                     "experience, markets, created_at::text joined, created_at, "
+                     "CASE WHEN plan_until IS NULL OR plan_until > now() THEN plan ELSE 'free' END plan "
+                     "FROM public.profiles WHERE lower(username)=lower(?)", (username,))
     except Exception:
         return None
 
@@ -470,10 +471,33 @@ def trader(username: str, viewer: str | None) -> dict | None:
     p = user_by_name(username)
     if not p:
         return None
-    rows = db.q("SELECT * FROM ideas WHERE user_id=? AND hidden=0 AND status<>'withdrawn'", (p["id"],))
+    return profile_page(p, viewer)
+
+
+def profile_page(p: dict, viewer: str | None) -> dict:
+    """Everything the profile's tabs show: overview stats + curve, ideas, groups, badges."""
+    from . import badges, groups
+    uid = p["id"]
+    rows = db.q("SELECT * FROM ideas WHERE user_id=? AND hidden=0 AND status<>'withdrawn'", (uid,))
     month = [r for r in rows if r["created_at"] > time.time() - 30 * 86400]
-    return {"profile": p, "all_time": stats(rows), "last_30d": stats(month),
-            "ideas": feed(viewer, user_id=p["id"], limit=30)}
+    graded = [r for r in rows if r["status"] in CLOSED]
+    best, current = badges.streaks(graded)
+    # groups: the public ones they run or belong to (private groups stay private)
+    my = groups._mine(viewer)
+    try:
+        g_rows = db.q(f"SELECT r.*, m.role member_role FROM {groups.T('group_members')} m JOIN {groups.T('rooms')} r "
+                      f"ON r.id = m.room_id WHERE m.user_id={groups.U()} AND r.kind='group' "
+                      f"AND (r.visibility='public' OR r.id IN ({','.join('?' * len(my)) or 'NULL'}))", (uid, *my))
+    except Exception:
+        g_rows = []
+    gl = [{**groups._card(g, viewer, my), "their_role": g["member_role"]} for g in g_rows]
+    owned = [g for g in gl if g["their_role"] == "owner"]
+    top10 = {b["user_id"] for b in leaderboard(30)[:10]}
+    clean = {k: (str(v) if k == "created_at" and v is not None else v) for k, v in p.items()}
+    return {"profile": clean, "all_time": stats(rows), "last_30d": stats(month),
+            "streak": {"best": best, "current": current},
+            "curve": badges.curve(uid), "badges": badges.for_user(uid, p, owned, top10),
+            "groups": gl, "ideas": feed(viewer, user_id=uid, limit=30)}
 
 
 def leaderboard(days: int = 30, min_closed: int = 3) -> list[dict]:
