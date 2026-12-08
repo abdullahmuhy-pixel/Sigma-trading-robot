@@ -24,6 +24,14 @@ Pipdesk works because traders can be honest here - about wins **and** losses. Th
 
 Group owners and admins set their own rules on top of these, moderate their channels, and must keep their group within these guidelines. Groups may not charge members through Pipdesk or advertise paid access elsewhere. Group trades are paper trades for education.
 
+## Protect yourself
+
+Pipdesk and its staff will never ask you for money or for your passwords. Never send money to another member, and never share your MT5 or broker login. A good win rate, badge or ranking on Pipdesk is a record of paper trades and ideas - not a licence or a promise. If you choose to let someone trade for you, that's your own decision and Pipdesk isn't liable for the result. Report anyone who asks for money or account access.
+
+## Direct messages
+
+Members must accept a message request before anyone can message them. Decline or block anyone you don't want to hear from. The same rules apply in private as in groups: no selling, no asking for money or accounts.
+
 ## Photos and voice notes
 
 Only post images and audio you have the right to share. Selfies and lifestyle posts are welcome; showing off "profits" to lure people into paid schemes is not.

@@ -433,6 +433,7 @@ button.wide{width:100%}
 .dmm span button{min-height:0;padding:0;background:none;color:var(--dim)}.dmm span svg{width:12px;height:12px}
 .dmbar{display:flex;gap:8px;align-items:flex-end}.dmbar textarea{flex:1;resize:none;min-height:40px;max-height:120px}
 a.dot{position:relative}a.dot::after{content:"";position:absolute;top:6px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--down)}
+.safec{width:min(480px,100%)}.sflist{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5}.sflist li{margin:4px 0}
 /* theme switch */
 .themeseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
 .themeseg button{background:none;color:var(--dim);min-height:30px;padding:4px 11px;border-radius:7px;font-weight:500;font-size:13px}
@@ -499,6 +500,20 @@ a.dot{position:relative}a.dot::after{content:"";position:absolute;top:6px;right:
   <label class="chk"><input type="checkbox" id="gc_ok"> I understand my group's trades and win/loss record will be shown and ranked</label>
   <p class="warn small" id="gc_msg"></p>
   <div class="row"><button class="ghost" id="gc_cancel">Cancel</button><button id="gc_go">Create group</button></div>
+</div></div>
+<div id="safem" class="modal"><div class="card safec">
+  <div class="tkh"><b style="font-size:17px" id="sf_title">Before you join</b></div>
+  <div class="notice warnbox"><svg class="i"><use href="#i-shield"/></svg><div><b>Protect your money</b>
+    <ul class="sflist">
+      <li>Pipdesk is for analysis and education. Nothing posted in groups, ideas or messages is financial advice.</li>
+      <li><b>Never send money</b> to anyone to trade for you, or pay for "signals", "account management", "recovery" or "guaranteed profits".</li>
+      <li><b>Never share your MT5 or broker login and password.</b> Some members hand their accounts to traders with good win rates,
+        analysis or badges - if you choose to, that's entirely your own decision and at your own risk. A good record here is not a promise.</li>
+      <li>Pipdesk and its staff will never ask you for money or passwords - not in groups and not in direct messages.</li>
+      <li>Pipdesk isn't responsible or liable for any loss that comes from dealing with other members. Report anyone who asks.</li>
+    </ul></div></div>
+  <label class="chk"><input type="checkbox" id="sf_ok"> I understand and I'll protect my money and accounts</label>
+  <div class="row"><button class="ghost" id="sf_no">Cancel</button><button id="sf_go">Join</button></div>
 </div></div>
 <div id="gview" class="modal"><div class="card wide"><div class="row" style="margin:0 0 6px"><button class="ghost" id="gv_close">Close</button></div><div id="gv_body"></div></div></div>
 <div id="livem" class="modal"><div class="card">
@@ -1047,6 +1062,12 @@ async function loadMeta(){const box=$('#ad_meta_body');let d;
     catch(err){$('#ad_mt5_line').textContent='✗ '+err.message}};
   const sw=async act=>{try{await post('/api/admin/mt5/'+act,{});toast(act==='deploy'?'Switching on - takes a minute':'Switched off');setTimeout(loadMeta,act==='deploy'?20000:1500)}catch(e){toast(esc(e.message))}};
   if($('#ad_on'))$('#ad_on').onclick=()=>sw('deploy');if($('#ad_off'))$('#ad_off').onclick=()=>{if(confirm('Switch the MT5 account off? The bot and copy trading to MT5 stop until you switch it on.'))sw('undeploy')}}
+// safety warning before joining any group (default, public or private)
+window.safetyGate=(name,btn)=>new Promise(res=>{const m=$('#safem');$('#sf_title').textContent=name?`Before you join ${name}`:'Before you start';
+  $('#sf_go').textContent=btn||'Join';$('#sf_ok').checked=false;$('#sf_go').disabled=true;m.classList.add('on');
+  $('#sf_ok').onchange=()=>{$('#sf_go').disabled=!$('#sf_ok').checked};
+  const done=v=>{m.classList.remove('on');res(v)};$('#sf_go').onclick=()=>done(true);$('#sf_no').onclick=()=>done(false);
+  m.onclick=e=>{if(e.target===m)done(false)}});
 $('#me_dm').onclick=e=>{e.preventDefault();window.PDDM&&PDDM.inbox()};
 $('#me_live').onclick=e=>{e.preventDefault();$('#livem').classList.add('on');liveDraw()};
 $('#lv_close').onclick=()=>$('#livem').classList.remove('on');

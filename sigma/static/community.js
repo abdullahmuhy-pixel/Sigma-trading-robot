@@ -37,6 +37,13 @@
     const { sb, session } = await Sigma.ready;
     if (!sb || !session) { $('#cm_msgs').innerHTML = '<p class="muted pad">Sign in with your Pipdesk account to join the community.</p>'; return; }
     C.sb = sb; C.me = session.user.id;
+    // everyone is in General from sign-up: show the safety warning the first time they open the community
+    const seen = 'pd_safety:' + C.me;
+    let ok = false; try { ok = !!localStorage.getItem(seen); } catch (e) { }
+    if (!ok) {
+      if (!(await window.safetyGate('the Pipdesk community', 'Enter the community'))) { C.starting = false; location.hash = '#home'; return; }
+      try { localStorage.setItem(seen, '1'); } catch (e) { }
+    }
     const me = await Sigma.me(); C.owner = !!(me && me.owner); C.staff = C.owner || ['admin', 'moderator'].includes(me && me.role);
     let plan = C.staff ? 'platinum' : ((me && me.plan) || 'free');
     if (plan !== 'free' && me.plan_until && me.plan_until * 1000 < Date.now()) plan = 'free';
@@ -366,15 +373,18 @@
   }
 
   // ----- events
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
     const room = e.target.closest('#cm_rooms .room'); if (room) return openRoom(room.dataset.room);
     if (e.target.id === 'cm_more') return loadMore(false);
     if (e.target.id === 'cm_noreply') { C.replyTo = null; return drawReply(); }
     if (e.target.id === 'cm_unatt') return clearPending();
     if (e.target.id === 'cm_join') {
-      const gid = e.target.dataset.g; e.target.disabled = true;
+      const gid = e.target.dataset.g, btn = e.target;
+      const g = (C.all || []).find(x => x.id === gid);
+      if (!(await window.safetyGate(g ? g.name : 'this group'))) return;
+      btn.disabled = true;
       return post(`/api/groups/${gid}/join`, {}).then(async () => { toast('Joined!'); await loadRooms(); await openRoom(C.room.id); })
-        .catch(err => { e.target.disabled = false; if (!err.plan) toast(esc(err.message)); });
+        .catch(err => { btn.disabled = false; if (!err.plan) toast(esc(err.message)); });
     }
     if (e.target.id === 'cm_mic') return toggleMic();
     if (e.target.id === 'cm_pick') return document.body.classList.toggle('rooms-open');

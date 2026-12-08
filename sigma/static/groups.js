@@ -142,6 +142,7 @@
   }
 
   async function joinCode(code) {
+    if (!(await window.safetyGate('this group'))) { if (location.hash.startsWith('#join=')) location.hash = '#groups'; return; }
     try {
       const g = await post('/api/groups-join', { code });
       toast(`Welcome to ${esc(g.name)}!`);
@@ -175,7 +176,7 @@
     if (ga) {
       const g = G.cur, k = ga.dataset.gact;
       try {
-        if (k === 'join') { await post(`/api/groups/${g.id}/join`, {}); toast(`You joined ${esc(g.name)}`); if (window.SigmaCommunity) SigmaCommunity.refresh(); openGroup(g.id); load(); }
+        if (k === 'join') { if (!(await window.safetyGate(g.name))) return; await post(`/api/groups/${g.id}/join`, {}); toast(`You joined ${esc(g.name)}`); if (window.SigmaCommunity) SigmaCommunity.refresh(); openGroup(g.id); load(); }
         if (k === 'leave' && confirm(`Leave ${g.name}?`)) { await post(`/api/groups/${g.id}/leave`, {}); toast('You left the group'); if (window.SigmaCommunity) SigmaCommunity.refresh(); openGroup(g.id); load(); }
         if (k === 'chat' || k === 'peek') { $('#gview').classList.remove('on'); if (window.SigmaCommunity) SigmaCommunity.open(g.id); }
       } catch (err) { toast(esc(err.message)); }
