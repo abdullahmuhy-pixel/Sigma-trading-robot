@@ -159,8 +159,21 @@
       : `<div class="box empty"><h4>No verified live accounts yet</h4><p class="muted">Real-money MT5 accounts connected read-only appear here after ${d.min_trades} closed trades,
          ranked by time-weighted return. Platinum members can connect one from Me → Verified MT5 account.</p></div>`;
   }
+  async function loadPractice() {
+    $('#ld_days').querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.d === I.days));
+    $('#ld_list').innerHTML = '<p class="muted">Loading…</p>';
+    let d;
+    try { d = await api('/api/leaderboard/practice?days=' + I.days); } catch (e) { $('#ld_list').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
+    $('#ld_list').innerHTML = d.rows.length ? `<div class="ldt">${d.rows.map(x => `
+      <a href="#" class="ldr tlink" data-u="${esc(x.username)}"><span class="rk ${x.rank <= 3 ? 'top' : ''}">${x.rank <= 3 ? ['🥇', '🥈', '🥉'][x.rank - 1] : x.rank}</span>
+        ${av(x)}<span class="nm"><b>${esc(x.display_name || x.username)}</b> ${badge(x)} ${flag(x.country)}<span class="muted small">@${esc(x.username)} · ${x.trades} trades · PF ${x.profit_factor == null ? '-' : x.profit_factor}</span></span>
+        <span class="num"><b class="${x.total_r >= 0 ? 'long' : 'short'}">${r(x.total_r)}</b><span class="muted small">${Math.round((x.win_rate || 0) * 100)}% wins · DD ${x.max_drawdown_r}R</span></span></a>`).join('')}</div>`
+      : `<div class="box empty"><h4>No ranked practice traders yet</h4><p class="muted">Members appear here after ${d.min_trades} closed practice trades in the period.
+         Place them from Practice → New trade; they fill at live prices and are graded automatically.</p></div>`;
+  }
   async function loadLeaders() {
     if (I.board === 'live') return loadLive();
+    if (I.board === 'practice') return loadPractice();
     $('#ld_days').querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.d === I.days));
     $('#ld_list').innerHTML = '<p class="muted">Loading…</p>';
     let d;
@@ -195,7 +208,9 @@
     $('#ld_days').style.display = I.board === 'live' ? 'none' : '';
     const n = $('#ld_note');
     if (n) { n.dataset.ideas = n.dataset.ideas || n.textContent;
-      n.textContent = I.board === 'live' ? 'Real-money MT5 accounts connected read-only, ranked by time-weighted return (deposits don\'t count). Past results don\'t guarantee future ones.' : n.dataset.ideas; }
+      n.textContent = I.board === 'live' ? 'Real-money MT5 accounts connected read-only, ranked by time-weighted return (deposits don\'t count). Past results don\'t guarantee future ones.'
+        : I.board === 'practice' ? 'Practice trades placed in Pipdesk: filled at live prices, closed at real stop and target hits, ranked by total R. Paper money - results don\'t guarantee future ones.'
+        : n.dataset.ideas; }
   }
   // ---------------- events
   function drawFilters() { document.querySelectorAll('#id_filters button').forEach(b => b.classList.toggle('on', b.dataset.f === I.filter)); }
@@ -213,7 +228,7 @@
     if (t.id === 'ic_post') return submit();
     if (t.id === 'ic_cancel' || t.id === 'icomp') return $('#icomp').classList.remove('on');
     if (t.id === 'trd_close' || t.id === 'trd') return $('#trd').classList.remove('on');
-    const ld = t.closest('#ld_days button'); if (ld) { I.days = +ld.dataset.d; I.board = 'ideas'; drawBoard(); return loadLeaders(); }
+    const ld = t.closest('#ld_days button'); if (ld) { I.days = +ld.dataset.d; if (I.board === 'live') I.board = 'ideas'; drawBoard(); return loadLeaders(); }
     const lk = t.closest('#ld_kind button'); if (lk) { I.board = lk.dataset.k; drawBoard(); return loadLeaders(); }
     const act = t.closest('.idea .ifoot button'); if (act) {
       const art = act.closest('.idea'), id = +art.dataset.id, k = act.dataset.act;
@@ -293,6 +308,17 @@
       ${months.length ? `<div class="chips" style="margin-top:8px">${months.map(([m, v]) => `<span class="pill ${v >= 0 ? 'off' : ''}">${m}: ${pctx(v)}</span>`).join('')}</div>` : ''}
       <div class="muted small" style="margin-top:6px">Returns are time-weighted (deposits don't count as profit). Real past results don't guarantee future ones.</div></div>`;
   }
+  function practiceHTML(p) {
+    if (!p || !p.trades) return '';
+    const st = (k, v, c = '') => `<div><span>${k}</span><b class="${c}">${v}</b></div>`;
+    const months = Object.entries(p.monthly || {}).slice(-6);
+    return `<div class="box practicebox"><h4 style="display:flex;gap:6px;align-items:center"><svg class="i" style="color:var(--accent-ink)"><use href="#i-practice"/></svg>Practice record</h4>
+      <div class="muted small">${p.trades} trades placed in Pipdesk at live prices${p.since ? ' since ' + new Date(p.since * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' }) : ''}${p.top_symbols && p.top_symbols.length ? ' · mostly ' + p.top_symbols.slice(0, 3).map(esc).join(', ') : ''}</div>
+      <div class="lv" style="margin-top:8px">${st('Total', r(p.total_r) || '0R', p.total_r >= 0 ? 'long' : 'short')}${st('Win rate', p.win_rate == null ? '-' : Math.round(p.win_rate * 100) + '%')}
+        ${st('Profit factor', p.profit_factor == null ? '-' : p.profit_factor)}${st('Max drawdown', p.max_drawdown_r + 'R')}</div>
+      ${months.length ? `<div class="chips" style="margin-top:8px">${months.map(([m, v]) => `<span class="pill ${v >= 0 ? 'off' : ''}">${m}: ${r(v)}</span>`).join('')}</div>` : ''}
+      <div class="muted small" style="margin-top:6px">Paper trades: Pipdesk fills them at its own live prices and closes them at real stop and target hits, so they can't be edited or back-filled.</div></div>`;
+  }
   function profTab(t) {
     P.tab = t;
     document.querySelectorAll('.ptabs button').forEach(b => b.classList.toggle('on', b.dataset.pt === t));
@@ -302,7 +328,7 @@
       ${stat('Total', r(x.total_r) || '0R', x.total_r >= 0 ? 'long' : 'short')}${stat('Average', x.avg_r == null ? '-' : r(x.avg_r))}</div>`;
     if (t === 'overview') box.innerHTML = `<h4>Last 30 days</h4>${row(d.last_30d)}<h4>All time</h4>${row(d.all_time)}
       <div class="lv two">${stat('Current win streak', d.streak.current + (d.streak.current >= 3 ? ' 🔥' : ''))}${stat('Best win streak', d.streak.best)}</div>
-      ${d.live ? liveHTML(d.live) : ''}
+      ${practiceHTML(d.practice)}${d.live ? liveHTML(d.live) : ''}
       <h4>Performance on Pipdesk ideas</h4>${sparkline(d.curve)}
       <p class="muted small">Verified by Pipdesk: every idea and group trade is graded against real prices and can't be edited or deleted once live.
       Analysis and education, not financial advice.</p>`;

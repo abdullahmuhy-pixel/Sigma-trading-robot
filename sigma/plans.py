@@ -58,6 +58,7 @@ FEATURES = [
     ("Chart analyses a day", "5", "60", "300"),
     ("Deep analysis (top-down + look-alike history) a day", False, "5", "40"),
     ("Weekly market outlook", False, False, True),
+    ("Practice trading with a public track record + leaderboard", True, True, True),
     ("Verified live MT5 account on your profile (read-only)", False, False, True),
     ("PDF reports of your demo trades", False, True, True),
     ("Sigma's market scan feed & alerts (same for everyone)", True, True, True),
@@ -71,7 +72,7 @@ CARDS = {
              "Ask Sigma, the AI analyst, 3 times a day",
              "5 chart analyses a day",
              "Sigma's market scan feed and alerts",
-             "A demo account to practise on"],
+             "Practice trading with a verified track record on your profile"],
     "gold": ["The Members lounge",
              "Post 10 trade ideas a day and build your verified track record",
              "Gold badge on your profile, ideas and messages",
@@ -200,13 +201,15 @@ def status(currency: str | None = None) -> dict:
         cur = (config.BILLING_CURRENCY or "ZAR").upper()
     t = pricing.table(cur)
     cur = t["currency"]
+    from . import metaapi
+    mt5 = metaapi.enabled()          # the verified-MT5 perk is only listed once MetaApi is switched on
     return {
         "plan": plan, "plan_until": (u or {}).get("plan_until"),
         "usage": {f: {"used": used(f), "limit": PLANS[plan][f]} for f in ("chat", "analysis", "deep")},
         "currency": cur, "symbol": t["symbol"], "billing_currencies": t["billing_currencies"],
-        "plans": [{"id": p, "name": PLANS[p]["name"], "tagline": PLANS[p]["tagline"], "card": CARDS[p],
+        "plans": [{"id": p, "name": PLANS[p]["name"], "tagline": PLANS[p]["tagline"], "card": [c for c in CARDS[p] if mt5 or "MT5" not in c],
                    **t["plans"][p]} for p in ORDER],
-        "features": [{"label": f[0], "values": list(f[1:])} for f in FEATURES],
+        "features": [{"label": f[0], "values": list(f[1:])} for f in FEATURES if mt5 or "MT5" not in f[0]],
         "billing": bool(config.PAYSTACK_SECRET_KEY),
     }
 

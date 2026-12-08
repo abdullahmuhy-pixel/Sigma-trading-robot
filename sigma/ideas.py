@@ -497,7 +497,9 @@ def profile_page(p: dict, viewer: str | None) -> dict:
     clean = {k: (str(v) if k == "created_at" and v is not None else v) for k, v in p.items()}
     from . import live_accounts
     live = live_accounts.public(uid)
-    return {"profile": clean, "all_time": stats(rows), "last_30d": stats(month), "live": live,
+    from . import practice
+    prac = practice.public(uid)
+    return {"profile": clean, "all_time": stats(rows), "last_30d": stats(month), "live": live, "practice": prac,
             "streak": {"best": best, "current": current},
             "curve": badges.curve(uid), "badges": badges.for_user(uid, p, owned, top10, live),
             "groups": gl, "ideas": feed(viewer, user_id=uid, limit=30)}

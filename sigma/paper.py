@@ -159,7 +159,7 @@ def activate_pending() -> None:
     unfilled ones are cancelled at their deadline."""
     now = time.time()
     for t in db.q("SELECT t.*, a.price ref_price FROM trades t LEFT JOIN analyses a ON a.id=t.analysis_id "
-                  "WHERE t.status='pending'"):
+                  "WHERE t.status='pending' AND t.source<>'practice'"):
         deadline = t.get("fill_by") or t["expires_at"]
         try:
             bars = market.candles(t["symbol"], "M1", min(int((now - t["opened_at"]) / 60) + 3, 5000))

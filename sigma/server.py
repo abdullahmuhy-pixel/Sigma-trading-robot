@@ -1460,6 +1460,67 @@ def live_disconnect(request: Request):
     return {"ok": True}
 
 
+# ---------------------------------------------------------------- practice trading (in-app track record)
+def _practice(fn, *a):
+    from . import practice
+    try:
+        return fn(*a)
+    except practice.PracticeError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/practice")
+def practice_mine(request: Request):
+    from . import practice
+    return practice.mine(_user(request)["id"])
+
+
+@app.get("/api/practice/price")
+def practice_price(symbol: str):
+    from .engine import cost_in_price, is_closed_now
+    from .symbols import resolve
+    try:
+        inst = resolve(symbol)
+        px = market.last_price(inst.name, max_age=5)
+    except Exception:
+        raise HTTPException(400, "No live price for this market right now.")
+    return {"symbol": inst.name, "price": px, "spread": cost_in_price(inst, px), "closed": bool(is_closed_now(inst.name))}
+
+
+@app.post("/api/practice/order")
+async def practice_order(request: Request):
+    from . import practice
+    return _practice(practice.place, _user(request)["id"], await request.json())
+
+
+@app.post("/api/practice/{trade_id}/close")
+def practice_close(trade_id: int, request: Request):
+    from . import practice
+    return _practice(practice.close, _user(request)["id"], trade_id)
+
+
+@app.post("/api/practice/{trade_id}/modify")
+async def practice_modify(trade_id: int, request: Request):
+    from . import practice
+    b = await request.json()
+    return _practice(practice.modify, _user(request)["id"], trade_id, b.get("sl"), b.get("tp"))
+
+
+@app.post("/api/practice/visibility")
+async def practice_visibility(request: Request):
+    from . import practice
+    b = await request.json()
+    practice.set_public(_user(request)["id"], bool(b.get("public")))
+    return {"public": bool(b.get("public"))}
+
+
+@app.get("/api/leaderboard/practice")
+def practice_leaderboard(days: int = 30):
+    from . import practice
+    days = days if days in (7, 30, 90, 365) else 30
+    return {"rows": practice.leaderboard(days), "min_trades": practice.MIN_RANKED, "days": days}
+
+
 @app.get("/api/leaderboard/live")
 def live_leaderboard():
     from . import live_accounts

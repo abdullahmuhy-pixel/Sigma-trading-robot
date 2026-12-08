@@ -94,6 +94,13 @@ def _monitor() -> None:
             except Exception as e:
                 _err(f"ideas: {e}")
             try:
+                from . import practice
+                n = practice.monitor_once()
+                if n:
+                    log.info("closed %d practice trades", n)
+            except Exception as e:
+                _err(f"practice: {e}")
+            try:
                 from . import live_accounts
                 live_accounts.sync_due()
             except Exception as e:

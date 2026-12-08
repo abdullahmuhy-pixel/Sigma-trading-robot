@@ -233,7 +233,8 @@ body.store #install,body.store .store-hide{display:none!important}
 #side_prof,#install,#side_out,#h_edit{display:none!important}
 .sgseg{margin:10px auto 8px;max-width:900px;width:calc(100% - 20px)}#page-chart .sgseg{margin:8px 10px}
 .mecard{display:flex;gap:16px;align-items:center;margin:6px 0 16px}.mecard h2{margin:0;font-size:22px}
-.livebox{border-color:var(--up-line)}
+.livebox{border-color:var(--up-line)}.practicebox{border-color:var(--accent-line)}
+body:not(.live-on) .live-only{display:none!important}
 .melist{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 14px}
 .melist a{display:grid;grid-template-columns:34px 1fr;column-gap:8px;padding:13px 14px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none;align-items:center}
 .melist a:last-child{border-bottom:0}.melist a:hover{background:var(--panel2)}.melist a span{font-size:19px;grid-row:span 2;text-align:center}
@@ -369,6 +370,26 @@ h1,h2,h3{letter-spacing:-.02em}h4{letter-spacing:-.01em}
 .qbtn{display:flex!important;align-items:center;gap:10px;background:var(--panel)!important;font-weight:500!important;box-shadow:var(--shadow)}
 .qbtn svg.i{color:var(--accent-ink)}.qbtn:hover{border-color:var(--line-strong)}
 #symbtn svg.i{width:17px;height:17px}
+/* practice trading */
+[hidden]{display:none!important}
+.prhead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.prhead button{flex:none;display:inline-flex;align-items:center;gap:6px}
+.prhead button svg.i{width:17px;height:17px}
+.prow{border-top:1px solid var(--line-soft);padding:10px 0}.prow:first-of-type{border-top:0}
+.pr1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pr2{margin-top:3px}.pr3{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pr3 button{min-height:32px;padding:5px 11px;font-size:13px}
+.pred{display:flex;gap:8px;align-items:flex-end;margin-top:8px;flex-wrap:wrap}.pred label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}.pred input{width:130px}
+.prpub{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:var(--dim)}.prpub input{min-height:0;width:16px;height:16px;accent-color:var(--accent)}
+#pr_histw{margin-top:10px}#pr_histw summary{cursor:pointer;color:var(--dim);font-weight:500;padding:6px 0}
+.tk{width:min(440px,100%);display:flex;flex-direction:column;gap:10px}
+.tkh{display:flex;justify-content:space-between;align-items:center}.tkh button{min-height:0;padding:5px}
+.tkpx{font-size:14px;min-height:20px}.tkpx b{font-size:16px}
+.tkkind{display:flex}.tkkind button{flex:1}
+.tkgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tkgrid label,.tk>label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--dim)}
+.tkgrid input,.tk>label input{width:100%}
+.tkq{align-items:center;gap:6px}.tkq .tfb{min-height:28px;padding:3px 10px}
+.tksum{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tksum>div{background:var(--panel2);border-radius:8px;padding:7px 9px}
+.tksum span{display:block;font-size:11px;color:var(--dim)}.tksum b{font-size:14px}
+button.wide{width:100%}
 /* theme switch */
 .themeseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
 .themeseg button{background:none;color:var(--dim);min-height:30px;padding:4px 11px;border-radius:7px;font-weight:500;font-size:13px}
@@ -399,6 +420,7 @@ h1,h2,h3{letter-spacing:-.02em}h4{letter-spacing:-.01em}
 <script src="/ideas.js" defer></script>
 <script src="/plans.js" defer></script>
 <script src="/groups.js" defer></script>
+<script src="/practice.js" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-sigma" viewBox="0 0 24 24"><path d="M18 7V4H6l6 8-6 8h12v-3"/></symbol><symbol id="i-practice" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/><path d="M16 8h4v4"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="i-admin" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol><symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol><symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9Z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-verified" viewBox="0 0 24 24"><path d="M12 2.5 14.6 5H18v3.4l2.5 2.6-2.5 2.6V17h-3.4L12 19.5 9.4 17H6v-3.4L3.5 11 6 8.4V5h3.4Z"/><path d="m9 11 2 2 4-4"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol><symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 4v4M9 13v2M15 13v2"/></symbol><symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></symbol><symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0Z"/><path d="M12 18v4"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol><symbol id="i-candle" viewBox="0 0 24 24"><path d="M8 4v4M8 16v4M16 3v5M16 14v7"/><rect x="5" y="8" width="6" height="8" rx="1"/><rect x="13" y="8" width="6" height="6" rx="1"/></symbol><symbol id="i-clip" viewBox="0 0 24 24"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15.5 7"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18" fill="currentColor"/></symbol></svg>
@@ -498,8 +520,9 @@ h1,h2,h3{letter-spacing:-.02em}h4{letter-spacing:-.01em}
       <div class="box"><h4>Your demo account</h4><div id="h_acct" class="muted">…</div>
         <a class="lnk" href="#paper">Open demo account →</a></div>
       <div class="box"><h4>Do something</h4><div class="qa">
-        <a class="qbtn" href="#chat">Σ Ask Sigma</a><a class="qbtn" href="#ideas" id="h_post"><svg class="i"><use href="#i-bulb"/></svg>Post an idea</a>
-        <a class="qbtn" href="#community"><svg class="i"><use href="#i-chat"/></svg>Open the chat</a></div></div>
+        <a class="qbtn" href="#chat"><svg class="i"><use href="#i-sigma"/></svg>Ask Sigma</a><a class="qbtn" href="#ideas" id="h_post"><svg class="i"><use href="#i-bulb"/></svg>Post an idea</a>
+        <a class="qbtn" href="#community"><svg class="i"><use href="#i-chat"/></svg>Open the chat</a>
+        <a class="qbtn" href="#paper" id="h_trade"><svg class="i"><use href="#i-practice"/></svg>Practice trade</a></div></div>
     </div>
     <div class="cols">
       <div class="box"><h4>Sigma's latest setups</h4><div id="h_sig" class="muted">…</div><a class="lnk" href="#markets">All setups →</a></div>
@@ -529,7 +552,7 @@ h1,h2,h3{letter-spacing:-.02em}h4{letter-spacing:-.01em}
 
   <section class="page" id="page-leaders"><div class="wrap ideas">
     <div class="seg cmseg"><a href="#community" data-p="community"><svg class="i"><use href="#i-chat"/></svg>Rooms</a><a href="#ideas" data-p="ideas"><svg class="i"><use href="#i-bulb"/></svg>Ideas</a><a href="#groups" data-p="groups"><svg class="i"><use href="#i-users"/></svg>Groups</a><a href="#leaders" data-p="leaders"><svg class="i"><use href="#i-trophy"/></svg>Leaders</a></div>
-    <div class="idbar"><div class="chips" id="ld_kind"><button class="tfb on" data-k="ideas">Ideas</button><button class="tfb" data-k="live">Verified live</button></div>
+    <div class="idbar"><div class="chips" id="ld_kind"><button class="tfb on" data-k="ideas">Ideas</button><button class="tfb" data-k="practice">Practice</button><button class="tfb live-only" data-k="live">Verified live</button></div>
       <span class="spacer"></span><div class="chips" id="ld_days">
       <button class="tfb" data-d="7">7 days</button><button class="tfb on" data-d="30">30 days</button><button class="tfb" data-d="90">90 days</button><button class="tfb" data-d="365">1 year</button></div></div>
     <p class="muted small" id="ld_note">Ranked by total R from ideas graded automatically against real prices. 1R = the amount risked, so a +2R win made twice the risk - fair across any account size.</p>
@@ -578,7 +601,7 @@ h1,h2,h3{letter-spacing:-.02em}h4{letter-spacing:-.01em}
       <input type="hidden" id="sym" value="frxEURUSD">
       <button type="button" class="ghost" id="symbtn"><svg class="i"><use href="#i-search"/></svg> <span id="symname">EUR/USD</span> ▾</button>
       <select id="tf"><option>M1</option><option>M5</option><option>M15</option><option selected>H1</option><option>H4</option><option>D1</option></select>
-      <button id="analyze">Deep analysis</button>
+      <button id="chtrade" class="ghost">Trade</button><button id="analyze">Deep analysis</button>
       <span id="livebadge" class="pill off">● connecting…</span>
       <span id="status"></span>
     </div>
@@ -685,7 +708,7 @@ h1,h2,h3{letter-spacing:-.02em}h4{letter-spacing:-.01em}
       <a href="#" id="me_edit"><span><svg class="i"><use href="#i-edit"/></svg></span><b>Edit profile</b><em>Name, photo, country, markets</em></a>
       <a href="#plans"><span><svg class="i"><use href="#i-gem"/></svg></span><b>Plan &amp; usage</b><em id="me_planline">See what's included</em></a>
       <a href="#" id="me_notif"><span><svg class="i"><use href="#i-bell"/></svg></span><b>Notifications</b><em id="me_notifline">Alerts for setups and your groups</em></a>
-      <a href="#" id="me_live"><span><svg class="i"><use href="#i-verified"/></svg></span><b>Verified MT5 account</b><em id="me_liveline">Show your real results on your profile (Platinum)</em></a>
+      <a href="#" id="me_live" class="live-only"><span><svg class="i"><use href="#i-verified"/></svg></span><b>Verified MT5 account</b><em id="me_liveline">Show your real results on your profile (Platinum)</em></a>
       <a href="#" id="me_theme" onclick="return false"><span><svg class="i"><use href="#i-palette"/></svg></span><b>Appearance</b><em><span class="themeseg" id="themeseg"><button data-t="light">Light</button><button data-t="dark">Dark</button><button data-t="system">System</button></span></em></a>
       <a href="#" id="me_install" class="store-hide"><span><svg class="i"><use href="#i-download"/></svg></span><b>Install the app</b><em>Home screen, full screen, notifications</em></a>
       <a href="#admin" class="owner-only"><span><svg class="i"><use href="#i-admin"/></svg></span><b>Admin</b><em>Auto bot, robot, owner tools</em></a>
@@ -930,7 +953,13 @@ $('#burger').onclick=()=>openMenu(true);$('#sideclose').onclick=()=>openMenu(fal
 document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)});
 $('#side_prof').onclick=()=>{openMenu(false);openProfile(false)};
 window.openProfile=openProfile;
-async function loadMe(){const p=await myProfile().catch(()=>null);if(p){avatarHTML($('#me_av'),p);$('#me_name').textContent=p.display_name||'@'+p.username;
+$('#h_trade').onclick=e=>{e.preventDefault();location.hash='paper';setTimeout(()=>window.openPracticeTicket&&openPracticeTicket(),150)};
+$('#chtrade').onclick=()=>window.openPracticeTicket&&openPracticeTicket($('#sym').value,$('#symname').textContent);
+// verified MT5 accounts show only when the owner has switched MetaApi on
+let liveChecked=false;
+function liveCheck(){if(liveChecked)return;api('/api/live').then(d=>{liveChecked=true;document.body.classList.toggle('live-on',!!d.enabled)}).catch(()=>{})}
+setTimeout(liveCheck,2500);
+async function loadMe(){liveCheck();const p=await myProfile().catch(()=>null);if(p){avatarHTML($('#me_av'),p);$('#me_name').textContent=p.display_name||'@'+p.username;
     $('#me_user').textContent='@'+p.username+(p.country?' · '+p.country:'')}
   await drawPlanBadge().catch(()=>{});const b=$('#side_plan'),m=$('#me_plan');if(b){m.className=b.className;m.textContent=b.textContent}
   api('/api/plans').then(d=>{const u=d.usage;$('#me_planline').textContent=`Today: ${u.chat.used}/${u.chat.limit} Ask Sigma · ${u.analysis.used}/${u.analysis.limit} chart analyses`}).catch(()=>{});
