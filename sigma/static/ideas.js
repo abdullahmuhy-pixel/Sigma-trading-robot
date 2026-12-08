@@ -280,13 +280,14 @@
     box.innerHTML = `<div class="phead">${av(p, 'lg')}<div class="who"><h2>${esc(p.display_name || p.username)} ${badge(p)} ${flag(p.country)}</h2>
         <div class="muted">@${esc(p.username)}${p.experience ? ' · ' + esc(p.experience) : ''}${p.joined ? ' · joined ' + new Date(p.joined).toLocaleDateString([], { month: 'short', year: 'numeric' }) : ''}</div>
         <div class="bstrip">${earned.slice(0, 8).map(b => `<span title="${esc(b.name)}">${b.icon}</span>`).join('')}${earned.length > 8 ? `<span class="muted small">+${earned.length - 8}</span>` : ''}</div></div>
-        ${self ? '<button class="ghost" id="pf_edit_me">Edit profile</button>' : I.me ? `<button class="ghost" id="pf_block" data-uid="${esc(p.id)}">${blocked().has(p.id) ? 'Unblock' : 'Block'}</button>` : ''}</div>
+        ${self ? '<button class="ghost" id="pf_edit_me">Edit profile</button>' : I.me ? `<button id="pf_dm" data-uid="${esc(p.id)}">Message</button><button class="ghost" id="pf_block" data-uid="${esc(p.id)}">${blocked().has(p.id) ? 'Unblock' : 'Block'}</button>` : ''}</div>
       ${p.bio ? `<p class="pbio">${esc(p.bio)}</p>` : ''}
       ${(p.markets || []).length ? `<div class="chips">${p.markets.map(m => `<span class="pill">${esc(m)}</span>`).join('')}</div>` : ''}
       <div class="chips ptabs"><button class="tfb" data-pt="overview">Overview</button><button class="tfb" data-pt="ideas">Ideas (${d.all_time.ideas})</button>
         <button class="tfb" data-pt="groups">Groups (${d.groups.length})</button><button class="tfb" data-pt="badges">Badges (${earned.length})</button></div>
       <div id="pf_tab"></div>`;
     const ed = $('#pf_edit_me'); if (ed && window.openProfile) ed.onclick = () => window.openProfile(false);
+    const dm = $('#pf_dm'); if (dm) dm.onclick = () => window.PDDM && PDDM.start(dm.dataset.uid);
     const bl = $('#pf_block');
     if (bl) bl.onclick = async () => {
       const { sb } = await Sigma.ready, uid = bl.dataset.uid, on = blocked().has(uid);

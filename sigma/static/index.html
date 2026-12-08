@@ -415,6 +415,24 @@ button.wide{width:100%}
 .notice svg.i{color:var(--accent-ink);margin-top:2px}.notice p{margin:4px 0 0;font-size:13px;color:var(--text);line-height:1.45}
 .notice.warnbox{background:var(--down-bg);border-color:var(--down-line)}.notice.warnbox svg.i{color:var(--down)}
 .mrow{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:13.5px}
+.dmc{width:min(480px,100%);max-height:calc(100dvh - 40px);display:flex;flex-direction:column;gap:10px}
+.dmc textarea{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line-strong);border-radius:8px;padding:9px 11px;font:inherit;resize:vertical}
+.dmtabs{display:flex}.dmtabs button{flex:1}
+.dmlist{overflow:auto;display:flex;flex-direction:column}
+.dmrow{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line-soft);color:var(--text);text-decoration:none}
+.dmrow .nm{flex:1;min-width:0;display:flex;flex-direction:column}.dmrow .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dmmeta{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:11.5px;color:var(--dim)}
+.dmun{background:var(--accent);color:var(--on-accent);border-radius:9px;padding:0 6px;font-size:11px}
+.dmreq{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-soft)}.dmreq .nm{flex:1}.dmreq p{margin:6px 0 8px}
+.dmc .grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin-top:10px}
+.dmwho{display:flex;gap:8px;align-items:center;color:var(--text);text-decoration:none}
+.dmth{flex:1;min-height:240px;max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px}
+.dmm{align-self:flex-start;max-width:82%;background:var(--panel2);border-radius:12px 12px 12px 4px;padding:7px 10px}
+.dmm.mine{align-self:flex-end;background:var(--accent-bg);border-radius:12px 12px 4px 12px}
+.dmm span{display:flex;gap:4px;align-items:center;justify-content:flex-end;font-size:10.5px;color:var(--dim);margin-top:2px}
+.dmm span button{min-height:0;padding:0;background:none;color:var(--dim)}.dmm span svg{width:12px;height:12px}
+.dmbar{display:flex;gap:8px;align-items:flex-end}.dmbar textarea{flex:1;resize:none;min-height:40px;max-height:120px}
+a.dot{position:relative}a.dot::after{content:"";position:absolute;top:6px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--down)}
 /* theme switch */
 .themeseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
 .themeseg button{background:none;color:var(--dim);min-height:30px;padding:4px 11px;border-radius:7px;font-weight:500;font-size:13px}
@@ -446,6 +464,7 @@ button.wide{width:100%}
 <script src="/plans.js" defer></script>
 <script src="/groups.js" defer></script>
 <script src="/practice.js" defer></script>
+<script src="/dm.js" defer></script>
 <script src="/indicators.js" defer></script>
 <script src="/chart-tools.js" defer></script>
 </head>
@@ -740,6 +759,7 @@ button.wide{width:100%}
       <a href="#" id="me_profile"><span><svg class="i"><use href="#i-id"/></svg></span><b>My public profile</b><em>Stats, badges, ideas, groups</em></a>
       <a href="#" id="me_edit"><span><svg class="i"><use href="#i-edit"/></svg></span><b>Edit profile</b><em>Name, photo, country, markets</em></a>
       <a href="#plans"><span><svg class="i"><use href="#i-gem"/></svg></span><b>Plan &amp; usage</b><em id="me_planline">See what's included</em></a>
+      <a href="#" id="me_dm"><span><svg class="i"><use href="#i-chat"/></svg></span><b>Messages</b><em id="me_dmline">Message requests and chats</em></a>
       <a href="#" id="me_notif"><span><svg class="i"><use href="#i-bell"/></svg></span><b>Notifications</b><em id="me_notifline">Alerts for setups and your groups</em></a>
       <a href="#" id="me_live" class="live-only"><span><svg class="i"><use href="#i-verified"/></svg></span><b>Verified MT5 account</b><em id="me_liveline">Show your real results on your profile (Platinum)</em></a>
       <a href="#" id="me_theme" onclick="return false"><span><svg class="i"><use href="#i-palette"/></svg></span><b>Appearance</b><em><span class="themeseg" id="themeseg"><button data-t="light">Light</button><button data-t="dark">Dark</button><button data-t="system">System</button></span></em></a>
@@ -1027,6 +1047,7 @@ async function loadMeta(){const box=$('#ad_meta_body');let d;
     catch(err){$('#ad_mt5_line').textContent='✗ '+err.message}};
   const sw=async act=>{try{await post('/api/admin/mt5/'+act,{});toast(act==='deploy'?'Switching on - takes a minute':'Switched off');setTimeout(loadMeta,act==='deploy'?20000:1500)}catch(e){toast(esc(e.message))}};
   if($('#ad_on'))$('#ad_on').onclick=()=>sw('deploy');if($('#ad_off'))$('#ad_off').onclick=()=>{if(confirm('Switch the MT5 account off? The bot and copy trading to MT5 stop until you switch it on.'))sw('undeploy')}}
+$('#me_dm').onclick=e=>{e.preventDefault();window.PDDM&&PDDM.inbox()};
 $('#me_live').onclick=e=>{e.preventDefault();$('#livem').classList.add('on');liveDraw()};
 $('#lv_close').onclick=()=>$('#livem').classList.remove('on');
 async function liveDraw(){const box=$('#lv_body');box.innerHTML='<p class="muted">Loading…</p>';let d;

@@ -170,7 +170,7 @@
         ${rep ? `<div class="quote">↪ <b>${esc(rp.username || '')}</b>: ${esc((rep.deleted_at ? 'message removed' : rep.body).slice(0, 120))}</div>` : ''}
         ${m.attachment_path ? attHTML(m) : ''}${m.body && m.body.trim() ? `<div class="txt">${textHTML(m.body)}</div>` : ''}
         <div class="acts"><button data-act="reply">Reply</button>${mine || C.staff || isGroupAdmin(C.room) ? '<button data-act="del">Remove</button>' : ''}
-          ${!mine ? '<button data-act="report">Report</button><button data-act="block">Block</button>' : ''}${C.staff && !mine ? '<button data-act="ban">Ban…</button>' : ''}</div></div></div>`;
+          ${!mine ? '<button data-act="dm">Message</button><button data-act="report">Report</button><button data-act="block">Block</button>' : ''}${C.staff && !mine ? '<button data-act="ban">Ban…</button>' : ''}</div></div></div>`;
   }
 
   function draw(scroll, more) {
@@ -296,6 +296,7 @@
 
   async function act(kind, id) {
     const m = C.msgs.find(x => x.id === id); if (!m) return;
+    if (kind === 'dm') { if (window.PDDM) PDDM.start(m.user_id); return; }
     if (kind === 'reply') { C.replyTo = id; drawReply(); $('#cm_text').focus(); return; }
     if (kind === 'del') {
       if (!confirm('Remove this message?')) return;
