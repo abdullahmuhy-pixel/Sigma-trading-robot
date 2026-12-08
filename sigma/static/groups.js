@@ -29,7 +29,7 @@
       <span class="rk">${g.rank ? (g.rank <= 3 ? ['🥇', '🥈', '🥉'][g.rank - 1] : '#' + g.rank) : ''}</span>
       <span class="gic">${esc(g.icon)}</span>
       <span class="nm"><b>${esc(g.name)}</b>${g.official ? ' <span class="pill off">✓ official</span>' : ''}${g.visibility === 'private' ? ' <span class="pill">🔒 private</span>' : ''}${g.locked ? ' <span class="pill">📣 channel</span>' : ''}
-        <span class="muted small">${g.members} members${g.official ? '' : ' · by @' + esc(g.owner.username || '?')}${g.my_role ? ' · <b class="long">joined</b>' : ''}</span>
+        <span class="muted small">${g.members} member${g.members === 1 ? '' : 's'}${g.official ? '' : ' · by @' + esc(g.owner.username || '?')}${g.my_role ? ' · <b class="long">joined</b>' : ''}</span>
         ${g.description ? `<span class="muted small one">${esc(g.description)}</span>` : ''}</span>
       <span class="num">${g.official ? (g.my_role ? '<span class="muted small">Open</span>' : '<span class="joinbtn">Join</span>') : s.ranked ? `<b class="${(s.win_rate || 0) >= 0.5 ? 'long' : ''}">${pct(s.win_rate)}</b><span class="muted small">win rate · ${s.closed} trades</span>`
         : `<span class="muted small">${s.closed ? s.closed + ' graded - ' : ''}not ranked yet</span>`}</span></a>`;

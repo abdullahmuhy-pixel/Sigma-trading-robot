@@ -100,6 +100,27 @@ def me(request: Request):
     return u
 
 
+@app.get("/api/safety")
+def safety_get(request: Request):
+    """Whether this member has acknowledged the community safety warning (kept on their account)."""
+    uid = _user(request)["id"]
+    try:
+        r = db.q1("SELECT safety_ack_at FROM public.profiles WHERE id = ?::uuid", (uid,))
+        return {"ack": bool(r and r.get("safety_ack_at"))}
+    except Exception:
+        return {"ack": False}
+
+
+@app.post("/api/safety")
+def safety_ack(request: Request):
+    uid = _user(request)["id"]
+    try:
+        db.execute("UPDATE public.profiles SET safety_ack_at = now() WHERE id = ?::uuid AND safety_ack_at IS NULL", (uid,))
+    except Exception:
+        pass
+    return {"ack": True}
+
+
 @app.get("/groups.js")
 def groups_js():
     return FileResponse(STATIC / "groups.js", media_type="application/javascript")

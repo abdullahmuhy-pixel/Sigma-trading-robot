@@ -38,12 +38,15 @@
     if (!sb || !session) { $('#cm_msgs').innerHTML = '<p class="muted pad">Sign in with your Pipdesk account to join the community.</p>'; return; }
     C.sb = sb; C.me = session.user.id;
     // everyone is in General from sign-up: show the safety warning the first time they open the community
+    // shown once per account (saved on the account, so it isn't asked again on any device)
     const seen = 'pd_safety:' + C.me;
     let ok = false; try { ok = !!localStorage.getItem(seen); } catch (e) { }
+    if (!ok) { try { ok = (await api('/api/safety')).ack; } catch (e) { } }
     if (!ok) {
       if (!(await window.safetyGate('the Pipdesk community', 'Enter the community'))) { C.starting = false; location.hash = '#home'; return; }
-      try { localStorage.setItem(seen, '1'); } catch (e) { }
+      post('/api/safety', {}).catch(() => {});
     }
+    try { localStorage.setItem(seen, '1'); } catch (e) { }
     const me = await Sigma.me(); C.owner = !!(me && me.owner); C.staff = C.owner || ['admin', 'moderator'].includes(me && me.role);
     let plan = C.staff ? 'platinum' : ((me && me.plan) || 'free');
     if (plan !== 'free' && me.plan_until && me.plan_until * 1000 < Date.now()) plan = 'free';
@@ -115,7 +118,7 @@
     const g = root(r), isChan = r.kind === 'channel';
     $('#cm_title').innerHTML = (isChan ? `<span class="muted">${esc(g.icon || '')} ${esc(g.name)} ›</span> ${esc(r.icon || '#')} ${esc(r.name)}`
       : `${esc(r.icon || '#')} ${esc(r.name)}`) + (g.kind === 'group'
-      ? ` <a class="ginfo" href="#groups" data-group="${esc(g.id)}">Group page · ${g.member_count || 0} members →</a>` : '');
+      ? ` <a class="ginfo" href="#groups" data-group="${esc(g.id)}">Group page · ${g.member_count || 0} member${(g.member_count || 0) === 1 ? '' : 's'} →</a>` : '');
     $('#cm_desc').textContent = r.description || (isChan ? '' : g.description || '');
     if (C.channel) { C.sb.removeChannel(C.channel); C.channel = null; }
     if (g.kind === 'group') {
