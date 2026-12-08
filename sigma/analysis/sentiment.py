@@ -97,3 +97,25 @@ def event_risk(inst: Instrument, now: float | None = None) -> dict:
     blocked = [e for e in high if abs(e["time"] - now) <= config.NEWS_BLACKOUT_MIN * 60]
     return {"blocked": bool(blocked), "blocking_event": blocked[0] if blocked else None,
             "upcoming": upcoming[:15]}
+
+
+def ahead(symbol: str, hours: float = 24, now: float | None = None, min_impact: str = "medium") -> list[dict]:
+    """Economic events that move this market in the next few hours (and the last 30 minutes), soonest first.
+    Each has time (epoch), minutes (from now, negative = just happened), currency, impact, title."""
+    from ..symbols import resolve
+    now = now or time.time()
+    try:
+        inst = resolve(symbol)
+    except Exception:
+        return []
+    ccys = {c for c in (inst.base, inst.quote) if c}
+    if inst.asset_class in ("metal", "crypto", "index", "stock", "commodity"):
+        ccys.add("USD")
+    if inst.asset_class in ("synthetic", "basket"):
+        return []
+    keep = {"high"} if min_impact == "high" else {"high", "medium"}
+    out = []
+    for e in news.calendar():
+        if e["currency"] in ccys and (e.get("impact") or "").lower() in keep and -1800 <= e["time"] - now <= hours * 3600:
+            out.append({**e, "minutes": round((e["time"] - now) / 60)})
+    return out

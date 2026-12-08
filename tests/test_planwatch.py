@@ -142,3 +142,23 @@ def test_set_watch_by_plan(monkeypatch):
                 assert practice.set_watch("m", tid, False)["watch"] is False   # switching off is always allowed
     with pytest.raises(practice.PracticeError):
         practice.set_watch("someone-else", copied, True)
+
+
+def test_news_ahead_and_warning(monkeypatch):
+    from sigma.analysis import sentiment
+    from sigma.data import news
+    now = 1_800_000_000.0
+    cal = [{"time": now + 30 * 60, "currency": "USD", "impact": "High", "title": "Non-Farm Payrolls"},
+           {"time": now + 20 * 60, "currency": "JPY", "impact": "High", "title": "BoJ rate"},
+           {"time": now + 3 * 3600, "currency": "EUR", "impact": "Medium", "title": "ZEW"},
+           {"time": now + 2 * 3600, "currency": "USD", "impact": "Low", "title": "Redbook"}]
+    monkeypatch.setattr(news, "calendar", lambda: cal)
+    ev = sentiment.ahead("EURUSD", 24, now)
+    assert [e["title"] for e in ev] == ["Non-Farm Payrolls", "ZEW"] and ev[0]["minutes"] == 30
+    assert [e["title"] for e in sentiment.ahead("XAUUSD", 24, now)] == ["Non-Farm Payrolls"]   # gold moves on USD
+    assert sentiment.ahead("EURUSD", 24, now, "high")[0]["title"] == "Non-Farm Payrolls"
+    t = {**BUY_OPEN, "symbol": "EURUSD"}
+    assert planwatch.news_soon(t, now)["title"] == "Non-Farm Payrolls"
+    assert planwatch.news_soon(t, now - 3600) is None                  # 90 min away: not yet
+    title, body = planwatch.message(t, "news_soon:123", {"event": planwatch.news_soon(t, now)})
+    assert "closing the trade" in title and "in 30 min: USD Non-Farm Payrolls" in body

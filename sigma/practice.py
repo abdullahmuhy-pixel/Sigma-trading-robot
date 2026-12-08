@@ -393,7 +393,7 @@ def mine(uid: str) -> dict:
     for t in rows:
         t["watching"], t["from_sigma"] = bool(t.get("watch")), bool(t.get("sigma_ref"))
         if t["id"] in warn:
-            t["warnings"] = [{"reason": r, "kind": (planwatch.TEXT[r][0] or ("cancel" if t["status"] == "pending" else "close"))}
+            t["warnings"] = [{"reason": r.split(":")[0], "kind": (planwatch.TEXT[r.split(":")[0]][0] or ("cancel" if t["status"] == "pending" else "close"))}
                           for r in warn[t["id"]]]
     return {"running": [t for t in rows if t["status"] in ("open", "pending")],
             "closed": [t for t in rows if t["status"] not in ("open", "pending")][:50],

@@ -457,6 +457,9 @@ button.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
 .sharebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}.sharebar button{display:inline-flex;gap:6px;align-items:center}
 .shc{width:min(460px,100%);max-height:calc(100dvh - 40px);overflow:auto;display:flex;flex-direction:column;gap:10px}.shc img{width:100%;border-radius:10px;border:1px solid var(--line)}
 .pr3 button.on{border-color:var(--accent);color:var(--accent-ink)}
+.newsbox{padding:10px 14px}.newsbox.soon{border-color:color-mix(in srgb,var(--gold) 55%,var(--line))}.newsbox .nrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:13.5px;margin-top:6px}
+.imp{font:600 10.5px var(--mono);text-transform:uppercase;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--dim)}.imp.hi{color:var(--down);border-color:color-mix(in srgb,var(--down) 50%,var(--line))}
+#chnews{display:flex;gap:8px;align-items:center;padding:5px 10px;font-size:12.5px;border-bottom:1px solid var(--line);background:var(--panel);white-space:nowrap;overflow:hidden}#chnews span.t{overflow:hidden;text-overflow:ellipsis}
 .prwarn{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--down-bg);border:1px solid var(--down-line);font-size:12.5px}.prwarn svg.i{color:var(--down);width:17px;height:17px;flex:none;margin-top:1px}
 /* theme switch */
 .themeseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
@@ -908,6 +911,12 @@ const money=(v,c)=>v==null?'–':(v<0?'-':'')+Math.abs(v).toLocaleString('en-ZA'
 const pct=v=>v==null?'–':(v*100).toFixed(1)+'%';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cls=v=>v>0?'long':v<0?'short':'';
+function minsTxt(m){m=Math.round(m);return m<60?m+' min':m<1440?Math.floor(m/60)+'h'+(m%60?' '+(m%60)+'m':''):Math.round(m/1440)+' days'}
+function newsHTML(evs,trade){const now=Date.now()/1000,L=(evs||[]).filter(e=>e.ts&&e.ts>now-1800&&e.ts<now+86400&&/high|medium/i.test(e.impact));if(!L.length)return'';
+  const soon=L.some(e=>/high/i.test(e.impact)&&e.ts-now<7200);
+  return `<div class="box newsbox ${soon?'soon':''}"><b>${soon?'High-impact news soon':'News ahead (next 24h)'}</b>
+   ${L.slice(0,5).map(e=>{const m=(e.ts-now)/60;return `<div class="nrow"><span class="imp ${/high/i.test(e.impact)?'hi':''}">${esc(e.impact)}</span><span>${esc(e.currency)} ${esc(e.title)}</span><span class="muted">${m>0?'in '+minsTxt(m):'just out'}</span></div>`}).join('')}
+   ${soon?`<p class="muted small" style="margin:6px 0 0">Spreads widen and price can jump through stops and entries around high-impact news. Many traders wait until it's out${trade?', or keep the trade small':''}.</p>`:''}</div>`}
 async function api(path,opts){opts=opts||{};opts.headers={...(opts.headers||{}),'X-TZ':TZ};const r=await fetch(path,opts);if(r.status===401){location.href='/login';throw new Error('login required')}
   if(r.status===402){const d=(await r.json().catch(()=>({}))).detail||{};if(window.upgradePrompt)upgradePrompt(d.message||'Upgrade to unlock this.',d.need);
     const e=new Error(d.message||'Upgrade to unlock this.');e.plan=true;throw e}
@@ -1479,6 +1488,7 @@ function showCard(a){SHARE_A={...a,created_ms:a.created_ms||Date.now()};const ex
   <div class="grid4">${kv('Entry',fx(a.entry))}${kv('Stop loss',fx(a.stop_loss),'short')}${kv('P(win) at main TP',pct(a.p_win_calibrated))}${kv('Expected R',fx(a.expected_R_after_costs,2),cls(a.expected_R_after_costs))}</div>
   <div class="sharebar"><button class="ghost" id="sh_open"><svg class="i"><use href="#i-download"/></svg> Share as image</button>
     <span class="muted small">${['gold','platinum'].includes(document.body.dataset.plan)?'Post this analysis to your other groups as a Pipdesk card.':'Gold and Platinum: share analyses as Pipdesk image cards.'}</span></div>
+  ${newsHTML(a.upcoming_events,true)}
   ${paperAskHTML(a)}
   <div class="box"><h4>Take profits - choose where to close</h4><div class="scroll">${table([['TP',t=>`<b>${t.name}</b>${t.main?' <span class="muted">(main)</span>':''}`],['Price',t=>`<span class="long">${fx(t.price)}</span>`],['Reward',t=>t.r+'R'],
      ['Chance to reach',t=>`<b>${pct(t.p_reach)}</b>`],['Expected R if you close here',t=>`<span class="${cls(t.expected_r_if_closed_here)}">${fx(t.expected_r_if_closed_here,2)}</span>`],['Past look-alikes that got there',t=>t.history_hits||'–']],a.take_profits||[])}</div>

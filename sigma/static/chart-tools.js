@@ -273,6 +273,23 @@
     loadAlerts();
   }
 
+  // ------------------------------------------------------------------ news strip above the chart
+  async function loadNews() {
+    const sym = T.sym; clearTimeout(T.newsT); T.newsT = setTimeout(loadNews, 5 * 60000);
+    let el = $('#chnews'); if (!el && $('#chartbox')) { el = document.createElement('div'); el.id = 'chnews'; el.hidden = true; $('#chartbox').before(el); }
+    if (!el) return;
+    try {
+      const d = await window.api('/api/events?hours=24&symbol=' + encodeURIComponent(sym));
+      if (sym !== T.sym) return;
+      const hi = (d.events || []).filter(e => /high/i.test(e.impact) && e.minutes >= -30);
+      if (!hi.length) { el.hidden = true; return; }
+      const e = hi[0], soon = e.minutes <= 120;
+      el.innerHTML = `<span class="imp hi">High</span><span class="t"><b>${esc(e.currency)} ${esc(e.title)}</b> ${e.minutes > 0 ? 'in ' + window.minsTxt(e.minutes) : 'just out'}${hi.length > 1 ? ` · +${hi.length - 1} more today` : ''}</span>${soon ? '<span class="warn">volatile</span>' : ''}`;
+      el.title = hi.map(x => `${x.currency} ${x.title} - ${x.minutes > 0 ? 'in ' + window.minsTxt(x.minutes) : 'just out'}`).join('\n');
+      el.hidden = false;
+    } catch (err) { el.hidden = true; }
+  }
+
   // ------------------------------------------------------------------ price alerts
   const pfmt = p => p == null ? '-' : (+p).toFixed(fmtP().precision || 5);
   async function loadAlerts() {
@@ -379,7 +396,7 @@
       const changed = sym !== T.sym || tf !== T.tf;
       T.bars = bars.slice(); T.sym = sym; T.tf = tf;
       if (changed) { T.sigma = null; try { S().setMarkers([]); } catch (e) { } }
-      drawIndicators(); render(); marker(); if (changed) { setTool('cursor'); hideMeasure(); loadTrades(); }
+      drawIndicators(); render(); marker(); if (changed) { setTool('cursor'); hideMeasure(); loadTrades(); loadNews(); }
       pendingPlan();
     },
     onBar(bar) {

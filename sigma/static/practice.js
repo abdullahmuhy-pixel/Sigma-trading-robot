@@ -8,7 +8,8 @@
   const ic = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
   const WATCH = { stop_broken: 'price broke the stop level before filling', ran_away: 'price ran toward the target without filling and is turning back',
     target_hit: 'price reached the target without filling', giveback: 'the profit is being given back - momentum reversing',
-    ema_break: 'candles closing against the 20 EMA - trend turning', read_flipped: "Sigma's fresh read now points the other way" };
+    ema_break: 'candles closing against the 20 EMA - trend turning', read_flipped: "Sigma's fresh read now points the other way",
+    news_soon: 'high-impact news was due for this market' };
 
   // ---------------------------------------------------------------- page section
   function mount() {
@@ -44,6 +45,7 @@
         </div>
         <div class="chips tkq" id="tk_quick"><span class="muted small">Target:</span><button class="tfb" data-rr="1">1R</button><button class="tfb" data-rr="1.5">1.5R</button><button class="tfb" data-rr="2">2R</button><button class="tfb" data-rr="3">3R</button></div>
         <div class="tksum" id="tk_sum"></div>
+        <div id="tk_news"></div>
         <label>Note (optional)<input id="tk_note" maxlength="280" placeholder="Why you're taking it"></label>
         <p class="warn small" id="tk_msg"></p>
         <div id="tk_rev"></div>
@@ -87,8 +89,19 @@
     const short = String(code).replace(/^(frx|cry|OTC_)/, '');
     $('#tk_sym').innerHTML = `<span><b>${esc(S.name)}</b> <span class="muted small">${esc(short !== S.name ? short : '')}</span></span>${ic('chev')}`;
     $('#tk_sl').value = $('#tk_tp').value = $('#tk_entry').value = '';
+    newsFor(code);
     await quote(); suggest(true);
     clearInterval(S.timer); S.timer = setInterval(() => { if ($('#ptk').classList.contains('on')) quote(); else clearInterval(S.timer); }, 4000);
+  }
+  async function newsFor(code) {
+    const box = $('#tk_news'); box.innerHTML = '';
+    try {
+      const d = await api('/api/events?hours=4&symbol=' + encodeURIComponent(code));
+      const hi = (d.events || []).filter(e => /high/i.test(e.impact) && e.minutes >= -30 && e.minutes <= 120);
+      if (S.symbol !== code || !hi.length) return;
+      box.innerHTML = `<div class="prwarn">${ic('alert')}<span><b>High-impact news ${hi[0].minutes > 0 ? 'in ' + window.minsTxt(hi[0].minutes) : 'just out'}:</b>
+        ${hi.map(e => esc(e.currency + ' ' + e.title)).join(' · ')}. Spreads widen and price can jump through stops and entries around news.</span></div>`;
+    } catch (e) { }
   }
   async function quote() {
     if (!S.symbol) return;

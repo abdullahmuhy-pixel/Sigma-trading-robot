@@ -47,6 +47,8 @@ TEXT = {
                  "reversing; consider closing or moving the stop to breakeven"),
     "ema_break": ("close", "after being in profit, two {tf} candles closed on the wrong side of the 20 EMA - the short-term "
                   "trend is turning against the trade"),
+    "news_soon": (None, "high-impact news in {mins} min: {ccy} {event} - spreads widen and price can jump through stops and "
+                  "entries; consider closing, moving the stop or cancelling until it's out"),
     "read_flipped": (None, "Sigma's fresh read of {sym} {tf} now points the other way ({dir}, {p:.0%}) - the plan has changed"),
 }
 
@@ -102,13 +104,15 @@ def check(t: dict, bars, tf_closes: list[float] | None = None, fresh: dict | Non
 
 
 def message(t: dict, reason: str, fresh: dict | None = None, peak: float = 0, now: float = 0) -> tuple[str, str]:
-    kind, text = TEXT[reason]
+    kind, text = TEXT[reason.split(":")[0]]
     if kind is None:
         kind = "cancel" if t["status"] == "pending" else "close"
     order = t.get("order_type") or ("BUY" if t["direction"] > 0 else "SELL")
     p = (fresh or {}).get("p") or 0
+    ev = (fresh or {}).get("event") or {}
     body = text.format(sl=t["sl"], tp=t["tp"], tf=t.get("timeframe") or "", sym=t["symbol"], peak=peak, now=now,
-                       dir="BUY" if (fresh or {}).get("direction", 0) > 0 else "SELL", p=p)
+                       dir="BUY" if (fresh or {}).get("direction", 0) > 0 else "SELL", p=p,
+                       mins=max(0, int(ev.get("minutes") or 0)), ccy=ev.get("currency", ""), event=ev.get("title", ""))
     what = "cancelling the order" if kind == "cancel" else "closing the trade"
     title = f"Plan watch: {t['symbol']} {order} - consider {what}"
     return title, (body[0].upper() + body[1:] + ". Analysis, not advice - your decision.")
@@ -226,6 +230,10 @@ def run_once(now: float | None = None, reads: int = MAX_READS) -> int:
                     tf_closes = None
             fresh = _read(t["symbol"], t["timeframe"], budget)
             new = [r for r in check(t, bars, tf_closes, fresh) if r not in seen]
+            ev = news_soon(t, now)
+            if ev and f"news_soon:{int(ev['time'])}" not in seen:
+                new.append(f"news_soon:{int(ev['time'])}")
+                fresh = {**(fresh or {}), "event": ev}
             if not new:
                 continue
             reason = new[0]                       # one message at a time - the most important comes first
@@ -250,6 +258,19 @@ def maybe_run() -> int:
         return 0
     _last_run = time.time()
     return run_once()
+
+
+NEWS_MIN = 45              # warn this many minutes before a high-impact event
+
+
+def news_soon(t: dict, now: float) -> dict | None:
+    """The next high-impact event for this trade's market within NEWS_MIN minutes, if any."""
+    from .analysis import sentiment
+    try:
+        evs = [e for e in sentiment.ahead(t["symbol"], NEWS_MIN / 60, now, "high") if e["time"] >= now]
+    except Exception:
+        return None
+    return evs[0] if evs else None
 
 
 def notes(trade_ids: list[int]) -> dict[int, list[str]]:

@@ -265,7 +265,7 @@ def compact(res: dict) -> dict:
         "key_levels": [_r(l["price"]) for l in ctx.get("levels", [])],
         "fundamental": {"score": _r(fund.get("score"), 2), "parts": fund.get("parts"), "notes": fund.get("notes")},
         "news": {"score": _r(nws.get("score"), 2), "headlines": (nws.get("headlines") or [])[:6]},
-        "upcoming_events": [{**e, "time": _local(e["time"])} for e in (ev.get("upcoming") or [])[:8]],
+        "upcoming_events": [{**e, "time": _local(e["time"]), "ts": e["time"]} for e in (ev.get("upcoming") or [])[:8]],
         "notes": res["notes"], "setup_key": res["setup_key"],
         "setup_track_record": learning.setup_stats().get(res["setup_key"]),
         "journal_id": res.get("analysis_id"), "paper_trade_id": res.get("trade_id"),

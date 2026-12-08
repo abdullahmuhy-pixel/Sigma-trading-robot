@@ -1006,6 +1006,13 @@ def data_sources():
     return sources.check_all()
 
 
+@app.get("/api/events")
+def events_ahead(symbol: str, hours: float = 24):
+    """High- and medium-impact economic events for one market: the chart's news strip and the trade ticket."""
+    from .analysis import sentiment
+    return {"events": sentiment.ahead(symbol, max(1.0, min(hours, 72)))}
+
+
 @app.get("/api/calendar")
 def calendar():
     return news.calendar()
