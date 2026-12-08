@@ -31,20 +31,42 @@ button:disabled{opacity:.5;cursor:wait}
 select,input{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:inherit}
 #bell{position:relative;font-size:18px;padding:4px 10px}
 #bell .n{position:absolute;top:-4px;right:-4px;background:var(--down);color:#fff;font:600 10px var(--mono);border-radius:9px;padding:1px 5px;display:none}
-#nav{display:flex;gap:2px}
-#nav a{color:var(--dim);text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600;white-space:nowrap}
-#nav a.on{color:var(--text);background:var(--panel2)}
-#nav a span{margin-right:5px}
-main{height:calc(100% - 56px);overflow:hidden}
+/* ---------- layout: desktop sidebar · laptop icon rail · tablet/phone tab bar + menu ---------- */
+body{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"side head" "side main";height:100%}
+header{grid-area:head}main{grid-area:main;overflow:hidden;min-height:0}
+#side{grid-area:side;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:auto;padding:12px 10px;gap:8px}
+.sidehead{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 8px}#sideclose{display:none}
+.me{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--panel2)}.av.sm{width:36px;height:36px;font-size:15px}
+#nav{display:flex;flex-direction:column;gap:2px}
+#nav a,.sidefoot button{display:flex;align-items:center;gap:10px;color:var(--dim);text-decoration:none;padding:10px 12px;border-radius:10px;font-weight:600;white-space:nowrap;border:0;background:none;text-align:left;width:100%}
+#nav a span,.sidefoot span{font-size:18px;width:22px;text-align:center}#nav a em,.sidefoot em{font-style:normal}
+#nav a:hover,.sidefoot button:hover{background:var(--panel2);color:var(--text)}
+#nav a.on{color:var(--text);background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
+.sidefoot{margin-top:auto;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:8px}
+#burger,.hlogo,#tabbar,#backdrop{display:none}
+.ptitle{font-weight:700;font-size:16px}
 .page{display:none;height:100%;overflow:auto}.page.on{display:block}
 #page-chat.on{display:flex;flex-direction:column;max-width:900px;margin:0 auto}
+/* small laptops: icon rail */
+@media(max-width:1180px) and (min-width:901px){
+ body{grid-template-columns:76px minmax(0,1fr)}
+ #side{padding:12px 8px;align-items:stretch}.sidehead .logo b,.me div:not(.av),#nav a em,.sidefoot em{display:none}
+ .sidehead{justify-content:center}.me{justify-content:center;background:none}
+ #nav a,.sidefoot button{justify-content:center;padding:12px 0}#nav a.on{box-shadow:inset 0 -3px 0 var(--accent)}
+}
+/* tablets and phones: bottom tab bar for the main pages, ☰ menu slides out with everything */
 @media(max-width:900px){
- #nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);justify-content:space-around}
- #nav a{flex:1;text-align:center;padding:8px 0 10px;font-size:12px;border-radius:0}#nav a.on{background:transparent;color:var(--accent)}
- #nav a span{display:block;font-size:18px;margin:0}
- main{height:calc(100% - 52px - var(--nav) - env(safe-area-inset-bottom))}
+ body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "main" "tabs"}
+ #side{position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);z-index:60;transform:translateX(-105%);transition:transform .22s ease;box-shadow:0 0 40px #0008}
+ body.menu #side{transform:none}body.menu #backdrop{display:block;position:fixed;inset:0;background:#0009;z-index:55}
+ #sideclose,#burger,.hlogo{display:inline-block}.ptitle{display:none}
+ #tabbar{grid-area:tabs;display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+ #tabbar a{flex:1;text-align:center;color:var(--dim);text-decoration:none;padding:7px 0 9px;font-size:11.5px;font-weight:600}
+ #tabbar a span{display:block;font-size:19px;line-height:1.3}#tabbar a.on{color:var(--accent)}
  .hide-sm{display:none}
 }
+@media(max-width:520px){#h_edit{display:none}.home .hero{padding-top:12px}}
+@media(max-width:380px){#tabbar a{font-size:10.5px}#syncpill{display:none}}
 #msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
 .msg{padding:10px 13px;border-radius:10px;max-width:96%;word-wrap:break-word}
 .msg.user{align-self:flex-end;background:#1d3557;border:1px solid #2a4a75}
@@ -59,7 +81,7 @@ textarea{flex:1;resize:none;height:62px;background:var(--panel2);color:var(--tex
 #attach{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px}.thumb{position:relative}.thumb img{height:54px;border-radius:6px;border:1px solid var(--line)}
 .thumb span{position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border-radius:50%;width:18px;height:18px;font-size:12px;text-align:center;cursor:pointer;line-height:18px}
 .bar{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-#chart{height:min(56vh,520px);border-bottom:1px solid var(--line);overflow:hidden}
+#chartbox{height:min(56vh,520px);border-bottom:1px solid var(--line);overflow:hidden}
 #recentbar{display:flex;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);overflow:hidden}
 #recent{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
 .rc{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer;white-space:nowrap;color:var(--fg)}
@@ -121,7 +143,7 @@ a.btn,label.btn{display:inline-block;cursor:pointer;padding:8px 14px;border-radi
 #plist .code{font:11.5px var(--mono);color:var(--dim)}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;background:var(--up)}.dot.off{background:#555}
 #toast{position:fixed;right:16px;bottom:calc(var(--nav) + 16px);max-width:min(420px,92vw);background:#1d1a10;border:1px solid #7a5a12;border-radius:12px;padding:12px 14px;display:none;z-index:60;cursor:pointer}
-#install{display:none}
+#install{display:none}#install.can{display:flex}
 #notif{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:70;align-items:center;justify-content:center;padding:20px}
 #notif.on{display:flex}
 #notif .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:420px;width:100%}
@@ -164,24 +186,43 @@ body.member .owner-only{display:none!important}
   <p id="pf_msg" class="muted"></p>
   <div class="row"><button class="ghost" id="pf_later">Later</button><button id="pf_save">Save profile</button></div>
 </div></div>
-<header>
-  <div class="logo">Σ <b>SIGMA</b><span class="hide-sm"> Trading Robot</span></div>
+<div id="backdrop"></div>
+<aside id="side">
+  <div class="sidehead"><div class="logo">Σ <b>SIGMA</b></div><button class="ghost" id="sideclose" title="Close menu">✕</button></div>
+  <div class="me" id="sideme"><div class="av sm" id="side_av"></div><div><b id="side_name">Sigma</b><div class="muted small" id="side_sub">Trading community</div></div></div>
   <nav id="nav">
-    <a href="#home" data-p="home"><span>🏠</span>Home</a>
-    <a href="#chat" data-p="chat"><span>💬</span>Chat</a>
-    <a href="#chart" data-p="chart"><span>📈</span>Chart</a>
-    <a href="#paper" data-p="paper"><span>💰</span>Paper trading</a>
-    <a href="#markets" data-p="markets"><span>📡</span>Markets</a>
-    <a href="#bot" data-p="bot" class="owner-only"><span>🤖</span>Auto bot</a>
+    <a href="#home" data-p="home"><span>🏠</span><em>Home</em></a>
+    <a href="#chat" data-p="chat"><span>💬</span><em>Ask Sigma</em></a>
+    <a href="#chart" data-p="chart"><span>📈</span><em>Chart &amp; analysis</em></a>
+    <a href="#paper" data-p="paper"><span>💰</span><em>Paper trading</em></a>
+    <a href="#markets" data-p="markets"><span>📡</span><em>Markets &amp; signals</em></a>
+    <a href="#bot" data-p="bot" class="owner-only"><span>🤖</span><em>Auto bot</em></a>
   </nav>
+  <div class="sidefoot">
+    <button class="ghost wide" id="side_prof"><span>👤</span><em>Edit profile</em></button>
+    <button class="ghost wide" id="install"><span>⬇</span><em>Install app</em></button>
+    <button class="ghost wide" id="side_out"><span>↩</span><em>Sign out</em></button>
+  </div>
+</aside>
+<header>
+  <button class="ghost" id="burger" title="Menu" aria-label="Open menu">☰</button>
+  <div class="logo hlogo">Σ <b>SIGMA</b></div>
+  <div class="ptitle" id="ptitle"></div>
   <div class="spacer"></div>
   <span id="clock" class="pill hide-sm"></span>
   <span id="syncpill" class="pill">sync …</span>
   <button id="bell" class="ghost" title="Opportunity alerts">🔔<span class="n" id="belln">0</span></button>
-  <button id="install" class="ghost">Install app</button>
   <span id="acct"><button id="acctbtn" class="ghost" title="Your account">👤</button>
     <span id="acctmenu"><div id="acctwho">Signed in</div><button class="ghost" id="myprof">Edit profile</button><button class="ghost" id="signout">Sign out</button></span></span>
 </header>
+<nav id="tabbar">
+  <a href="#home" data-p="home"><span>🏠</span>Home</a>
+  <a href="#chat" data-p="chat"><span>💬</span>Ask</a>
+  <a href="#chart" data-p="chart"><span>📈</span>Chart</a>
+  <a href="#paper" data-p="paper"><span>💰</span>Paper</a>
+  <a href="#markets" data-p="markets"><span>📡</span>Markets</a>
+  <a href="#" id="tabmore"><span>☰</span>More</a>
+</nav>
 <main>
   <section class="page" id="page-home"><div class="wrap home">
     <div class="hero"><div class="av" id="h_av"></div><div><div class="hi" id="h_hi">Welcome to Sigma</div>
@@ -228,7 +269,7 @@ body.member .owner-only{display:none!important}
       <span id="status"></span>
     </div>
     <div id="recentbar"><span class="muted" style="white-space:nowrap">🕘 Last 24 h:</span><div id="recent"></div></div>
-    <div id="chart"></div>
+    <div id="chartbox"></div>
     <div class="wrap" id="card"><p class="muted">Pick an instrument and press <b>Deep analysis</b>. It takes about 1-2 minutes: Sigma checks
       four timeframes, replays this market's history to find look-alike setups, reads fundamentals and news, then plans the order.
       Every analysis you run is paper-traded on the demo account.</p></div>
@@ -386,7 +427,8 @@ setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString('en-ZA',{t
 const PAGES=['home','chat','chart','paper','markets','bot'];
 function show(){const p=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'home';
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
-  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.p===p));
+  document.querySelectorAll('#nav a,#tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.p===p));
+  document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`);$('#ptitle').textContent=nl?nl.textContent:'';
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
   if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='chat')$('#msgs').scrollTop=1e9}
 window.addEventListener('hashchange',show);
@@ -469,6 +511,17 @@ $('#pf_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const {s
 // first visit after signing up: welcome flow
 setTimeout(async()=>{const p=await myProfile();let later=0;try{later=+localStorage.getItem('sigma_welcome_later')||0}catch(e){}
   if(p&&!p.experience&&Date.now()-later>3*86400000)openProfile(true)},1500);
+
+// ---------------- menu (phones & tablets)
+const openMenu=on=>document.body.classList.toggle('menu',on);
+$('#burger').onclick=()=>openMenu(true);$('#sideclose').onclick=()=>openMenu(false);$('#backdrop').onclick=()=>openMenu(false);
+$('#tabmore').onclick=e=>{e.preventDefault();openMenu(true)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)});
+$('#side_prof').onclick=()=>{openMenu(false);openProfile(false)};
+$('#side_out').onclick=()=>$('#signout').onclick();
+async function drawSideMe(){const p=await myProfile().catch(()=>null);avatarHTML($('#side_av'),p);
+  if(p){$('#side_name').textContent=p.display_name||'@'+p.username;$('#side_sub').textContent='@'+p.username}}
+drawSideMe();
 
 // ---------------- account
 $('#acctbtn').onclick=e=>{e.stopPropagation();$('#acctmenu').classList.toggle('on')};
@@ -629,13 +682,13 @@ $('#input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();se
 document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{if(b.dataset.fill){$('#input').value=b.dataset.fill;$('#input').focus()}else send(b.dataset.q)});
 
 // ---------------- chart
-const chart=LightweightCharts.createChart($('#chart'),{layout:{background:{color:'#0b0f14'},textColor:'#8b98a8'},
+const chart=LightweightCharts.createChart($('#chartbox'),{layout:{background:{color:'#0b0f14'},textColor:'#8b98a8'},
   grid:{vertLines:{color:'#151c26'},horzLines:{color:'#151c26'}},timeScale:{timeVisible:true,borderColor:'#243041'},
   rightPriceScale:{borderColor:'#243041'},localization:{timeFormatter:t=>fmtT(t)}});
 const series=chart.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',wickUpColor:'#22c55e',wickDownColor:'#ef4444',borderVisible:false});
 let lines=[],chartLoaded=false,chartReq=0;
-const fit=()=>{const el=$('#chart');if(el.clientWidth)chart.applyOptions({width:el.clientWidth,height:el.clientHeight})};
-new ResizeObserver(fit).observe($('#chart'));
+const fit=()=>{const el=$('#chartbox');if(el.clientWidth)chart.applyOptions({width:el.clientWidth,height:el.clientHeight})};
+new ResizeObserver(fit).observe($('#chartbox'));
 async function loadChart(){const s=$('#sym').value,tf=$('#tf').value,my=++chartReq;$('#status').textContent='loading chart…';stopLive();
   try{const c=await api(`/api/candles?symbol=${encodeURIComponent(s)}&timeframe=${tf}&count=300`);if(my!==chartReq)return;
     series.setData(c);fit();chart.timeScale().fitContent();chartLoaded=true;lastBar=c.length?{...c[c.length-1]}:null;
@@ -958,8 +1011,8 @@ $('#notifallow').onclick=async()=>{$('#notif').classList.remove('on');
     else if(p==='denied')toast('Notifications blocked. You can allow them later in your browser\'s site settings.')}catch(e){toast('Could not turn on notifications: '+esc(e.message))}};
 
 // ---------------- install & start
-let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('#install').style.display='inline-block'});
-$('#install').onclick=async()=>{if(installEvt){installEvt.prompt();await installEvt.userChoice;installEvt=null;$('#install').style.display='none'}};
+let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('#install').classList.add('can')});
+$('#install').onclick=async()=>{if(installEvt){installEvt.prompt();await installEvt.userChoice;installEvt=null;$('#install').classList.remove('can')}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 show();syncChat();loadSymbols();pollAlerts();
 setTimeout(askNotifications,1200);
