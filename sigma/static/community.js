@@ -55,7 +55,7 @@
     openRoom(C.want && C.all.some(r => r.id === C.want) ? C.want : C.all.some(r => r.id === last) ? last : C.rooms[0].id);
   }
 
-  const COLS = 'id,name,description,kind,icon,sort,locked,min_plan,owner_id,visibility,member_count,parent_id,channel_type';
+  const COLS = 'id,name,description,kind,icon,sort,locked,min_plan,owner_id,visibility,member_count,parent_id,channel_type,official';
   const byId = id => C.all.find(x => x.id === id);
   const root = r => (r && r.parent_id && byId(r.parent_id)) || r;
   async function loadRooms() {
@@ -68,24 +68,24 @@
     C.all = (rooms || []).concat(keep.filter(k => !(rooms || []).some(r => r.id === k.id)));
     // public groups you haven't joined live in the Groups directory, not in your room list
     const cur = C.room && root(C.room);
-    C.rooms = C.all.filter(r => r.kind !== 'channel' && (r.kind !== 'group' || C.roles[r.id] || r.id === C.want || (cur && cur.id === r.id)));
+    C.rooms = C.all.filter(r => r.kind !== 'channel' && (r.kind !== 'group' || r.official || C.roles[r.id] || r.id === C.want || (cur && cur.id === r.id)));
     return true;
   }
   const kids = id => C.all.filter(x => x.parent_id === id).sort((a, b) => (a.sort || 0) - (b.sort || 0));
   const isGroupAdmin = r => { const g = root(r); return !!g && g.kind === 'group' && ['owner', 'admin'].includes(C.roles[g.id]); };
 
   function drawRooms() {
-    const groups = [['lounge', 'Lounges'], ['group', 'My groups'], ['market', 'Markets'], ['session', 'Sessions']];
+    const groups = [['official', 'Official groups'], ['lounge', 'Lounges'], ['group', 'My groups'], ['market', 'Markets'], ['session', 'Sessions']];
     const active = C.room && root(C.room);
     const chan = (c, on) => `<button class="room chan ${on ? 'on' : ''}" data-room="${esc(c.id)}"><span>${esc(c.icon || '#')}</span>${esc(c.name)}${c.locked ? '<span class="lk" title="Admins post here">📣</span>' : ''}</button>`;
     $('#cm_rooms').innerHTML = groups.map(([k, label]) => {
-      const rs = C.rooms.filter(r => r.kind === k);
+      const rs = C.rooms.filter(r => k === 'official' ? r.kind === 'group' && r.official : k === 'group' ? r.kind === 'group' && !r.official : r.kind === k);
       return rs.length ? `<div class="rg">${label}</div>` + rs.map(r => {
         const open = active && active.id === r.id, ch = kids(r.id);
-        return `<button class="room ${open ? 'open' : ''} ${locked(r) ? 'lock' : ''}" data-room="${esc(r.id)}"><span>${esc(r.icon || '#')}</span>${esc(r.name)}${locked(r) ? '<span class="lk">🔒</span>' : (r.min_plan && r.min_plan !== 'free' ? `<span class="lk">${r.min_plan === 'gold' ? '🥇' : '💎'}</span>` : ch.length ? `<span class="lk n">${open ? '▾' : '▸'}</span>` : '')}</button>` +
+        return `<button class="room ${open ? 'open' : ''} ${locked(r) ? 'lock' : ''}" data-room="${esc(r.id)}"><span>${esc(r.icon || '#')}</span>${esc(r.name)}${locked(r) ? '<span class="lk">🔒</span>' : (r.min_plan && r.min_plan !== 'free' ? `<span class="lk">${r.min_plan === 'gold' ? '🥇' : '💎'}</span>` : r.kind === 'group' && !C.roles[r.id] ? '<span class="lk n" title="Not joined">＋</span>' : ch.length ? `<span class="lk n">${open ? '▾' : '▸'}</span>` : '')}</button>` +
           (open && ch.length && !locked(r) ? `<div class="chans">${chan({ id: r.id, icon: '💬', name: 'chat' }, C.room.id === r.id)}${ch.map(c => chan(c, C.room.id === c.id)).join('')}</div>` : '');
       }).join('') : '';
-    }).join('') + (C.rooms.some(r => r.kind === 'group') ? '' :
+    }).join('') + (C.rooms.some(r => r.kind === 'group' && !r.official) ? '' :
       '<div class="rg">My groups</div><a class="room" href="#groups"><span>➕</span>Find or create a group</a>');
   }
 
@@ -113,6 +113,7 @@
     if (g.kind === 'group') {
       const mine = C.roles[g.id], canPost = C.staff || (mine && (!r.locked || isGroupAdmin(g)));
       setCompose(canPost, !mine ? 'Join the group to chat' : canPost ? `Message #${isChan ? r.name : 'chat'}…` : 'Only the group\'s admins post here');
+      if (!mine) $('#cm_title').insertAdjacentHTML('beforeend', ` <button class="joinbtn" id="cm_join" data-g="${esc(g.id)}">Join group</button>`);
     } else if (locked(g)) {
       const need = g.min_plan === 'platinum' ? 'Platinum' : 'Gold';
       $('#cm_msgs').innerHTML = `<div class="box pad lockbox"><h4>🔒 ${esc(g.name)} is for ${need} members</h4>
@@ -369,6 +370,11 @@
     if (e.target.id === 'cm_more') return loadMore(false);
     if (e.target.id === 'cm_noreply') { C.replyTo = null; return drawReply(); }
     if (e.target.id === 'cm_unatt') return clearPending();
+    if (e.target.id === 'cm_join') {
+      const gid = e.target.dataset.g; e.target.disabled = true;
+      return post(`/api/groups/${gid}/join`, {}).then(async () => { toast('Joined!'); await loadRooms(); await openRoom(C.room.id); })
+        .catch(err => { e.target.disabled = false; if (!err.plan) toast(esc(err.message)); });
+    }
     if (e.target.id === 'cm_mic') return toggleMic();
     if (e.target.id === 'cm_pick') return document.body.classList.toggle('rooms-open');
     if (e.target.id === 'cm_switch') {

@@ -28,10 +28,10 @@
     return `<a href="#" class="gcard" data-g="${esc(g.id)}">
       <span class="rk">${g.rank ? (g.rank <= 3 ? ['🥇', '🥈', '🥉'][g.rank - 1] : '#' + g.rank) : ''}</span>
       <span class="gic">${esc(g.icon)}</span>
-      <span class="nm"><b>${esc(g.name)}</b>${g.visibility === 'private' ? ' <span class="pill">🔒 private</span>' : ''}${g.locked ? ' <span class="pill">📣 channel</span>' : ''}
-        <span class="muted small">${g.members} members · by @${esc(g.owner.username || '?')}${g.my_role ? ' · <b class="long">joined</b>' : ''}</span>
+      <span class="nm"><b>${esc(g.name)}</b>${g.official ? ' <span class="pill off">✓ official</span>' : ''}${g.visibility === 'private' ? ' <span class="pill">🔒 private</span>' : ''}${g.locked ? ' <span class="pill">📣 channel</span>' : ''}
+        <span class="muted small">${g.members} members${g.official ? '' : ' · by @' + esc(g.owner.username || '?')}${g.my_role ? ' · <b class="long">joined</b>' : ''}</span>
         ${g.description ? `<span class="muted small one">${esc(g.description)}</span>` : ''}</span>
-      <span class="num">${s.ranked ? `<b class="${(s.win_rate || 0) >= 0.5 ? 'long' : ''}">${pct(s.win_rate)}</b><span class="muted small">win rate · ${s.closed} trades</span>`
+      <span class="num">${g.official ? (g.my_role ? '<span class="muted small">Open</span>' : '<span class="joinbtn">Join</span>') : s.ranked ? `<b class="${(s.win_rate || 0) >= 0.5 ? 'long' : ''}">${pct(s.win_rate)}</b><span class="muted small">win rate · ${s.closed} trades</span>`
         : `<span class="muted small">${s.closed ? s.closed + ' graded - ' : ''}not ranked yet</span>`}</span></a>`;
   }
 
@@ -42,7 +42,12 @@
     catch (e) { $('#gr_list').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
     G.min = d.min_ranked; G.tpl = d.channel_templates || [];
     document.querySelectorAll('#gr_sort button').forEach(b => b.classList.toggle('on', b.dataset.s === G.sort));
-    $('#gr_mine').innerHTML = d.mine.length ? `<h3>My groups</h3><div class="glist">${d.mine.map(card).join('')}</div>` : '';
+    const free = G.plan === 'free' && !G.staff, offMine = d.official.filter(g => g.my_role && g.id !== 'general').length;
+    $('#gr_official').innerHTML = `<div class="idbar"><h3 style="margin:0">✓ Official groups</h3><span class="spacer"></span>
+        <span class="muted small">${free ? `Free: General + ${d.free_official} of these (${offMine}/${d.free_official} used) · Gold & Platinum: all` : 'You can join all of them'}</span></div>
+      <div class="glist">${d.official.map(card).join('')}</div>`;
+    const own = d.mine.filter(g => !g.official);
+    $('#gr_mine').innerHTML = own.length ? `<h3>My groups</h3><div class="glist">${own.map(card).join('')}</div>` : '';
     $('#gr_list').innerHTML = d.groups.length ? d.groups.map(card).join('')
       : `<div class="box empty"><h4>${G.q ? 'No groups match' : 'No public groups yet'}</h4><p class="muted">Gold members can start a public group,
          Platinum members public and private ones. Groups are ranked by the win rate of the trades their admins post.</p></div>`;

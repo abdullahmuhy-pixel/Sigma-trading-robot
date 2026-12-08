@@ -18,13 +18,13 @@ def test_country_to_currency():
 def test_south_african_account_charges_rand_and_shows_it(monkeypatch):
     monkeypatch.setattr(config, "BILLING_CURRENCIES", "ZAR")
     assert pricing.charge("gold", "monthly", "ZAR") == ("ZAR", 14900)
-    assert pricing.charge("platinum", "yearly", "NGN") == ("ZAR", 399000)       # 10 x R399
+    assert pricing.charge("platinum", "yearly", "NGN") == ("ZAR", 440000)       # $24 x 18 = R432 -> R440, x10
     za, ng = pricing.table("ZAR")["plans"]["gold"], pricing.table("NGN")["plans"]["gold"]
     assert za["monthly_text"] == "R149" and za["exact"]
-    assert ng["monthly_text"] == "R149 ≈ ₦12,831" and not ng["exact"]          # 149 / 18 * 1550
-    assert ng["charged"] == {"currency": "ZAR", "monthly": 149.0, "yearly": 1490.0,
-                             "monthly_text": "R149", "yearly_text": "R1,490"}
-    assert pricing.table("GBP")["plans"]["gold"]["monthly_text"] == "R149 ≈ £6.54"
+    assert ng["monthly_text"] == "R165 ≈ ₦14,208" and not ng["exact"]          # $9 x 18 = R162 -> R165
+    assert ng["charged"] == {"currency": "ZAR", "monthly": 165.0, "yearly": 1650.0,
+                             "monthly_text": "R165", "yearly_text": "R1,650"}
+    assert pricing.table("GBP")["plans"]["gold"]["monthly_text"] == "R165 ≈ £7.24"
 
 
 def test_nigerian_account_charges_naira_or_dollars(monkeypatch):
@@ -38,13 +38,22 @@ def test_nigerian_account_charges_naira_or_dollars(monkeypatch):
     assert pricing.table("KES")["plans"]["gold"]["yearly_text"] == "$90 ≈ KSh 11,610"
 
 
+def test_naira_only_account(monkeypatch):
+    monkeypatch.setattr(config, "BILLING_CURRENCIES", "NGN")
+    assert pricing.charge("gold", "monthly", "NGN") == ("NGN", 990000)            # Nigerians: ₦9,900
+    assert pricing.charge("gold", "monthly", "GBP") == ("NGN", 1400000)           # $9 x 1550 = ₦13,950 -> ₦14,000
+    assert pricing.charge("platinum", "monthly", "USD") == ("NGN", 3750000)       # $24 x 1550 = ₦37,200 -> ₦37,500
+    assert pricing.table("USD")["plans"]["gold"]["monthly_text"] == "₦14,000 ≈ $9.03"
+    assert pricing.table("NGN")["plans"]["platinum"]["yearly_text"] == "₦249,000"
+
+
 def test_unsupported_charge_currency_is_converted_and_rounded(monkeypatch):
     monkeypatch.setattr(config, "BILLING_CURRENCIES", "KES")
     assert pricing.charge("gold", "monthly", "KES") == ("KES", 120000)             # fixed KSh 1,200
-    assert pricing.charge("gold", "monthly", "GBP") == ("KES", 120000)             # KES price for everyone
+    assert pricing.charge("gold", "monthly", "GBP") == ("KES", 120000)             # $9 x 129 = 1,161 -> KSh 1,200
     monkeypatch.setattr(config, "BILLING_CURRENCIES", "XOF")
     cur, amt = pricing.charge("gold", "monthly", "XOF")
-    assert cur == "XOF" and amt == 550000                                          # 9 x 605 = 5,445 -> CFA 5,500
+    assert cur == "XOF" and amt == 545000                                          # 9 x 605 = 5,445 -> CFA 5,450
 
 
 def test_payment_must_match_the_quoted_price(monkeypatch):

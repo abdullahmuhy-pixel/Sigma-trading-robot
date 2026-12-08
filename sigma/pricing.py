@@ -5,7 +5,8 @@
 - Every other currency is shown as the dollar price plus an approximate local amount (daily exchange rate).
 - What is actually charged depends on what the Paystack account supports (BILLING_CURRENCIES):
   the member's own currency when supported, otherwise USD when supported, otherwise the first supported
-  currency, converted from the dollar price and rounded up to a clean number."""
+  currency, converted from the dollar price and rounded up to a clean number. (Local fixed prices are
+  only for people whose own currency it is - a naira account charges a Briton the dollar price in naira.)"""
 from __future__ import annotations
 
 import logging
@@ -95,7 +96,7 @@ def billing_currencies() -> list[str]:
 
 def _nice(x: float, cur: str) -> int:
     """Round a converted price UP to a clean number (R151 -> R155, ₦13,950 -> ₦14,000)."""
-    step = 1 if x < 20 else 5 if x < 200 else 50 if x < 2000 else 100 if x < 20000 else 500
+    step = 1 if x < 20 else 5 if x < 200 else 10 if x < 1000 else 50 if x < 10000 else 500 if x < 100000 else 1000
     return int(math.ceil(x / step) * step)
 
 
@@ -104,10 +105,8 @@ def charge(plan: str, period: str, cur: str) -> tuple[str, int]:
     ok = billing_currencies()
     pay = cur if cur in ok else ("USD" if "USD" in ok else ok[0])
     if pay in LOCAL_PRICES and (pay == cur or pay == "USD"):
-        m = LOCAL_PRICES[pay][plan]            # their own currency's fixed price (or the dollar price)
-    elif pay in LOCAL_PRICES and cur not in billing_currencies():
-        m = LOCAL_PRICES[pay][plan]            # e.g. a ZAR-only account charges everyone the rand price
-    else:
+        m = LOCAL_PRICES[pay][plan]            # their own currency's fixed price, or the dollar price
+    else:                                      # someone else's currency: the dollar price, converted
         m = _nice(USD_PRICES[plan] * (rate(pay) or 1), pay)
     total = m * YEAR_MONTHS if period == "yearly" else m
     return pay, int(round(total * 100))

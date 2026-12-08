@@ -19,7 +19,7 @@ def fresh():
     db.execute("CREATE TABLE rooms (id TEXT PRIMARY KEY, name TEXT, description TEXT, kind TEXT, symbol TEXT, icon TEXT,"
                " sort INTEGER, locked INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP, min_plan TEXT,"
                " owner_id TEXT, visibility TEXT, invite_code TEXT UNIQUE, member_count INTEGER DEFAULT 0, rules TEXT,"
-               " parent_id TEXT, channel_type TEXT)")
+               " parent_id TEXT, channel_type TEXT, official INTEGER DEFAULT 0)")
     db.execute("CREATE TABLE group_members (room_id TEXT, user_id TEXT, role TEXT, joined_at TEXT DEFAULT CURRENT_TIMESTAMP,"
                " PRIMARY KEY (room_id, user_id))")
 
@@ -170,3 +170,24 @@ def test_channels_chosen_at_creation_and_managed():
     chs = groups.remove_channel(GOLD, g["id"], custom["id"])
     assert custom["id"] not in [c["id"] for c in chs]
     assert all(len(c["id"]) <= 64 for c in chs)
+
+
+
+def test_official_groups_free_limit():
+    for i, gid in enumerate(("general", "gold", "eurusd", "gbpusd")):
+        db.execute("INSERT INTO rooms (id, name, kind, sort, visibility, official, owner_id) VALUES (?,?,'group',?,'public',1,'owner')",
+                   (gid, gid, i))
+    assert [g["id"] for g in groups.official(None)] == ["general", "gold", "eurusd", "gbpusd"]
+    assert groups.directory(None) == []                                   # not in the members' directory
+    groups.join(FREE, "general"); groups.join(FREE, "gold"); groups.join(FREE, "eurusd")
+    with pytest.raises(plans.PlanLimit, match="Free includes 2 official groups") as e:
+        groups.join(FREE, "gbpusd")
+    assert e.value.need == "gold"
+    groups.leave(FREE, "gold")
+    groups.join(FREE, "gbpusd")                                          # leave one to switch
+    assert set(groups.official_joined(FREE["id"])) == {"eurusd", "gbpusd"}
+    for gid in ("gold", "eurusd", "gbpusd"):
+        groups.join(GOLD, gid)                                           # Gold: all of them
+    groups.join(MOD, "gold")
+    with pytest.raises(groups.GroupError, match="can't be deleted"):
+        groups.delete({**FREE, "id": "owner"}, "gold")

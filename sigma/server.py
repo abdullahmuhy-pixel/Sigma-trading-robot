@@ -1222,6 +1222,7 @@ def groups_list(request: Request, sort: str = "rank", q: str = ""):
     u = getattr(request.state, "user", None)
     uid = u.get("id") if u else None
     return {"groups": groups.directory(uid, sort, q), "mine": groups.mine(uid) if uid else [],
+            "official": groups.official(uid), "free_official": groups.FREE_OFFICIAL,
             "limits": groups.LIMITS, "min_ranked": groups.MIN_RANKED,
             "channel_templates": [{"key": k, "name": v[0], "icon": v[1], "description": v[2], "admins_only": v[3],
                                    "default": k in groups.DEFAULT_CHANNELS} for k, v in groups.CHANNELS.items()]}

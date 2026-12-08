@@ -191,6 +191,7 @@ body.member .owner-only{display:none!important}
 .bdgc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:3px;opacity:.5;filter:grayscale(1)}
 .bdgc.on{opacity:1;filter:none;border-color:#a16207;box-shadow:0 0 18px #f5b83d14}.bdgc .bi{font-size:28px}.prog-t{font:600 11px var(--mono);color:var(--accent);margin-top:4px}
 #sideme{cursor:pointer}
+.pill.off{color:var(--up);border-color:#1f4d33}.joinbtn{background:var(--accent);color:#111;border:0;border-radius:8px;padding:4px 10px;font-weight:700;font-size:12.5px;cursor:pointer;vertical-align:2px}
 .glist{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
 .gcard{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);text-decoration:none}
 .gcard:hover{border-color:#3a4252}.gcard .rk{width:30px;text-align:center;font:700 15px var(--mono);color:var(--dim)}
@@ -417,6 +418,7 @@ body.store #install,body.store .store-hide{display:none!important}
     <div class="seg cmseg"><a href="#community" data-p="community">💬 Rooms</a><a href="#ideas" data-p="ideas">💡 Ideas</a><a href="#groups" data-p="groups">👥 Groups</a><a href="#leaders" data-p="leaders">🏆 Leaders</a></div>
     <div class="idbar"><input id="gr_q" placeholder="Search groups…" style="flex:1;min-width:140px"><button id="gr_new">+ Create a group</button></div>
     <div class="idbar"><input id="gr_code" placeholder="Got an invite link or code? Paste it here" style="flex:1;min-width:140px"><button class="ghost" id="gr_join">Join</button></div>
+    <div id="gr_official"></div>
     <div id="gr_mine"></div>
     <div class="idbar"><h3 style="margin:0">Public groups</h3><span class="spacer"></span><div class="chips" id="gr_sort">
       <button class="tfb on" data-s="rank">Top win rate</button><button class="tfb" data-s="members">Most members</button><button class="tfb" data-s="new">Newest</button></div></div>

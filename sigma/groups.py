@@ -19,6 +19,7 @@ LIMITS = {"free": {"public": 0, "private": 0, "total": 0},
           "gold": {"public": 1, "private": 0, "total": 1},
           "platinum": {"public": 3, "private": 3, "total": 3}}
 MAX_PRIVATE_MEMBERS = 500
+FREE_OFFICIAL = 2              # official groups a Free member can join (on top of General)
 
 
 class GroupError(ValueError):
@@ -215,6 +216,8 @@ def delete(user: dict, room: str) -> None:
         raise GroupError("Group not found.")
     if not (_staff(user) or str(g["owner_id"]) == user.get("id")):
         raise GroupError("Only the group's owner can delete it.")
+    if g.get("official") and not _staff(user):
+        raise GroupError("Official groups can't be deleted.")
     db.execute(f"DELETE FROM {T('rooms')} WHERE id=?", (room,))
 
 
@@ -233,12 +236,24 @@ def _add(room: str, uid: str) -> None:
     db.execute(f"INSERT INTO {T('group_members')} (room_id, user_id, role) VALUES (?, {U()}, 'member')", (room, uid))
 
 
+def official_joined(uid: str) -> list[str]:
+    return [r["room_id"] for r in db.q(
+        f"SELECT m.room_id FROM {T('group_members')} m JOIN {T('rooms')} r ON r.id = m.room_id "
+        f"WHERE m.user_id={U()} AND r.official AND r.id <> 'general' ORDER BY m.joined_at", (uid,))]
+
+
 def join(user: dict, room: str) -> dict:
     g = get_room(room)
     if not g:
         raise GroupError("Group not found.")
     if g["visibility"] != "public":
         raise GroupError("This group is private - you need an invite link from its admins.")
+    if g.get("official") and room != "general" and not _staff(user) and plans.effective(user) == "free" \
+            and not role(room, user["id"]):
+        have = official_joined(user["id"])
+        if len(have) >= FREE_OFFICIAL:
+            raise plans.PlanLimit(f"Free includes {FREE_OFFICIAL} official groups (plus General) - leave one to switch, "
+                                  "or get Gold to join them all.", "gold")
     _add(room, user["id"])
     return detail(user, room)
 
@@ -303,6 +318,7 @@ def _card(g: dict, uid: str | None, my: dict) -> dict:
     owner = ideas.profiles([str(g["owner_id"])]).get(str(g["owner_id"])) or {}
     return {"id": g["id"], "name": g["name"], "description": g.get("description"), "icon": g.get("icon") or "👥",
             "visibility": g["visibility"], "locked": bool(g.get("locked")), "members": g.get("member_count") or 0,
+            "official": bool(g.get("official")),
             "rules": g.get("rules"), "created_at": str(g.get("created_at") or ""),
             "owner": {"id": str(g["owner_id"]), "username": owner.get("username"), "display_name": owner.get("display_name"),
                       "avatar_url": owner.get("avatar_url"), "plan": owner.get("plan")},
@@ -318,7 +334,7 @@ def _mine(uid: str | None) -> dict:
 
 def directory(uid: str | None, sort: str = "rank", q: str = "") -> list[dict]:
     """Public groups, ranked by win rate (groups with too few graded trades come after the ranked ones)."""
-    where, args = "kind='group' AND visibility='public'", []
+    where, args = "kind='group' AND visibility='public' AND NOT official", []
     if q:
         where += " AND lower(name) LIKE ?"
         args.append(f"%{q.lower().strip()}%")
@@ -337,6 +353,13 @@ def directory(uid: str | None, sort: str = "rank", q: str = "") -> list[dict]:
                 rank += 1
                 g["rank"] = rank
     return out
+
+
+def official(uid: str | None) -> list[dict]:
+    """Pipdesk's own groups (General, gold and the main pairs), in their fixed order."""
+    my = _mine(uid)
+    rows = db.q(f"SELECT * FROM {T('rooms')} WHERE kind='group' AND official ORDER BY sort, id")
+    return [_card(g, uid, my) for g in rows]
 
 
 def mine(uid: str) -> list[dict]:
