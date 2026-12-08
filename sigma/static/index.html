@@ -826,6 +826,7 @@ button.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
       <a href="#" id="me_edit"><span><svg class="i"><use href="#i-edit"/></svg></span><b>Edit profile</b><em>Name, photo, country, markets</em></a>
       <a href="#plans"><span><svg class="i"><use href="#i-gem"/></svg></span><b>Plan &amp; usage</b><em id="me_planline">See what's included</em></a>
       <a href="#" id="me_dm"><span><svg class="i"><use href="#i-chat"/></svg></span><b>Messages</b><em id="me_dmline">Message requests and chats</em></a>
+      <a href="#" id="me_invite" class="member-only"><span><svg class="i"><use href="#i-users"/></svg></span><b>Invite friends</b><em id="me_inviteline">A free week of Gold for every friend who joins</em></a>
       <a href="#" id="me_notif"><span><svg class="i"><use href="#i-bell"/></svg></span><b>Notifications</b><em id="me_notifline">Alerts for setups and your groups</em></a>
       <a href="#" id="me_live" class="live-only"><span><svg class="i"><use href="#i-verified"/></svg></span><b>Verified MT5 account</b><em id="me_liveline">Show your real results on your profile (Platinum)</em></a>
       <a href="#" id="me_theme" onclick="return false"><span><svg class="i"><use href="#i-palette"/></svg></span><b>Appearance</b><em><span class="themeseg" id="themeseg"><button data-t="light">Light</button><button data-t="dark">Dark</button><button data-t="system">System</button></span></em></a>
@@ -1134,6 +1135,25 @@ async function loadMe(){liveCheck();const p=await myProfile().catch(()=>null);if
 $('#me_profile').onclick=async e=>{e.preventDefault();const p=await myProfile().catch(()=>null);if(p&&p.username)location.hash='#@'+p.username};
 $('#me_edit').onclick=e=>{e.preventDefault();openProfile(false)};
 $('#me_notif').onclick=e=>{e.preventDefault();notifSheet()};
+$('#me_invite').onclick=async e=>{e.preventDefault();let m=$('#invm');
+  if(!m){document.body.insertAdjacentHTML('beforeend',`<div id="invm" class="modal"><div class="card indc"><div class="tkh"><b style="font-size:17px">Invite friends</b><button class="ghost" id="inv_x" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div><div id="inv_b"></div></div></div>`);m=$('#invm');
+    m.onclick=async e=>{if(e.target===m||e.target.closest('#inv_x')){m.classList.remove('on');return}
+      if(e.target.closest('#inv_share')){const url=$('#inv_link').value,text='Join me on Pipdesk - live charts, an AI analyst and paper trading for forex, gold and crypto.';
+        try{if(navigator.share){await navigator.share({title:'Pipdesk',text,url});return}}catch(err){return}
+        try{await navigator.clipboard.writeText(url);toast('Invite link copied')}catch(err){$('#inv_link').select()}}}}
+  m.classList.add('on');$('#inv_b').innerHTML='<p class="muted small">Loading…</p>';
+  try{const r=await api('/api/referrals'),url=location.origin+'/app/login?mode=up&ref='+r.code;
+    $('#inv_b').innerHTML=`<p style="margin:0">Get <b>${r.days_each} days of Gold</b> for every friend who joins with your link, runs a Sigma analysis and places a paper trade. If you already pay, the days are added to your current period.</p>
+      <div class="row" style="margin:12px 0 0;gap:8px"><input id="inv_link" readonly value="${esc(url)}" style="flex:1"><button id="inv_share">Share</button></div>
+      <p class="muted small">Your code: <b>${esc(r.code)}</b></p>
+      <div class="grid4">${kv('Friends joined',r.joined)}${kv('Getting started',r.pending)}${kv('Rewarded',r.rewarded)}${kv('Gold days earned',r.days_earned)}</div>
+      <p class="muted small">Up to ${r.max_per_year} rewarded friends a year. Rewards count real people: a friend counts after their first analysis and paper trade, a day or more after joining.</p>`}
+  catch(err){$('#inv_b').innerHTML=`<p class="muted small">${esc(err.message)}</p>`}};
+// a friend's invite link used at sign-up
+(async()=>{let r=null;try{r=localStorage.getItem('pd_ref')}catch(e){}
+  if(!r)return;await new Promise(ok=>setTimeout(ok,2500));if(!document.body.classList.contains('member'))return;
+  try{localStorage.removeItem('pd_ref')}catch(e){}
+  try{const x=await post('/api/referrals/claim',{code:r});if(x.ok&&!x.already)toast('Welcome! You joined with a friend\'s invite.')}catch(e){}})();
 async function notifSheet(){let m=$('#notifm');
   if(!m){document.body.insertAdjacentHTML('beforeend',`<div id="notifm" class="modal"><div class="card indc">
     <div class="tkh"><b style="font-size:17px">Notifications</b><button class="ghost" id="nf_x" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>

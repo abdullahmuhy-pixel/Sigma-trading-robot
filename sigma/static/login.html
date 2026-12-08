@@ -76,6 +76,7 @@ input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-m
 const $ = s => document.querySelector(s);
 let mode = 'in';
 const wantMode = new URLSearchParams(location.search).get('mode');
+(function(){var r=new URLSearchParams(location.search).get('ref');try{if(r&&/^[A-Z0-9]{4,16}$/i.test(r))localStorage.setItem('pd_ref',r.toUpperCase())}catch(e){}})();
 (function(){var q=new URLSearchParams(location.search).get('source');try{if(q==='play'||q==='appstore')localStorage.setItem('pipdesk_store',q)}catch(e){}})();
 function say(t, ok) { $('#msg').className = ok ? 'ok' : 'err'; $('#msg').textContent = t; }
 function setMode(m) {

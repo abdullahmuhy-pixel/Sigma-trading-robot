@@ -281,6 +281,8 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
 
 <script>
 document.getElementById('yr').textContent = new Date().getFullYear();
+(function(){var r=new URLSearchParams(location.search).get('ref');try{if(r&&/^[A-Z0-9]{4,16}$/i.test(r))localStorage.setItem('pd_ref',r.toUpperCase())}catch(e){}})();
+if (new URLSearchParams(location.search).get('ref')) document.querySelectorAll('a[href="/app/login?mode=up"]').forEach(a => a.href += '&ref=' + encodeURIComponent(new URLSearchParams(location.search).get('ref')));
 // --- one-click install (Chrome, Edge, Samsung Internet on Android/desktop), instructions on iPhone
 let deferred = null;
 const ua = navigator.userAgent, isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

@@ -184,6 +184,16 @@ CREATE TABLE IF NOT EXISTS price_alerts (
 );
 CREATE INDEX IF NOT EXISTS ix_price_alerts ON price_alerts(status, symbol);
 
+CREATE TABLE IF NOT EXISTS referrals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    referrer_id TEXT NOT NULL,
+    referred_id TEXT NOT NULL UNIQUE,      -- a member can only be referred once
+    code TEXT, created_at REAL NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',   -- pending | rewarded | capped
+    rewarded_at REAL
+);
+CREATE INDEX IF NOT EXISTS ix_referrals_referrer ON referrals(referrer_id);
+
 CREATE TABLE IF NOT EXISTS usage (
     user_id TEXT NOT NULL, day TEXT NOT NULL, feature TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, day, feature)

@@ -1671,6 +1671,21 @@ def _palert(fn, *a):
         raise _plan_limit(e)
 
 
+@app.get("/api/referrals")
+def referrals_mine(request: Request):
+    from . import referrals
+    return referrals.mine(_user(request)["id"])
+
+
+@app.post("/api/referrals/claim")
+async def referrals_claim(request: Request):
+    from . import referrals
+    try:
+        return referrals.claim(_user(request)["id"], (await request.json()).get("code"))
+    except referrals.ReferralError as e:
+        raise HTTPException(400, str(e))
+
+
 @app.get("/api/onboarding")
 def onboarding_status(request: Request):
     from . import onboarding
