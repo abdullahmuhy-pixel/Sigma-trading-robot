@@ -154,7 +154,7 @@
     try { d = await api('/api/leaderboard/live'); } catch (e) { $('#ld_list').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
     $('#ld_list').innerHTML = d.rows.length ? `<div class="ldt">${d.rows.map(x => `
       <a href="#" class="ldr tlink" data-u="${esc(x.username)}"><span class="rk ${x.rank <= 3 ? 'top' : ''}">${x.rank <= 3 ? ['🥇', '🥈', '🥉'][x.rank - 1] : x.rank}</span>
-        ${av(x)}<span class="nm"><b>${esc(x.display_name || x.username)}</b> ✅ ${flag(x.country)}<span class="muted small">@${esc(x.username)} · ${esc(x.broker || '')} · ${x.trades} trades</span></span>
+        ${av(x)}<span class="nm"><b>${esc(x.display_name || x.username)}</b> <svg class="i" style="width:15px;height:15px;color:var(--up)"><use href="#i-verified"/></svg> ${flag(x.country)}<span class="muted small">@${esc(x.username)} · ${esc(x.broker || '')} · ${x.trades} trades</span></span>
         <span class="num"><b class="${x.return_pct >= 0 ? 'long' : 'short'}">${x.return_pct > 0 ? '+' : ''}${x.return_pct}%</b><span class="muted small">${Math.round((x.win_rate || 0) * 100)}% wins · DD ${x.max_drawdown_pct}%</span></span></a>`).join('')}</div>`
       : `<div class="box empty"><h4>No verified live accounts yet</h4><p class="muted">Real-money MT5 accounts connected read-only appear here after ${d.min_trades} closed trades,
          ranked by time-weighted return. Platinum members can connect one from Me → Verified MT5 account.</p></div>`;
@@ -285,7 +285,7 @@
   function liveHTML(l) {
     const pctx = x => x == null ? '-' : `${x > 0 ? '+' : ''}${x}%`;
     const months = Object.entries(l.monthly || {}).slice(-6);
-    return `<div class="box livebox"><h4>✅ Verified live account <span class="pill ${l.account_type === 'real' ? 'off' : ''}">${esc((l.account_type || '').toUpperCase())}</span></h4>
+    return `<div class="box livebox"><h4 style="display:flex;gap:6px;align-items:center"><svg class="i" style="color:var(--up)"><use href="#i-verified"/></svg>Verified live account <span class="pill ${l.account_type === 'real' ? 'off' : ''}">${esc((l.account_type || '').toUpperCase())}</span></h4>
       <div class="muted small">${esc(l.broker || '')} MT5 · read-only connection · ${l.since ? 'trades since ' + new Date(l.since * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' }) : ''}</div>
       <div class="lv" style="margin-top:8px"><div><span>Return</span><b class="${(l.return_pct || 0) >= 0 ? 'long' : 'short'}">${pctx(l.return_pct)}</b></div>
         <div><span>Win rate</span><b>${l.win_rate == null ? '-' : Math.round(l.win_rate * 100) + '%'}</b></div>

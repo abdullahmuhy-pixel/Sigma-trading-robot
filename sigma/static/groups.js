@@ -43,7 +43,7 @@
     G.min = d.min_ranked; G.tpl = d.channel_templates || [];
     document.querySelectorAll('#gr_sort button').forEach(b => b.classList.toggle('on', b.dataset.s === G.sort));
     const free = G.plan === 'free' && !G.staff, offMine = d.official.filter(g => g.my_role && g.id !== 'general').length;
-    $('#gr_official').innerHTML = `<div class="idbar"><h3 style="margin:0">✓ Official groups</h3><span class="spacer"></span>
+    $('#gr_official').innerHTML = `<div class="idbar"><h3 style="margin:0">Official groups</h3><span class="spacer"></span>
         <span class="muted small">${free ? `Free: General + ${d.free_official} of these (${offMine}/${d.free_official} used) · Gold & Platinum: all` : 'You can join all of them'}</span></div>
       <div class="glist">${d.official.map(card).join('')}</div>`;
     const own = d.mine.filter(g => !g.official);
@@ -64,7 +64,7 @@
     catch (e) { $('#gv_body').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
     G.cur = g;
     const admin = g.my_role === 'owner' || g.my_role === 'admin' || G.staff;
-    const act = g.my_role ? `<button data-gact="chat">💬 Open chat</button>${g.my_role !== 'owner' ? '<button class="ghost" data-gact="leave">Leave</button>' : ''}`
+    const act = g.my_role ? `<button data-gact="chat">Open chat</button>${g.my_role !== 'owner' ? '<button class="ghost" data-gact="leave">Leave</button>' : ''}`
       : g.visibility === 'public' ? `<button data-gact="join">Join group</button><button class="ghost" data-gact="peek">Preview chat</button>` : '';
     $('#gv_body').innerHTML = `<div class="ih"><span class="gic big">${esc(g.icon)}</span><div class="who"><h2 style="margin:0">${esc(g.name)}</h2>
         <div class="muted small">${g.visibility === 'private' ? '🔒 Private' : '🌍 Public'} group${g.locked ? ' · 📣 only admins post' : ''} · by
@@ -75,7 +75,7 @@
         : `Gets ranked after ${G.min || 5} graded trades.`} Analysis and education, not financial advice.</p>
       <div class="row">${act}</div>
       <div class="chips gtabs"><button class="tfb" data-gt="trades">Trades</button><button class="tfb" data-gt="members">Members</button>
-        ${g.rules ? '<button class="tfb" data-gt="rules">Rules</button>' : ''}${admin ? '<button class="tfb" data-gt="settings">⚙️ Settings</button>' : ''}</div>
+        ${g.rules ? '<button class="tfb" data-gt="rules">Rules</button>' : ''}${admin ? '<button class="tfb" data-gt="settings">Settings</button>' : ''}</div>
       <div id="gv_tab"></div>`;
     tab(G.tab === 'settings' && !admin ? 'trades' : G.tab);
   }
@@ -106,13 +106,13 @@
         <label>Description</label><textarea id="gs_desc" maxlength="300" rows="2">${esc(g.description || '')}</textarea>
         <label>Rules</label><textarea id="gs_rules" maxlength="1000" rows="3" placeholder="e.g. Be respectful. No selling. Trades are education, not advice.">${esc(g.rules || '')}</textarea>
         <label class="chk"><input type="checkbox" id="gs_locked" ${g.locked ? 'checked' : ''}> Only admins can post in the chat (a channel)</label>
-        <label>Visibility</label><select id="gs_vis"><option value="public">🌍 Public - listed, anyone can join</option>
-          <option value="private" ${g.visibility === 'private' ? 'selected' : ''}>🔒 Private - invite link only (Platinum)</option></select>
+        <label>Visibility</label><select id="gs_vis"><option value="public">Public - listed, anyone can join</option>
+          <option value="private" ${g.visibility === 'private' ? 'selected' : ''}>Private - invite link only (Platinum)</option></select>
         <div class="row"><button id="gs_save">Save</button></div>
         <h4>Channels</h4><p class="muted small">Like Discord: each channel is its own chat inside the group. 💬 chat is always there.</p>
         <div id="gs_chans">${chanList(g)}</div>
         <div class="inv"><select id="gs_addkey"><option value="">+ Add a channel…</option>${(G.tpl || []).filter(t => !(g.channels || []).some(c => c.channel_type === t.key))
-          .map(t => `<option value="${esc(t.key)}">${t.icon} ${esc(t.name)}</option>`).join('')}<option value="custom">✏️ Custom channel…</option></select>
+          .map(t => `<option value="${esc(t.key)}">${t.icon} ${esc(t.name)}</option>`).join('')}<option value="custom">Custom channel…</option></select>
           <input id="gs_addname" placeholder="custom channel name" style="display:none"><button class="ghost" id="gs_add">Add</button></div>
         <h4>Invite link</h4><div class="inv"><input readonly value="${esc(link(g.invite_code || ''))}" id="gs_link"><button class="ghost" id="gs_copy">Copy</button>
           <button class="ghost" id="gs_reset">New link</button></div>
@@ -136,8 +136,8 @@
     if (!G.tpl) await load();
     $('#gc_chans').innerHTML = (G.tpl || []).map(t => `<label class="chk ch"><input type="checkbox" value="${esc(t.key)}" ${t.default ? 'checked' : ''}>
       <span>${t.icon} <b>${esc(t.name)}</b>${t.admins_only ? ' <span class="muted small">(admins post)</span>' : ''}<br><span class="muted small">${esc(t.description)}</span></span></label>`).join('');
-    $('#gc_vis').innerHTML = '<option value="public">🌍 Public - listed and ranked, anyone can join</option>' +
-      `<option value="private" ${G.plan !== 'platinum' && !G.staff ? 'disabled' : ''}>🔒 Private - invite link only${G.plan !== 'platinum' && !G.staff ? ' (Platinum)' : ''}</option>`;
+    $('#gc_vis').innerHTML = '<option value="public">Public - listed and ranked, anyone can join</option>' +
+      `<option value="private" ${G.plan !== 'platinum' && !G.staff ? 'disabled' : ''}>Private - invite link only${G.plan !== 'platinum' && !G.staff ? ' (Platinum)' : ''}</option>`;
     $('#gcreate').classList.add('on');
   }
 

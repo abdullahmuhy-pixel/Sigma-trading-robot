@@ -49,7 +49,7 @@
         ${meter('Ask Sigma', d.usage.chat)}${meter('Chart analyses', d.usage.analysis)}${meter('Deep analyses', d.usage.deep)}</div></div>
       <h3>What each plan includes</h3><div class="cmpw"><table class="cmp"><thead><tr><th></th>${d.plans.map(p => `<th>${ICON[p.id]} ${esc(p.name)}</th>`).join('')}</tr></thead>
       <tbody>${d.features.map(f => `<tr><td>${esc(f.label)}</td>${f.values.map(v => `<td>${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-      <p class="disc">⚠️ ${esc(d.disclaimer || '')}</p>`;
+      <p class="disc">${esc(d.disclaimer || '')}</p>`;
   }
 
   function draw() {
@@ -90,7 +90,7 @@
        <p class="muted small">${d.plans[1].exact ? `Prices in ${esc(cur)}.` : `You'll be charged in ${esc(d.plans[1].charged.currency)}; the ≈ amount in ${esc(cur)} uses today's exchange rate and your bank may differ slightly.`}
        Payments are processed securely by Paystack for Webpluse Insights - Pipdesk never sees your card.
        Cancel any time: you keep your plan until the end of the period you paid for.</p>
-       <p class="disc">⚠️ ${esc(d.disclaimer || '')} Plans pay for community access and the analysis tools - not for trade calls.</p>`;
+       <p class="disc">${esc(d.disclaimer || '')} Plans pay for community access and the analysis tools - not for trade calls.</p>`;
   }
 
   async function owner(target = '#ad_owner') {
@@ -98,7 +98,7 @@
     try { rev = await api('/api/admin/revenue'); } catch (e) {}
     const subs = rev ? rev.subscriptions.filter(s => s.status === 'active').reduce((a, s) => (a[s.plan] = (a[s.plan] || 0) + s.n, a), {}) : {};
     const month = rev ? rev.last_30_days.map(m => money(m.currency, Math.round(m.total)) + ` (${m.n} payments)`).join(', ') || 'none yet' : '-';
-    $(target).innerHTML = `<div class="box"><h4>👑 Owner tools</h4>
+    $(target).innerHTML = `<div class="box"><h4>Owner tools</h4>
       <div class="muted small">Active subscribers: Gold ${subs.gold || 0} · Platinum ${subs.platinum || 0} · Revenue last 30 days: ${month}</div>
       <div class="grant"><input id="gr_user" placeholder="@username"><select id="gr_plan"><option value="gold">Gold</option><option value="platinum">Platinum</option><option value="free">Free (remove)</option></select>
       <input id="gr_days" type="number" min="1" value="30" title="Days"><span class="muted small">days</span><button id="gr_go">Give plan</button></div>

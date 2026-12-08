@@ -223,7 +223,7 @@
   function clearPending() {
     if (C.rec) { try { C.rec.stop(); } catch (e) {} C.rec = null; }
     C.pending = null; const b = $('#cm_att'); if (b) { b.innerHTML = ''; b.style.display = 'none'; }
-    const mic = $('#cm_mic'); if (mic) mic.textContent = '🎙️';
+    const mic = $('#cm_mic'); if (mic) mic.innerHTML = '<svg class="i"><use href="#i-mic"/></svg>';
   }
   function showPending() {
     const p = C.pending, box = $('#cm_att');
@@ -263,7 +263,7 @@
       stream.getTracks().forEach(t => t.stop()); clearInterval(C.tick); C.rec = null;
       const base = (rec.mimeType || type || 'audio/webm').split(';')[0];
       const blob = new Blob(parts, { type: base });
-      $('#cm_mic').textContent = '🎙️';
+      $('#cm_mic').innerHTML = '<svg class="i"><use href="#i-mic"/></svg>';
       if (blob.size < 1000) return;
       C.pending = { blob, type: 'audio', preview: URL.createObjectURL(blob), ext: base.split('/')[1], secs: Math.round((Date.now() - t0) / 1000) };
       showPending();

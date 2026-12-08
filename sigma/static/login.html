@@ -8,26 +8,30 @@
 <link rel="icon" type="image/png" href="/brand/favicon-48.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Pipdesk · Sign in</title>
+<script>(function(){var t;try{t=localStorage.getItem('pd_theme')}catch(e){}
+if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t})()</script>
 <style>
+:root{--bg:#0c0e12;--panel:#13161b;--field:#1a1e25;--line:#2b313a;--text:#e7e9ec;--dim:#8b929c;--accent:#f5b83d;--ink:#f5b83d;--blue:#5aa9ff;--up:#22c55e;--down:#f0524f;color-scheme:dark}
+[data-theme=light]{--bg:#f4f5f7;--panel:#fff;--field:#fff;--line:#d5dae1;--text:#15181d;--dim:#5f6772;--accent:#f2b233;--ink:#935d00;--blue:#1f6fd1;--up:#13914a;--down:#d63a3a;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(1200px 600px at 20% -10%,#1b2433 0,#0b0f14 55%);color:#e6edf3;font:15px Inter,system-ui,sans-serif;padding:20px}
-.card{background:#121821;border:1px solid #243041;border-radius:16px;padding:28px;width:min(380px,100%)}
-h1{margin:0 0 2px;font-size:22px}h1 b{color:#f5b83d}
-.sub{color:#8b98a8;margin:0 0 18px;line-height:1.45}
-.tabs{display:flex;gap:6px;margin-bottom:16px}
-.tabs button{flex:1;background:#18202b;color:#8b98a8;border:1px solid #243041;border-radius:8px;padding:9px;font:inherit;cursor:pointer}
-.tabs button.on{background:#f5b83d;color:#111;border-color:#f5b83d;font-weight:700}
-label{display:block;color:#8b98a8;font-size:13px;margin:10px 0 5px}
-input{width:100%;background:#18202b;color:#e6edf3;border:1px solid #243041;border-radius:8px;padding:11px;font:inherit}
-input:focus{outline:2px solid #f5b83d55;border-color:#f5b83d}
-.go{margin-top:16px;width:100%;background:#f5b83d;border:0;border-radius:8px;padding:12px;font:inherit;font-weight:700;cursor:pointer}
-.go:disabled{opacity:.6}
-.link{background:none;border:0;color:#5aa9ff;font:inherit;cursor:pointer;padding:0;margin-top:12px}
-#msg{min-height:1.3em;margin-top:12px;line-height:1.4}.err{color:#ef4444}.ok{color:#22c55e}
-.hint{color:#8b98a8;font-size:12px;margin-top:4px}
-.legal{color:#66717f;font-size:12px;margin-top:18px;line-height:1.45}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);font:15px Inter,system-ui,sans-serif;padding:20px;-webkit-font-smoothing:antialiased}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;width:min(390px,100%);box-shadow:0 1px 2px rgb(16 24 40/.05),0 12px 32px rgb(16 24 40/.08)}
+h1{margin:0 0 2px;font-size:22px;letter-spacing:-.02em}h1 b{color:var(--ink)}
+.sub{color:var(--dim);margin:0 0 18px;line-height:1.45}
+.tabs{display:flex;gap:2px;margin-bottom:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs button{flex:1;background:none;color:var(--dim);border:0;border-radius:8px;padding:8px;font:inherit;font-weight:500;cursor:pointer}
+.tabs button.on{background:var(--panel);color:var(--text);font-weight:600;box-shadow:0 0 0 1px var(--line),0 1px 2px rgb(0 0 0/.06)}
+label{display:block;color:var(--dim);font-size:13px;font-weight:500;margin:12px 0 6px}
+input{width:100%;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:11px 12px;font:inherit;transition:border-color .15s,box-shadow .15s}
+input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.go{margin-top:18px;width:100%;background:var(--accent);color:#1b1404;border:0;border-radius:8px;padding:12px;font:inherit;font-weight:600;cursor:pointer}
+.go:hover{filter:brightness(1.05)}.go:disabled{opacity:.6}
+.link{background:none;border:0;color:var(--blue);font:inherit;cursor:pointer;padding:0;margin-top:12px}
+#msg{min-height:1.3em;margin-top:12px;line-height:1.4}.err{color:var(--down)}.ok{color:var(--up)}
+.hint{color:var(--dim);font-size:12px;margin-top:4px}
+.legal{color:var(--dim);font-size:12px;margin-top:18px;line-height:1.45}
 [hidden]{display:none!important}
-.consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#cbd5e1;margin:14px 0 4px;line-height:1.45;cursor:pointer}.consent input{width:18px;height:18px;margin-top:2px;flex:none}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--text);margin:14px 0 4px;line-height:1.45;cursor:pointer}.consent input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--accent)}
 .lgimg{width:34px;height:34px;border-radius:9px;vertical-align:-7px;margin-right:4px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
