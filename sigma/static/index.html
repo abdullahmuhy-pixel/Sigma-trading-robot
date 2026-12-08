@@ -151,7 +151,7 @@ a.btn,label.btn{display:inline-block;cursor:pointer;padding:8px 14px;border-radi
 #notif .row{display:flex;gap:8px;justify-content:flex-end}
 body.member .owner-only{display:none!important}
 #page-community.on{display:block;overflow:hidden}
-.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:80;padding:16px}.modal.on{display:grid}
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:80;padding:16px}#icomp,#trd{z-index:85}.modal.on{display:grid}
 .modal .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(560px,100%);max-height:92vh;overflow:auto}
 .modal label{display:block;color:var(--dim);font-size:13px;margin:10px 0 4px}
 .modal input,.modal select,.modal textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
@@ -276,7 +276,7 @@ body.member .owner-only{display:none!important}
 </head>
 <body>
 <div id="icomp" class="modal"><div class="card">
-  <h2 style="margin:0 0 4px">Share a trade idea</h2><p class="muted small" style="margin:0">Sigma checks the live price, adds its own read, and grades the idea automatically when it hits your stop or target.</p>
+  <h2 style="margin:0 0 4px" id="ic_title">Share a trade idea</h2><p class="muted small" style="margin:0">Sigma checks the live price, adds its own read, and grades the idea automatically when it hits your stop or target.</p>
   <label>Market</label><select id="ic_sym"></select>
   <label>Timeframe</label><div class="chips" id="ic_tf"></div>
   <label>Direction</label><div class="seg2" id="ic_dir"><button type="button" data-d="BUY" class="buy on">BUY</button><button type="button" data-d="SELL" class="sell">SELL</button></div>

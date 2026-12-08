@@ -19,7 +19,8 @@ from .symbols import resolve, tf_seconds
 log = logging.getLogger("sigma.ideas")
 
 TIMEFRAMES = ("M15", "H1", "H4", "D1")
-CLOSED = ("won", "lost", "expired")
+CLOSED = ("won", "lost", "expired", "closed")      # closed = closed by hand at the live price
+GROUP_PER_DAY = 20
 FILL_BARS = 24                 # a pending idea has this many bars of its timeframe to fill
 MAX_PER_DAY = 10
 MAX_BODY = 2000
@@ -97,17 +98,35 @@ def create(user_id: str, data: dict) -> dict:
     if len(body) > MAX_BODY:
         raise IdeaError(f"Keep the write-up under {MAX_BODY} characters.")
     now = time.time()
-    from . import plans
-    plan = plans.current()
-    cap = plans.PLANS[plan]["ideas"]
-    n = db.q1("SELECT COUNT(*) n FROM ideas WHERE user_id=? AND created_at>?", (user_id, now - 86400))
-    if n and n["n"] >= cap:
-        more = "" if plan == "platinum" else " Upgrade for more."
-        raise IdeaError(f"{plans.PLANS[plan]['name']} includes {cap} ideas a day.{more}")
-    live = db.q1("SELECT COUNT(*) n FROM ideas WHERE user_id=? AND symbol=? AND status IN ('pending','open')",
-                 (user_id, inst.name))
-    if live and live["n"] >= 3:
-        raise IdeaError(f"You already have 3 live ideas on {inst.name}. Let one play out first.")
+    from . import members, plans
+    room = (data.get("room_id") or "").strip() or None
+    if room:                 # a group paper trade: only the group's admins post them
+        from . import groups
+        me = members.current() or {}
+        staff = me.get("owner") or me.get("role") in ("admin", "moderator") or members.current() is None
+        if not groups.get_room(room):
+            raise IdeaError("Group not found.")
+        if not staff and groups.role(room, user_id) not in ("owner", "admin"):
+            raise IdeaError("Only the group's admins can post group trades.")
+        n = db.q1("SELECT COUNT(*) n FROM ideas WHERE room_id=? AND created_at>?", (room, now - 86400))
+        if n and n["n"] >= GROUP_PER_DAY:
+            raise IdeaError(f"A group can post {GROUP_PER_DAY} trades a day.")
+        live = db.q1("SELECT COUNT(*) n FROM ideas WHERE room_id=? AND symbol=? AND status IN ('pending','open')",
+                     (room, inst.name))
+        if live and live["n"] >= 3:
+            raise IdeaError(f"The group already has 3 live trades on {inst.name}. Close one first.")
+    else:
+        plan = plans.current()
+        cap = plans.PLANS[plan]["ideas"]
+        n = db.q1("SELECT COUNT(*) n FROM ideas WHERE user_id=? AND room_id IS NULL AND created_at>?",
+                  (user_id, now - 86400))
+        if n and n["n"] >= cap:
+            more = "" if plan == "platinum" else " Upgrade for more."
+            raise IdeaError(f"{plans.PLANS[plan]['name']} includes {cap} ideas a day.{more}")
+        live = db.q1("SELECT COUNT(*) n FROM ideas WHERE user_id=? AND room_id IS NULL AND symbol=? "
+                     "AND status IN ('pending','open')", (user_id, inst.name))
+        if live and live["n"] >= 3:
+            raise IdeaError(f"You already have 3 live ideas on {inst.name}. Let one play out first.")
     if is_closed_now(inst.name):
         raise IdeaError(f"{inst.name} is closed right now - post when the market opens.")
     try:
@@ -127,11 +146,116 @@ def create(user_id: str, data: dict) -> dict:
     row = {"user_id": user_id, "created_at": now, "symbol": inst.name, "timeframe": tf, "direction": d,
            "order_type": order, "entry": entry, "sl": sl, "tp": tp, "ref_price": price, "rr": rr,
            "body": body or None, "status": status, "fill_by": fill_by,
-           "opened_at": now if status == "open" else None, "expires_at": (fill_by or now) + hold}
+           "opened_at": now if status == "open" else None, "expires_at": (fill_by or now) + hold, "room_id": room}
     row["id"] = db.insert("ideas", row)
-    from . import members
     members.spawn(sigma_read, row["id"])
+    if room:
+        members.spawn(announce, row, "new")
     return row
+
+
+def _can_manage(user: dict | None, t: dict) -> bool:
+    """The author, the group's owner/admins, and Sigma staff can open/close a group trade by hand."""
+    if user is None or user.get("owner") or user.get("role") in ("admin", "moderator"):
+        return True
+    if t["user_id"] == user.get("id"):
+        return True
+    if t.get("room_id"):
+        from . import groups
+        return groups.role(t["room_id"], user.get("id")) in ("owner", "admin")
+    return False
+
+
+def close_now(user: dict | None, idea_id: int) -> dict:
+    """Close an open group trade at the live price. The result (in R, spread charged) stays on the record."""
+    from .engine import cost_in_price
+    t = db.q1("SELECT * FROM ideas WHERE id=?", (idea_id,))
+    if not t or not t.get("room_id"):
+        raise IdeaError("Only group trades can be closed by hand - personal ideas run to their stop or target.")
+    if not _can_manage(user, t):
+        raise IdeaError("Only the group's admins can close its trades.")
+    if t["status"] != "open":
+        raise IdeaError("This trade isn't open.")
+    try:
+        px = market.last_price(t["symbol"], max_age=5)
+    except Exception:
+        raise IdeaError("Couldn't get a live price. Try again in a moment.")
+    risk = abs(t["entry"] - t["sl"])
+    cost_r = cost_in_price(resolve(t["symbol"]), t["entry"]) / max(risk, 1e-12)
+    r = round(t["direction"] * (px - t["entry"]) / risk - cost_r, 2)
+    upd = {"status": "closed", "exit_price": px, "r_multiple": r, "closed_at": time.time(),
+           "closed_by": (user or {}).get("id") or "owner"}
+    db.update("ideas", idea_id, upd)
+    from . import members
+    members.spawn(announce, {**t, **upd}, "closed")
+    return {**t, **upd}
+
+
+def open_now(user: dict | None, idea_id: int) -> dict:
+    """Turn a pending group trade into a market trade at the live price (stop and target unchanged)."""
+    from .engine import cost_in_price
+    t = db.q1("SELECT * FROM ideas WHERE id=?", (idea_id,))
+    if not t or not t.get("room_id"):
+        raise IdeaError("Only group trades can be opened by hand.")
+    if not _can_manage(user, t):
+        raise IdeaError("Only the group's admins can open its trades.")
+    if t["status"] != "pending":
+        raise IdeaError("This trade isn't waiting for its entry.")
+    inst = resolve(t["symbol"])
+    try:
+        px = market.last_price(t["symbol"], max_age=5)
+    except Exception:
+        raise IdeaError("Couldn't get a live price. Try again in a moment.")
+    d = t["direction"]
+    if not ((t["sl"] < px < t["tp"]) if d > 0 else (t["tp"] < px < t["sl"])):
+        raise IdeaError(f"Price ({px:.5g}) is already beyond the stop or the target - cancel this trade instead.")
+    if abs(px - t["sl"]) < 2 * cost_in_price(inst, px):
+        raise IdeaError("Price is right on the stop loss - opening now would be stopped out by the spread.")
+    rr = round(abs(t["tp"] - px) / abs(px - t["sl"]), 2)
+    now = time.time()
+    upd = {"status": "open", "order_type": "MARKET", "entry": px, "rr": rr, "opened_at": now,
+           "expires_at": now + config.MAX_HOLD_BARS * tf_seconds(t["timeframe"])}
+    db.update("ideas", idea_id, upd)
+    from . import members
+    members.spawn(announce, {**t, **upd}, "opened")
+    return {**t, **upd}
+
+
+def announce(t: dict, kind: str) -> None:
+    """Post group trade events in the group's chat (as the admin who posted the trade) and ping members' phones."""
+    if db.backend() != "postgres" or not t.get("room_id"):
+        return
+    side = "BUY" if t["direction"] > 0 else "SELL"
+    f = lambda x: f"{x:.5g}"
+    if kind == "new":
+        head = f"📈 New group trade: {side}{'' if t['order_type'] == 'MARKET' else ' ' + t['order_type']} {t['symbol']} ({t['timeframe']})"
+        body = (f"{head}\nEntry {f(t['entry'])} · SL {f(t['sl'])} · TP {f(t['tp'])} · R:R 1:{t['rr']:.1f}"
+                + (f"\n{t['body'][:600]}" if t.get("body") else ""))
+    elif kind == "opened":
+        body = f"▶️ {side} {t['symbol']} opened now at {f(t['entry'])} (SL {f(t['sl'])} · TP {f(t['tp'])})"
+    else:
+        r = t.get("r_multiple") or 0
+        icon = "✅" if r > 0 else "❌" if r < 0 else "➖"
+        how = {"closed": "closed by hand", "won": "hit take profit", "lost": "hit stop loss",
+               "expired": "expired", "cancelled": "entry never reached - cancelled"}.get(t["status"], t["status"])
+        body = f"{icon} {side} {t['symbol']} {how}" + (f": {r:+.2f}R" if t["status"] != "cancelled" else "")
+    body += "\nPaper trade for education - not financial advice."
+    try:
+        db.execute("INSERT INTO public.messages (room_id, user_id, body) VALUES (?, ?::uuid, ?)",
+                   (t["room_id"], t["user_id"], body[:1990]))
+    except Exception as e:
+        log.debug("group announce: %s", e)
+    try:
+        from . import members, push
+        subs = db.q("SELECT DISTINCT p.user_id FROM push_subs p JOIN public.group_members g "
+                    "ON g.user_id::text = p.user_id WHERE g.room_id=?", (t["room_id"],))
+        title = db.q1("SELECT name FROM public.rooms WHERE id=?", (t["room_id"],))
+        for s in subs:
+            with members.run_as({"id": s["user_id"], "owner": False}):
+                push.notify(f"👥 {(title or {}).get('name', 'Group')}", body.split("\n")[0][:180],
+                            url="/#community", tag=f"g-{t['room_id']}-{t['id']}")
+    except Exception as e:
+        log.debug("group push: %s", e)
 
 
 def sigma_read(idea_id: int) -> None:
@@ -163,8 +287,9 @@ def sigma_read(idea_id: int) -> None:
 
 
 def withdraw(user_id: str, idea_id: int) -> None:
-    t = db.q1("SELECT user_id, status FROM ideas WHERE id=?", (idea_id,))
-    if not t or t["user_id"] != user_id:
+    t = db.q1("SELECT user_id, status, room_id FROM ideas WHERE id=?", (idea_id,))
+    from . import members
+    if not t or not (t["user_id"] == user_id or (t.get("room_id") and _can_manage(members.current() or {"id": user_id}, t))):
         raise IdeaError("Not your idea.")
     if t["status"] != "pending":
         raise IdeaError("Only ideas that haven't been triggered yet can be withdrawn - live ideas stay on the record.")
@@ -209,10 +334,15 @@ def grade_once() -> list[dict]:
             i, px = hit
             ft = bars.index[i].timestamp()
             # a gap can fill at a better price; the stop and target stay exactly where the author put them
-            db.update("ideas", t["id"], {"status": "open", "opened_at": ft, "entry": px,
-                                         "expires_at": ft + config.MAX_HOLD_BARS * tf_seconds(t["timeframe"])})
+            upd = {"status": "open", "opened_at": ft, "entry": px,
+                   "expires_at": ft + config.MAX_HOLD_BARS * tf_seconds(t["timeframe"])}
+            db.update("ideas", t["id"], upd)
+            if t.get("room_id"):
+                announce({**t, **upd}, "opened")
         elif now >= t["fill_by"]:
             db.update("ideas", t["id"], {"status": "cancelled", "closed_at": now})
+            if t.get("room_id"):
+                announce({**t, "status": "cancelled"}, "closed")
     closed = []
     groups: dict[tuple, list[dict]] = defaultdict(list)
     for t in db.q("SELECT * FROM ideas WHERE status='open'"):
@@ -239,6 +369,8 @@ def grade_once() -> list[dict]:
                 upd["r_multiple"] = round(out["r_multiple"], 2)
                 db.update("ideas", t["id"], upd)
                 closed.append({**t, **upd})
+                if t.get("room_id"):
+                    announce({**t, **upd}, "closed")
     return closed
 
 
@@ -274,6 +406,7 @@ def _public(t: dict, people: dict, liked: set) -> dict:
     return {**{k: t[k] for k in ("id", "created_at", "symbol", "timeframe", "order_type", "entry", "sl", "tp",
                                   "rr", "body", "status", "opened_at", "closed_at", "exit_price", "r_multiple",
                                   "sigma_dir", "sigma_prob", "sigma_note", "likes", "ref_price")},
+            "room_id": t.get("room_id"),
             "direction": "BUY" if t["direction"] > 0 else "SELL", "liked": t["id"] in liked,
             "author": {"id": t["user_id"], "username": p.get("username") or "trader",
                        "display_name": p.get("display_name"), "avatar_url": p.get("avatar_url"),
@@ -281,9 +414,25 @@ def _public(t: dict, people: dict, liked: set) -> dict:
                        "country": p.get("country"), "plan": p.get("plan") or "free"}}
 
 
+def _public_rooms() -> list[str]:
+    from . import groups
+    try:
+        return [r["id"] for r in db.q(f"SELECT id FROM {groups.T('rooms')} WHERE kind='group' AND visibility='public'")]
+    except Exception:
+        return []
+
+
 def feed(viewer: str | None, *, user_id: str | None = None, symbol: str | None = None, status: str | None = None,
-         before: int | None = None, limit: int = 30) -> list[dict]:
+         before: int | None = None, limit: int = 30, room: str | None = None) -> list[dict]:
     where, args = ["hidden=0", "status<>'withdrawn'"], []
+    if room:                  # one group's trades (the caller checked the viewer may see the group)
+        where.append("room_id=?"); args.append(room)
+    elif user_id:             # a trader's profile: their ideas + their trades in PUBLIC groups
+        pub = _public_rooms()
+        where.append("(room_id IS NULL" + (f" OR room_id IN ({','.join('?' * len(pub))}))" if pub else ")"))
+        args.extend(pub)
+    else:                     # the community feed: personal ideas only
+        where.append("room_id IS NULL")
     if user_id:
         where.append("user_id=?"); args.append(user_id)
     if symbol:
@@ -291,7 +440,7 @@ def feed(viewer: str | None, *, user_id: str | None = None, symbol: str | None =
     if status == "live":
         where.append("status IN ('pending','open')")
     elif status == "closed":
-        where.append("status IN ('won','lost','expired')")
+        where.append("status IN ('won','lost','expired','closed')")
     if before:
         where.append("id<?"); args.append(before)
     rows = db.q(f"SELECT * FROM ideas WHERE {' AND '.join(where)} ORDER BY id DESC LIMIT ?",
@@ -329,7 +478,7 @@ def trader(username: str, viewer: str | None) -> dict | None:
 
 def leaderboard(days: int = 30, min_closed: int = 3) -> list[dict]:
     since = time.time() - days * 86400
-    rows = db.q("SELECT * FROM ideas WHERE hidden=0 AND created_at>? AND status IN ('won','lost','expired')", (since,))
+    rows = db.q("SELECT * FROM ideas WHERE hidden=0 AND created_at>? AND status IN ('won','lost','expired','closed')", (since,))
     by: dict[str, list] = defaultdict(list)
     for r in rows:
         by[r["user_id"]].append(r)

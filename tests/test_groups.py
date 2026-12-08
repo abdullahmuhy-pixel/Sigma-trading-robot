@@ -104,3 +104,43 @@ def test_ranking_by_win_rate():
     assert [g["name"] for g in d] == ["Bravo", "Alpha", "Charlie"]
     assert d[0]["rank"] == 1 and d[1]["rank"] == 2 and "rank" not in d[2]
     assert d[0]["record"]["win_rate"] == 0.5 and not d[2]["record"]["ranked"]
+
+
+def test_group_trades_post_open_close(monkeypatch):
+    from sigma import engine, ideas, members
+    from sigma.data import market
+    px = {"v": 1.10000}
+    monkeypatch.setattr(market, "last_price", lambda name, max_age=2.0: px["v"])
+    monkeypatch.setattr(engine, "is_closed_now", lambda name: False)
+    monkeypatch.setattr(members, "spawn", lambda fn, *a: None)
+    g = groups.create(PLAT, "Desk")["id"]
+    groups.join(FREE, g)
+    base = {"symbol": "EURUSD", "timeframe": "H1", "direction": "BUY", "sl": 1.0970, "tp": 1.1060, "room_id": g}
+    with members.run_as(FREE):
+        with pytest.raises(ideas.IdeaError, match="admins"):
+            ideas.create(FREE["id"], base)                                  # members can't post group trades
+    with members.run_as(PLAT):
+        t = ideas.create(PLAT["id"], base)
+        pend = ideas.create(PLAT["id"], {**base, "entry": 1.0990, "sl": 1.0960, "tp": 1.1050})
+        for _ in range(3):                                                  # group trades don't use the personal cap
+            ideas.create(PLAT["id"], {**base, "symbol": "GBPUSD"}) if _ < 3 else None
+    assert t["room_id"] == g and t["status"] == "open"
+    assert [i["id"] for i in ideas.feed(None)] == []                        # not in the community feed
+    assert len(ideas.feed(None, room=g)) == 5
+    with pytest.raises(ideas.IdeaError, match="admins"):
+        ideas.close_now(FREE, t["id"])
+    px["v"] = 1.10300                                                       # +1R before spread
+    c = ideas.close_now(PLAT, t["id"])
+    assert c["status"] == "closed" and 0.8 < c["r_multiple"] < 1.0
+    with pytest.raises(ideas.IdeaError, match="isn't open"):
+        ideas.close_now(PLAT, t["id"])
+    groups.manage(PLAT, g, FREE["id"], "promote")                          # group admins can manage trades
+    o = ideas.open_now(FREE, pend["id"])
+    assert o["status"] == "open" and o["entry"] == 1.10300 and o["order_type"] == "MARKET"
+    personal = {**base}; personal.pop("room_id")
+    with members.run_as(PLAT):
+        mine = ideas.create(PLAT["id"], personal)
+    with pytest.raises(ideas.IdeaError, match="Only group trades"):
+        ideas.close_now(PLAT, mine["id"])                                    # personal ideas run to SL/TP
+    rec = groups.record(g)
+    assert rec["closed"] == 1 and rec["wins"] == 1 and rec["win_rate"] == 1.0

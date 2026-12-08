@@ -954,18 +954,41 @@ class IdeaIn(BaseModel):
     sl: float
     tp: float
     body: str = ""
+    room_id: str | None = None          # post as a group paper trade (group admins)
 
 
 @app.get("/api/ideas")
 def ideas_feed(request: Request, symbol: str | None = None, status: str | None = None, mine: bool = False,
-               before: int | None = None):
-    from . import ideas
+               before: int | None = None, room: str | None = None):
+    from . import groups, ideas
     uid = _viewer(request)
+    if room:      # a group's trades: public groups for everyone, private ones for members only
+        _group_call(groups.detail, getattr(request.state, "user", None), room)
     try:
         return ideas.feed(uid, user_id=uid if mine else None, symbol=symbol or None, status=status,
-                          before=before)
+                          before=before, room=room)
     except Exception as e:
         raise HTTPException(400, str(e))
+
+
+@app.post("/api/ideas/{idea_id}/close")
+def ideas_close(idea_id: int, request: Request):
+    from . import ideas
+    try:
+        ideas.close_now(getattr(request.state, "user", None), idea_id)
+    except ideas.IdeaError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
+@app.post("/api/ideas/{idea_id}/open")
+def ideas_open(idea_id: int, request: Request):
+    from . import ideas
+    try:
+        ideas.open_now(getattr(request.state, "user", None), idea_id)
+    except ideas.IdeaError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
 
 
 @app.post("/api/ideas")
@@ -976,6 +999,8 @@ def ideas_post(body: IdeaIn, request: Request):
         row = ideas.create(uid, body.model_dump())
     except ideas.IdeaError as e:
         raise HTTPException(400, str(e))
+    if row.get("room_id"):
+        return ideas.feed(uid, room=row["room_id"], limit=1)[0]
     return ideas.feed(uid, user_id=uid, limit=1)[0] if row.get("id") else row
 
 

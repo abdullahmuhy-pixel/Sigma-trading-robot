@@ -1,7 +1,7 @@
 // Sigma community: trade ideas feed, posting, leaderboard and trader profiles.
 // Uses helpers from index.html: $, esc, toast, api, post, Sigma.
 (function () {
-  const I = { me: null, staff: false, markets: null, filter: 'all', symbol: '', items: [], more: false, days: 30, dir: 'BUY', tf: 'H1' };
+  const I = { manage: {}, room: null, me: null, staff: false, markets: null, filter: 'all', symbol: '', items: [], more: false, days: 30, dir: 'BUY', tf: 'H1' };
   const fmt = (x, ref) => {
     if (x == null) return '-';
     const d = ref >= 1000 ? 2 : ref >= 20 ? 3 : 5;
@@ -25,7 +25,8 @@
   }
   function statusPill(t) {
     const m = { pending: ['Waiting for entry', 'pend'], open: ['Live', 'live'], won: ['Won ' + r(t.r_multiple), 'won'],
-      lost: ['Lost ' + r(t.r_multiple), 'lost'], expired: ['Expired ' + r(t.r_multiple), 'exp'], cancelled: ['Entry never hit', 'exp'] };
+      lost: ['Lost ' + r(t.r_multiple), 'lost'], expired: ['Expired ' + r(t.r_multiple), 'exp'], cancelled: ['Entry never hit', 'exp'],
+      closed: ['Closed ' + r(t.r_multiple), (t.r_multiple || 0) > 0 ? 'won' : 'lost'] };
     const [txt, c] = m[t.status] || [t.status, 'exp'];
     return `<span class="st ${c}">${txt}</span>`;
   }
@@ -53,10 +54,12 @@
       ${t.body ? `<div class="ibody">${esc(t.body).replace(/\n/g, '<br>')}</div>` : ''}
       ${sig}
       <div class="ifoot"><button class="like ${t.liked ? 'on' : ''}" data-act="like">♥ <span>${t.likes || 0}</span></button>
-        ${mine && t.status === 'pending' ? '<button data-act="withdraw">Withdraw</button>' : ''}
+        ${(mine || I.manage[t.room_id]) && t.status === 'pending' ? `<button data-act="withdraw">${t.room_id ? 'Cancel' : 'Withdraw'}</button>` : ''}
+        ${t.room_id && I.manage[t.room_id] && t.status === 'pending' ? '<button data-act="open">▶ Open now</button>' : ''}
+        ${t.room_id && I.manage[t.room_id] && t.status === 'open' ? '<button data-act="close">■ Close now</button>' : ''}
         ${I.staff ? '<button data-act="hide">Hide</button>' : ''}
         <span class="spacer"></span><span class="muted small">${t.status === 'open' ? 'Graded automatically when SL or TP is hit' : ''}</span></div>
-      <div class="disc">${a.username === 'Sigma' ? '' : 'A member\'s own idea. '}Analysis and education, not financial advice.</div>
+      <div class="disc">${t.room_id ? 'Group paper trade. ' : 'A member\'s own idea. '}Analysis and education, not financial advice.</div>
     </article>`;
   }
 
@@ -90,9 +93,11 @@
   }
 
   // ---------------- composer
-  async function openComposer() {
+  async function openComposer(room) {
     await who();
     if (!I.me) return toast('Sign in with your Sigma account to post ideas.');
+    I.room = room || null;
+    $('#ic_title').textContent = room ? `Post a trade to ${room.name}` : 'Share a trade idea';
     const m = await marketsList();
     const groups = [['forex', 'Forex'], ['metal', 'Metals'], ['crypto', 'Crypto']];
     $('#ic_sym').innerHTML = groups.map(([k, l]) => `<optgroup label="${l}">` + m.markets.filter(x => x.class === k)
@@ -121,13 +126,14 @@
   async function submit() {
     const b = $('#ic_post'), num = s => { const v = $(s).value.trim(); return v === '' ? null : parseFloat(v); };
     const body = { symbol: $('#ic_sym').value, timeframe: I.tf, direction: I.dir, entry: num('#ic_entry'),
-      sl: num('#ic_sl'), tp: num('#ic_tp'), body: $('#ic_body').value };
+      sl: num('#ic_sl'), tp: num('#ic_tp'), body: $('#ic_body').value, room_id: I.room ? I.room.id : null };
     if (body.sl == null || body.tp == null) { $('#ic_msg').textContent = 'Set a stop loss and a take profit.'; return; }
     b.disabled = true; $('#ic_msg').textContent = 'Checking the live price…';
     try {
       const t = await post('/api/ideas', body);
       $('#icomp').classList.remove('on');
       toast(t.status === 'open' ? `Posted - live at ${fmt(t.entry, t.entry)}. Sigma is adding its read.` : 'Posted - it goes live when price reaches your entry.');
+      if (I.room) { I.room = null; if (window.SigmaGroups) SigmaGroups.reload(); return void (b.disabled = false); }
       I.filter = I.filter === 'closed' ? 'all' : I.filter; drawFilters(); load(false);
       setTimeout(() => load(false), 15000);      // pick up Sigma's read
     } catch (e) { $('#ic_msg').textContent = e.message; }
@@ -183,14 +189,30 @@
       const art = act.closest('.idea'), id = +art.dataset.id, k = act.dataset.act;
       try {
         if (k === 'like') { const x = await post(`/api/ideas/${id}/like`, {}); act.classList.toggle('on', x.liked); act.querySelector('span').textContent = x.likes; }
-        if (k === 'withdraw' && confirm('Withdraw this idea? It hasn\'t been triggered yet, so it won\'t count.')) { await post(`/api/ideas/${id}/withdraw`, {}); art.remove(); toast('Withdrawn'); }
+        if (k === 'withdraw' && confirm('Cancel this before it triggers? It won\'t count.')) { await post(`/api/ideas/${id}/withdraw`, {}); art.remove(); toast('Cancelled'); }
+        if (k === 'close' && confirm('Close this trade now at the live price? The result goes on the group\'s record.')) {
+          await post(`/api/ideas/${id}/close`, {}); toast('Closed at the live price'); if (window.SigmaGroups) SigmaGroups.reload(); }
+        if (k === 'open' && confirm('Open this trade now at the live price instead of waiting for the entry?')) {
+          await post(`/api/ideas/${id}/open`, {}); toast('Opened at the live price'); if (window.SigmaGroups) SigmaGroups.reload(); }
         if (k === 'hide' && confirm('Hide this idea from the community?')) { await post(`/api/mod/ideas/${id}/hide`, {}); art.remove(); toast('Hidden'); }
       } catch (err) { toast(esc(err.message)); }
     }
   });
   document.addEventListener('change', e => { if (e.target.id === 'id_sym') { I.symbol = e.target.value; load(false); } });
   document.addEventListener('input', e => { if (['ic_entry', 'ic_sl', 'ic_tp'].includes(e.target.id)) rr(); });
-  window.SigmaIdeas = { init: initIdeas, leaders: loadLeaders, trader: openTrader };
+  // a group's trades, on its group page
+  async function groupTrades(g, box) {
+    await who();
+    I.manage[g.id] = !!g.can_post_trades;
+    box.innerHTML = '<p class="muted">Loading…</p>';
+    let rows;
+    try { rows = await api(`/api/ideas?room=${encodeURIComponent(g.id)}`); } catch (e) { box.innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
+    box.innerHTML = (g.can_post_trades ? '<div class="row" style="justify-content:flex-start;margin:0 0 10px"><button id="gt_new">+ Post a trade</button>' +
+        '<span class="muted small">Paper-traded and graded automatically; you can also open or close it by hand at the live price.</span></div>' : '') +
+      (rows.length ? rows.map(card).join('') : '<p class="muted">No trades posted yet.</p>');
+    const b = $('#gt_new'); if (b) b.onclick = () => openComposer(g);
+  }
+  window.SigmaIdeas = { init: initIdeas, leaders: loadLeaders, trader: openTrader, groupTrades };
   if (location.hash === '#ideas') initIdeas();
   if (location.hash === '#leaders') loadLeaders();
 })();
