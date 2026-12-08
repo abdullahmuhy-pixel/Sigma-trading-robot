@@ -452,3 +452,21 @@ def test_postgres_schema_statements_split_cleanly():
     for stmt in db.pg_schema().split(";"):
         body = "\n".join(l for l in stmt.splitlines() if not l.strip().startswith("--")).strip()
         assert not body or re.match(r"CREATE (TABLE|UNIQUE INDEX|INDEX)", body), body[:80]
+
+
+def test_three_entry_routes_for_pending_orders():
+    from sigma import plan
+    buy_limit = {"kind": "LIMIT", "side": "BUY", "entry": 1.1000, "sl": 1.0980, "tp": 1.1040, "pending_bars": 6}
+    r = {x["key"]: x for x in plan.entry_routes(buy_limit, 1.1010, cost=0.00002)}
+    assert [x["key"] for x in plan.entry_routes(buy_limit, 1.1010)] == ["now", "middle", "planned"]
+    assert r["now"]["order_type"] == "BUY" and r["now"]["entry"] == 1.1010
+    assert r["middle"]["order_type"] == "BUY LIMIT" and abs(r["middle"]["entry"] - 1.1005) < 1e-9
+    assert all(x["sl"] == 1.0980 and x["tp"] == 1.1040 for x in r.values())           # same stop and target
+    assert r["planned"]["rr"] == 2.0 and r["middle"]["rr"] == 1.4 and r["now"]["rr"] == 1.0
+    assert r["planned"]["size_vs_planned"] == 1.0 and r["now"]["size_vs_planned"] == 0.67  # wider stop -> smaller size
+    sell_stop = {"kind": "STOP", "side": "SELL", "entry": 1.0990, "sl": 1.1005, "tp": 1.0960}
+    s = {x["key"]: x for x in plan.entry_routes(sell_stop, 1.1000)}
+    assert s["middle"]["order_type"] == "SELL STOP" and s["now"]["rr"] == 8.0 and s["now"]["valid"]
+    late = plan.entry_routes(buy_limit, 1.1045)          # price already through the target
+    assert not late[0]["valid"] and late[0]["rr"] is None and late[2]["valid"]
+    assert plan.entry_routes({**buy_limit, "kind": "MARKET"}, 1.1) is None

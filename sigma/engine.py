@@ -127,6 +127,8 @@ def evaluate(symbol: str, tf: str, df: pd.DataFrame, htf: pd.DataFrame | None = 
         "provider": df.attrs.get("provider"), "plan": order, "both_sides": both,
         "take_profits": order["take_profits"], "_sides": sides,
     }
+    res["entry_routes"] = plan.entry_routes(order, tech["price"], cost_in_price(inst, tech["price"]))
+    res["cost_price"] = cost_in_price(inst, tech["price"])
     res["explanation"] = plan.explain(res, m.weights())
     return res
 
@@ -226,6 +228,7 @@ def apply_live(res: dict, live: float | None) -> dict:
                                            take_profits=o["take_profits"])
     o = res["_sides"][res["direction"]]["order"]
     res.update(plan=o, entry=o["entry"], sl=o["sl"], tp=o["tp"], take_profits=o["take_profits"], live_price=live)
+    res["entry_routes"] = plan.entry_routes(o, live, res.get("cost_price") or 0.0)
     res["explanation"] = plan.explain(res, learning.model().weights())
     return res
 

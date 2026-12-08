@@ -205,6 +205,11 @@ body.member .owner-only{display:none!important}
 .av.sm{width:48px;height:48px;font-size:18px}
 @media(max-width:600px){.ifoot .small{display:none}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr 1fr 1fr}.idbar select{flex:1}}
 @media(min-width:901px){.cmseg-wrap{display:none}}
+.routes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.route{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}.route.planned{border-color:#a16207}.route.off{opacity:.45}
+.route .rh{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.route .rl{display:flex;justify-content:space-between;font-size:13px;padding:2px 0}.route .rl b{font:600 13px var(--mono)}
+@media(max-width:600px){.routes{grid-template-columns:minmax(0,1fr)}}
 .disc{font-size:12px;color:var(--dim);border-top:1px solid var(--line);margin:12px 0 0;padding-top:8px}.disc.top{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px;background:var(--panel)}
 .sidedisc{font-size:10.5px;color:var(--dim);margin:8px 6px 0;line-height:1.35}body.rail .sidedisc{display:none}
 .planb{display:inline-block;margin-top:4px;font:700 11px var(--mono);padding:2px 8px;border-radius:20px;text-decoration:none}
@@ -954,6 +959,13 @@ async function openSaved(id){$('#status').textContent='opening…';
     window.scrollTo({top:0,behavior:'smooth'})}
   catch(e){$('#status').textContent=e.message}}
 
+function routesHTML(a){const rs=a.entry_routes;if(!rs||!rs.length)return'';
+  const f=x=>x==null?'-':(+x).toPrecision(6).replace(/\.?0+$/,'');
+  return `<h4 style="margin-top:14px">3 ways in</h4><p class="muted small">Same stop and target - pick the entry that suits your account. A wider stop means a smaller position for the same money at risk.</p>
+  <div class="routes">${rs.map(r=>`<div class="route ${r.key} ${r.valid?'':'off'}"><div class="rh"><b>${esc(r.name)}</b><span class="pill">${esc(r.order_type)}</span></div>
+    <div class="rl"><span>Entry</span><b>${f(r.entry)}</b></div><div class="rl"><span>R:R</span><b>${r.rr==null?'-':'1:'+r.rr.toFixed(2)}</b></div>
+    <div class="rl"><span>Position size</span><b>${r.size_vs_planned==null?'-':r.size_vs_planned.toFixed(2)+'×'}</b></div>
+    <div class="muted small">${esc(r.valid?r.fill:r.note)}</div></div>`).join('')}</div>`}
 function showCard(a){const ex=a.explanation||{},d=a.deep||{},buy=a.direction==='LONG',look=(d.lookalike_history||{});
   const rr=a.stop_loss&&a.entry?Math.abs(a.take_profit-a.entry)/Math.abs(a.entry-a.stop_loss):null;
   $('#card').innerHTML=`
@@ -977,7 +989,7 @@ function showCard(a){const ex=a.explanation||{},d=a.deep||{},buy=a.direction==='
     <p class="muted">Model P(win) ${pct(d.model_p_win)} blended with history gives ${pct(d.blended_p_win)}.</p>
     ${table([['Timeframe',r=>r[0]],['View',r=>r[1].direction?dirTxt(r[1].direction==='LONG'?1:-1,r[1].direction):esc(r[1].error)],['P(win)',r=>pct(r[1].p_win)],['Regime',r=>esc(r[1].regime||'')],['Agrees',r=>r[1].agrees?'✓':'✗']],Object.entries(d.timeframes))}</div>`:''}
   <div class="box"><h4>All factors</h4><div class="comps">${Object.entries(a.component_scores||{}).map(([k,v])=>`<span class="comp ${v>0.1?'long':v<-0.1?'short':''}">${k} ${v>0?'+':''}${(+v).toFixed(2)}</span>`).join('')}</div>
-   <p class="muted">${(a.notes||[]).map(esc).join(' · ')}</p><p class="disc">⚠️ Analysis and education only - not financial advice. Trading carries a high risk of loss; your decisions are your own.</p></div>`}
+   <p class="muted">${(a.notes||[]).map(esc).join(' · ')}</p>${routesHTML(a)}<p class="disc">⚠️ Analysis and education only - not financial advice. Trading carries a high risk of loss; your decisions are your own.</p></div>`}
 
 // ---------------- instrument search
 let SYMS=[],pMarket='',pSel=0,pShown=[];

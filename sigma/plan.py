@@ -135,6 +135,36 @@ def adjust_to_live(order: dict, live: float, atr: float, ctx: dict) -> dict:
     return o
 
 
+def entry_routes(order: dict, price: float, cost: float = 0.0) -> list[dict] | None:
+    """For a limit/stop order, three ways in, all with the SAME stop loss and take profit (the setup's
+    invalidation and target don't change with the entry - only the risk distance does):
+      1. now      - market order at the current price: always fills, smaller reward-to-risk
+      2. planned  - the limit/stop itself: the best price, but it can be missed
+      3. middle   - halfway between the two, as the same kind of pending order: a compromise
+    `size_vs_planned` is how big the position can be for the same money at risk (planned = 1.0)."""
+    if order.get("kind") not in ("LIMIT", "STOP") or not price:
+        return None
+    d = 1 if order["side"] == "BUY" else -1
+    sl, tp, planned = order["sl"], order["tp"], order["entry"]
+    p_risk = abs(planned - sl)
+    routes = []
+    for key, name, entry, kind in (
+            ("now", "Enter now", price, "MARKET"),
+            ("middle", "Middle entry", (price + planned) / 2, order["kind"]),
+            ("planned", "Planned " + order["kind"].lower(), planned, order["kind"])):
+        risk, reward = (entry - sl) * d, (tp - entry) * d
+        ok = risk > max(cost, 1e-12) and reward > 0
+        routes.append({
+            "key": key, "name": name, "order_type": order["side"] if kind == "MARKET" else f"{order['side']} {kind}",
+            "entry": entry, "sl": sl, "tp": tp, "valid": ok,
+            "risk_distance": risk if ok else None, "rr": round(reward / risk, 2) if ok else None,
+            "size_vs_planned": round(p_risk / risk, 2) if ok else None,
+            "fill": {"now": "fills immediately", "middle": "more likely to fill than the planned order",
+                     "planned": f"best price - cancelled if not reached within {order.get('pending_bars') or PENDING_BARS} candles"}[key],
+            "note": None if ok else "price is already beyond the stop or the target for this entry"})
+    return routes
+
+
 def tp_probability(p_at_main: float, r: float) -> float:
     """Chance of reaching +r R before the stop, from the calibrated chance of reaching the main
     target (REWARD_R). With no edge, the chance of hitting +r before -1 is 1/(1+r) (a fair random

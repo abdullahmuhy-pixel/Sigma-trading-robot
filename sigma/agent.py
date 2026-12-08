@@ -44,6 +44,10 @@ How you work:
   5. Why this order type: order_reason (e.g. why wait for a pullback with a limit, or a breakout with a stop),
      and that an unfilled pending order is cancelled after the stated number of candles.
   6. Invalidation and upcoming high-impact events.
+  7. When the order is a LIMIT or STOP, always give the three entry_routes (enter now / middle entry / planned
+     limit or stop): each with its entry, the same stop and target, its R:R and size_vs_planned (how big the
+     position can be for the same money at risk). Explain the trade-off: entering now never misses the move but
+     gives a worse R:R; the planned order has the best R:R but can be missed; the middle entry is in between.
 - If there is no signal, say so plainly and what would change your mind.
 - When the user describes a trade they are considering ("I want to buy EURUSD at 1.0850, SL 1.0820, TP 1.0920"),
   call review_trade with their exact numbers and give a clear verdict, the probability vs break-even win rate,
@@ -240,6 +244,8 @@ def compact(res: dict) -> dict:
         "direction": "LONG" if res["direction"] > 0 else "SHORT",
         "order_type": res["plan"]["order_type"], "setup_type": res["plan"]["setup_type"],
         "order_reason": res["plan"]["order_reason"],
+        "entry_routes": [{k: (_r(v) if isinstance(v, float) else v) for k, v in rt.items()}
+                         for rt in (res.get("entry_routes") or [])] or None,
         "live_price": _r(res.get("live_price")), "live_adjustment": res["plan"].get("live_adjustment"),
         "pending_order_expires_after_candles": res["plan"]["pending_bars"] or None,
         "explanation": res.get("explanation"),
