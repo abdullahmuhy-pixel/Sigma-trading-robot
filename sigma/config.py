@@ -67,7 +67,7 @@ DERIV_MIN_STAKE = float(_get("DERIV_MIN_STAKE", "1") or 1)
 # --- MT5 through MetaApi (metaapi.cloud): the owner's bot/copy trading AND members' read-only verified accounts
 METAAPI_TOKEN = (_get("METAAPI_TOKEN") or "").strip()            # API token from app.metaapi.cloud - Render only
 METAAPI_ACCOUNT_ID = (_get("METAAPI_ACCOUNT_ID") or "").strip()  # the owner's MT5 account id in MetaApi
-METAAPI_REGION = (_get("METAAPI_REGION", "new-york") or "new-york").strip()
+METAAPI_REGION = (_get("METAAPI_REGION", "london") or "london").strip()
 MT5_SYMBOL_SUFFIX = (_get("MT5_SYMBOL_SUFFIX") or "").strip()    # e.g. "m" for Exness Standard (XAUUSDm); auto-detected if empty
 
 # --- Storage -----------------------------------------------------------------
