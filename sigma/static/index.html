@@ -126,6 +126,7 @@ a.btn{display:inline-block;padding:8px 14px;border-radius:8px;background:var(--a
 #notif .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:420px;width:100%}
 #notif h2{margin:0 0 8px;font-size:19px}#notif p{color:var(--dim);margin:0 0 14px}
 #notif .row{display:flex;gap:8px;justify-content:flex-end}
+body.member .owner-only{display:none!important}
 #acct{position:relative}#acctmenu{display:none;position:absolute;right:0;top:110%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:200px;z-index:50}
 #acctmenu.on{display:block}#acctmenu div{padding:6px 8px;color:var(--dim);font-size:13px}#acctmenu button{width:100%;text-align:left;margin-top:4px}
 </style>
@@ -140,7 +141,7 @@ a.btn{display:inline-block;padding:8px 14px;border-radius:8px;background:var(--a
     <a href="#chart" data-p="chart"><span>📈</span>Chart</a>
     <a href="#paper" data-p="paper"><span>💰</span>Paper trading</a>
     <a href="#markets" data-p="markets"><span>📡</span>Markets</a>
-    <a href="#bot" data-p="bot"><span>🤖</span>Auto bot</a>
+    <a href="#bot" data-p="bot" class="owner-only"><span>🤖</span>Auto bot</a>
   </nav>
   <div class="spacer"></div>
   <span id="clock" class="pill hide-sm"></span>
@@ -212,7 +213,7 @@ a.btn{display:inline-block;padding:8px 14px;border-radius:8px;background:var(--a
         <label>Risk per trade %<input id="ta_risk" type="number" min="0.1" max="5" step="0.1" style="width:80px" placeholder="1"></label>
         <button id="ta_save" class="ghost">Save</button></div>
       <p class="muted" id="ta_note"></p></div>
-    <div class="box" id="copybox"><h4>Copy these trades to a real account <span id="cstate" class="state stop">off</span></h4>
+    <div class="box owner-only" id="copybox"><h4>Copy these trades to a real account <span id="cstate" class="state stop">off</span></h4>
       <p class="muted">Every trade the demo account opens is copied with the same stop and target levels, sized from the
         real account's balance (the loss at the stop = your risk %). Once a copy is in profit its stop trails behind price.</p>
       <div class="grid4" id="ckpi"></div>
@@ -247,9 +248,9 @@ a.btn{display:inline-block;padding:8px 14px;border-radius:8px;background:var(--a
 
   <section class="page" id="page-markets"><div class="wrap">
     <div class="tabs">
-      <div class="tab on" data-s="opps">Opportunities</div><div class="tab" data-s="watch">Watchlist</div><div class="tab" data-s="sessions">Sessions</div><div class="tab" data-s="journal">Journal</div><div class="tab" data-s="signals">All signals</div>
+      <div class="tab on" data-s="opps">Opportunities</div><div class="tab owner-only" data-s="watch">Watchlist</div><div class="tab owner-only" data-s="sessions">Sessions</div><div class="tab" data-s="journal">Journal</div><div class="tab" data-s="signals">All signals</div>
       <div class="tab" data-s="perf">Robot performance</div><div class="tab" data-s="learn">Learning</div>
-      <div class="tab" data-s="bt">Backtest</div><div class="tab" data-s="cal">Calendar</div><div class="tab" data-s="src">Sources</div>
+      <div class="tab owner-only" data-s="bt">Backtest</div><div class="tab" data-s="cal">Calendar</div><div class="tab owner-only" data-s="src">Sources</div>
     </div>
     <div class="sub on" id="s-opps"></div>
     <div class="sub" id="s-watch"></div>
@@ -368,7 +369,9 @@ $('#ta_save').onclick=async e=>{const n=id=>$(id).value===''?null:+String($(id).
 $('#acctbtn').onclick=e=>{e.stopPropagation();$('#acctmenu').classList.toggle('on')};
 document.addEventListener('click',()=>$('#acctmenu').classList.remove('on'));
 $('#signout').onclick=()=>window.Sigma?Sigma.signOut():fetch('/api/logout',{method:'POST'}).then(()=>location.href='/login');
-if(window.Sigma)Sigma.me().then(u=>{if(u)$('#acctwho').innerHTML=`@${esc(u.username||'trader')}<br>${esc(u.email)}${u.owner?'<br>owner · admin':''}`;
+if(window.Sigma)Sigma.me().then(u=>{if(u&&!u.owner&&u.role!=='admin'){document.body.classList.add('member');
+    if(['#bot'].includes(location.hash))location.hash='#chat'}
+  if(u)$('#acctwho').innerHTML=`@${esc(u.username||'trader')}<br>${esc(u.email)}${u.owner?'<br>owner · admin':''}`;
   else $('#acctwho').textContent='Signed in with the device password'});
 
 // ---------------- PDF report

@@ -275,7 +275,7 @@ def save_result(out: dict, code: str | None, via: str) -> dict:
             "timeframe": out.get("timeframe"), "direction": out.get("direction"), "order_type": out.get("order_type"),
             "is_signal": 1 if out.get("is_signal") else 0, "probability": out.get("probability"),
             "entry": out.get("entry"), "analysis_id": out.get("journal_id"), "trade_id": out.get("paper_trade_id"),
-            "via": via, "payload": json.dumps(out)})
+            "via": via, "payload": json.dumps(out), "user_id": __import__("sigma.members", fromlist=["uid"]).uid()})
         out["saved_id"] = sid
     except Exception as e:
         log.warning("could not save analysis: %s", e)
@@ -283,6 +283,18 @@ def save_result(out: dict, code: str | None, via: str) -> dict:
 
 
 def run_tool(name: str, args: dict) -> object:
+    from . import members
+    if members.is_member() and name in members.OWNER_TOOLS:
+        return {"error": "That tool is only available to Sigma's owner."}
+    return _run_tool(name, args)
+
+
+def member_tools(tools: list[dict]) -> list[dict]:
+    from . import members
+    return [t for t in tools if t.get("name") not in members.OWNER_TOOLS] if members.is_member() else tools
+
+
+def _run_tool(name: str, args: dict) -> object:
     if name == "deep_analysis":
         r = deep.analyze(args["symbol"], args["timeframe"], source="chat")
         return save_result({**compact(r), "deep": r["deep"]}, args["symbol"], "chat")
@@ -515,6 +527,8 @@ def _client():
 
 
 def chat(message: str, session: str = "default", max_turns: int = 12, images: list[dict] | None = None) -> dict:
+    from . import members
+    session = members.chat_session(session)
     if not config.ANTHROPIC_API_KEY:
         return {"reply": "Set ANTHROPIC_API_KEY in .env to enable the chat. The robot's scanning, paper "
                          "trading and learning work without it.", "tools_used": []}
@@ -541,7 +555,7 @@ def chat(message: str, session: str = "default", max_turns: int = 12, images: li
         try:
             extra = {"thinking": {"type": "enabled", "budget_tokens": 6000}} if thinking else {}
             resp = client.messages.create(model=config.CLAUDE_MODEL, max_tokens=12000 if thinking else 4000,
-                                          system=system, tools=tools, messages=messages, **extra)
+                                          system=system, tools=member_tools(tools), messages=messages, **extra)
         except Exception as e:
             if thinking:
                 log.warning("retrying without extended thinking: %s", e)

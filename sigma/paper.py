@@ -44,7 +44,8 @@ def open_trade(res: dict, source: str = "live", entry_price: float | None = None
         inst = resolve(res["symbol"])
         if res.get("source") == "chat" or account.trades_class(inst.asset_class):
             demo = {"demo": 1, **account.size_trade(inst.quote, risk)}
-    tid = db.insert("trades", {**demo,
+    from . import members
+    tid = db.insert("trades", {**demo, "user_id": members.uid(),
         "analysis_id": res["analysis_id"], "symbol": res["symbol"], "timeframe": res["timeframe"],
         "source": source, "direction": d, "entry": entry, "sl": sl, "tp": tp,
         "opened_at": opened, "expires_at": (fill_by or opened) + config.MAX_HOLD_BARS * secs,

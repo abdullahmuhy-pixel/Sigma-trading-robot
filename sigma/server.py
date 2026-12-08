@@ -57,7 +57,15 @@ async def require_login(request: Request, call_next):
     # the old device password still lets the owner in while everyone moves to accounts
     legacy = bool(config.APP_PASSWORD) and is_authorised(request.cookies.get(COOKIE), request.headers.get("x-sigma-token"))
     if path in PUBLIC or legacy or (u and u["access"] == "full") or (not auth.enabled() and is_authorised(None)):
-        return await call_next(request)
+        from . import members
+        runner = None if legacy else u
+        if runner and not runner.get("owner") and members.owner_path(path):
+            return JSONResponse({"detail": "owner only"}, status_code=403)
+        tok = members.set_current(runner)
+        try:
+            return await call_next(request)
+        finally:
+            members.reset(tok)
     if u and path in WAITLIST_OK:
         return await call_next(request)
     if path.startswith("/api/"):
@@ -185,6 +193,8 @@ def chat(body: ChatIn):
 @app.get("/api/chat/history")
 def chat_history(session: str = "default", limit: int = 60, after_id: int = 0):
     """Shared by every device: poll with after_id to receive messages sent elsewhere."""
+    from . import members
+    session = members.chat_session(session)
     if after_id:
         return db.q("SELECT id, role, content, created_at FROM chat WHERE session=? AND id>? ORDER BY id",
                     (session, after_id))
@@ -256,17 +266,21 @@ async def admin_restore(request: Request, confirm: str = ""):
 @app.get("/api/saved")
 def saved_list(hours: float = 24):
     """Analyses you ran recently, newest first, with what happened to their paper trade."""
+    from . import members
+    cond, params = members.mine("s.user_id")
     rows = db.q("SELECT s.id, s.created_at, s.symbol, s.code, s.timeframe, s.direction, s.order_type, s.is_signal, "
                 "s.probability, s.entry, s.via, s.trade_id, t.status trade_status, t.r_multiple "
                 "FROM saved_analyses s LEFT JOIN trades t ON t.id=s.trade_id "
-                "WHERE s.created_at >= ? ORDER BY s.created_at DESC LIMIT 100",
-                (time.time() - min(max(hours, 1), 168) * 3600,))
+                f"WHERE s.created_at >= ? AND {cond} ORDER BY s.created_at DESC LIMIT 100",
+                (time.time() - min(max(hours, 1), 168) * 3600, *params))
     return {"items": rows}
 
 
 @app.get("/api/saved/{sid}")
 def saved_get(sid: int):
-    r = db.q1("SELECT * FROM saved_analyses WHERE id=?", (sid,))
+    from . import members
+    cond, params = members.mine("user_id")
+    r = db.q1(f"SELECT * FROM saved_analyses WHERE id=? AND {cond}", (sid, *params))
     if not r:
         raise HTTPException(404, "That analysis is older than 7 days or was removed.")
     out = json.loads(r["payload"])

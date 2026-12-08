@@ -192,7 +192,10 @@ MIGRATIONS = [("analyses", "raw_probability", "REAL"), ("trades", "origin", "TEX
               ("trades", "risk_amount", "REAL"), ("trades", "units", "REAL"), ("trades", "missed_r", "REAL"),
               ("analyses", "call_result", "TEXT"), ("analyses", "call_move_r", "REAL"),
               ("analyses", "call_adverse_r", "REAL"), ("analyses", "graded_at", "REAL"),
-              ("alerts", "kind", "TEXT DEFAULT 'scan'"), ("alerts", "session", "TEXT")]
+              ("alerts", "kind", "TEXT DEFAULT 'scan'"), ("alerts", "session", "TEXT"),
+              # member accounts: NULL = the owner / platform, otherwise the member's Supabase user id
+              ("trades", "user_id", "TEXT"), ("saved_analyses", "user_id", "TEXT"), ("alerts", "user_id", "TEXT"),
+              ("push_subs", "user_id", "TEXT")]
 
 
 def _migrate(execute_fn, pg: bool) -> None:
@@ -329,15 +332,20 @@ def update(table: str, row_id: int, fields: dict) -> None:
     execute(f"UPDATE {table} SET {sets} WHERE id=?", (*fields.values(), row_id))
 
 
+def _scoped(key: str) -> str:
+    from . import members            # personal settings live under each member's own key
+    return members.key(key)
+
+
 def kv_get(key: str, default: Any = None) -> Any:
-    r = q1("SELECT value FROM kv WHERE key=?", (key,))
+    r = q1("SELECT value FROM kv WHERE key=?", (_scoped(key),))
     return json.loads(r["value"]) if r else default
 
 
 def kv_set(key: str, value: Any) -> None:
     execute("INSERT INTO kv(key,value,updated_at) VALUES(?,?,?) "
             "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
-            (key, json.dumps(value), time.time()))
+            (_scoped(key), json.dumps(value), time.time()))
 
 
 def size_mb() -> float | None:

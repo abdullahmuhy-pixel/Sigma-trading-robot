@@ -49,8 +49,9 @@ def subscribe(sub: dict, device: str = "") -> int:
     if not sub.get("endpoint") or not (sub.get("keys") or {}).get("p256dh") or not sub["keys"].get("auth"):
         raise ValueError("invalid push subscription")
     db.execute("DELETE FROM push_subs WHERE endpoint=?", (sub["endpoint"],))
+    from . import members
     return db.insert("push_subs", {"endpoint": sub["endpoint"], "sub": sub, "device": device[:200],
-                                   "created_at": time.time()})
+                                   "created_at": time.time(), "user_id": members.uid()})
 
 
 def unsubscribe(endpoint: str) -> None:
@@ -59,7 +60,9 @@ def unsubscribe(endpoint: str) -> None:
 
 def subscriptions() -> list[dict]:
     out = []
-    for r in db.q("SELECT id, endpoint, sub, device, created_at FROM push_subs"):
+    from . import members
+    cond, params = members.mine("user_id")
+    for r in db.q(f"SELECT id, endpoint, sub, device, created_at FROM push_subs WHERE {cond}", params):
         s = r["sub"]
         r["sub"] = json.loads(s) if isinstance(s, str) else s
         out.append(r)
@@ -111,7 +114,8 @@ def notify(title: str, body: str, url: str = "/#markets", tag: str | None = None
             log.info("push %s: %s", title, r)
         except Exception as e:
             log.warning("push error: %s", e)
-    threading.Thread(target=run, daemon=True).start()
+    from . import members
+    members.spawn(run)            # keeps sending to the same person's devices
 
 
 def plain(markdown: str) -> str:

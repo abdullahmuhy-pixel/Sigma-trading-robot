@@ -102,11 +102,12 @@ def _lots_text(l: dict | None) -> str:
 def _announce(t: dict, title: str, body: str, kind: str, chat: bool = False) -> None:
     now = time.time()
     try:
-        db.insert("alerts", {"created_at": now, "analysis_id": t.get("analysis_id"), "symbol": t["symbol"],
+        from . import members
+        db.insert("alerts", {"user_id": members.uid(), "created_at": now, "analysis_id": t.get("analysis_id"), "symbol": t["symbol"],
                              "timeframe": t["timeframe"], "order_type": t.get("order_type"), "title": title,
                              "body": body, "kind": f"trade_{kind}"})
         if chat:
-            db.insert("chat", {"session": "default", "created_at": now, "role": "assistant", "content": body})
+            db.insert("chat", {"session": members.chat_session(), "created_at": now, "role": "assistant", "content": body})
         from . import push
         push.notify(title, push.plain(body)[:230], url="/#paper", tag=f"trade-{t['id']}")
     except Exception as e:
@@ -220,7 +221,8 @@ def check_breakeven(open_trades: list[dict], bars_by_trade: dict[int, "object"])
 
 def run(fn, *a) -> None:
     """Alerts never slow down trading or scanning."""
-    threading.Thread(target=lambda: _safe(fn, *a), daemon=True).start()
+    from . import members
+    members.spawn(_safe, fn, *a)
 
 
 def _safe(fn, *a):

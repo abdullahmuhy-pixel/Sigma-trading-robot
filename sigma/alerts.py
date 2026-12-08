@@ -127,6 +127,8 @@ def session_summary(session: str, pairs: list[str], found: list[dict]) -> None:
 
 
 def since(after_id: int = 0, limit: int = 50) -> list[dict]:
+    from . import members
+    cond, params = members.mine("user_id")
     if after_id:
-        return db.q("SELECT * FROM alerts WHERE id>? ORDER BY id", (after_id,))
-    return db.q("SELECT * FROM alerts ORDER BY id DESC LIMIT ?", (limit,))[::-1]
+        return db.q(f"SELECT * FROM alerts WHERE id>? AND {cond} ORDER BY id", (after_id, *params))
+    return db.q(f"SELECT * FROM alerts WHERE {cond} ORDER BY id DESC LIMIT ?", (*params, limit))[::-1]

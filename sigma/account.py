@@ -15,6 +15,7 @@ import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from .symbols import resolve
 from . import config, db, learning
 
 DEFAULTS = {"start_balance": 10_000.0, "currency": "USD", "risk_pct": 1.0,
@@ -33,6 +34,10 @@ def settings() -> dict:
     out = {**DEFAULTS, **s}
     out.setdefault("started_at", time.time())
     if "started_at" not in s:
+        from . import members
+        if members.is_member():     # a new member's account starts empty, from now
+            last = db.q1("SELECT COALESCE(MAX(id), 0) m FROM trades")
+            out["start_after_id"] = int(last["m"] or 0)
         db.kv_set("demo_account", out)
     return out
 
@@ -67,12 +72,50 @@ def update_settings(start_balance: float | None = None, currency: str | None = N
 
 def _closed_pnl(after_id: int) -> float:
     r = db.q1("SELECT COALESCE(SUM(r_multiple * risk_amount), 0) v FROM trades "
-              "WHERE demo=1 AND id > ? AND r_multiple IS NOT NULL AND risk_amount IS NOT NULL", (after_id,))
+              "WHERE demo=1 AND user_id IS NULL AND id > ? AND r_multiple IS NOT NULL AND risk_amount IS NOT NULL",
+              (after_id,))
     return float(r["v"] or 0)
 
 
-def balance() -> float:
+def _rows() -> list[dict]:
+    """The demo account's trades. Owner: as always. Member: their own analyses plus Sigma's signals on the
+    kinds of market they chose, each sized at their risk % of their balance when it opened."""
+    from . import members
     s = settings()
+    after = int(s.get("start_after_id", 0))
+    base = ("SELECT t.*, a.is_signal, a.source analysis_source, a.probability FROM trades t "
+            "JOIN analyses a ON a.id=t.analysis_id WHERE t.demo=1 AND t.id > ? ")
+    if not members.is_member():
+        return db.q(base + "AND t.user_id IS NULL ORDER BY t.opened_at DESC", (after,))
+    rows = db.q(base + "AND (t.user_id = ? OR (t.user_id IS NULL AND t.origin = 'robot' AND a.source <> 'chat')) "
+                "ORDER BY t.opened_at", (after, members.uid()))
+    rows = [r for r in rows if r.get("user_id") or _class(r["symbol"]) in s["markets"]]
+    # size every trade from the member's own balance at the moment it opened (compounding)
+    closes = sorted((r for r in rows if r["r_multiple"] is not None and r["status"] not in ("open", "pending")),
+                    key=lambda r: r["closed_at"] or 0)
+    for r in rows:
+        bal = s["start_balance"]
+        for c in closes:
+            if (c["closed_at"] or 0) > (r["opened_at"] or 0):
+                break
+            bal += c["r_multiple"] * c.get("_risk", c.get("risk_amount") or 0)
+        r["_risk"] = r["risk_amount"] = round(bal * s["risk_pct"] / 100, 2)
+    return sorted(rows, key=lambda r: r["opened_at"] or 0, reverse=True)
+
+
+def _class(sym: str) -> str:
+    try:
+        return resolve(sym).asset_class
+    except Exception:
+        return "?"
+
+
+def balance() -> float:
+    from . import members
+    s = settings()
+    if members.is_member():
+        return s["start_balance"] + sum((r["r_multiple"] or 0) * (r["risk_amount"] or 0) for r in _rows()
+                                        if r["r_multiple"] is not None and r["status"] not in ("open", "pending"))
     return s["start_balance"] + _closed_pnl(int(s.get("start_after_id", 0)))
 
 
@@ -101,9 +144,7 @@ def _live_r(t: dict, prices: dict) -> float | None:
 def summary(with_prices: bool = True) -> dict:
     s = settings()
     since = s["started_at"]
-    rows = db.q("SELECT t.*, a.is_signal, a.source analysis_source, a.probability FROM trades t "
-                "JOIN analyses a ON a.id=t.analysis_id WHERE t.demo=1 AND t.id > ? "
-                "ORDER BY t.opened_at DESC", (int(s.get("start_after_id", 0)),))
+    rows = _rows()
     open_ = [r for r in rows if r["status"] == "open"]
     pending = [r for r in rows if r["status"] == "pending"]
     closed = [r for r in rows if r["r_multiple"] is not None and r["status"] not in ("open", "pending")]
