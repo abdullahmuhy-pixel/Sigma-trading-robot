@@ -14,7 +14,7 @@ import time
 
 from . import db
 
-TABLES = ["kv", "analyses", "trades", "alerts", "bot_trades", "copy_trades", "saved_analyses", "push_subs", "chat"]
+TABLES = ["kv", "analyses", "trades", "alerts", "bot_trades", "copy_trades", "saved_analyses", "push_subs", "chat", "ideas", "idea_likes"]
 VERSION = 1
 BATCH = 300
 

@@ -86,6 +86,13 @@ def _monitor() -> None:
                 log.info("resolved %d paper trades", len(closed))
             from . import journal
             journal.grade_pending()
+            try:
+                from . import ideas
+                done = ideas.grade_once()
+                if done:
+                    log.info("graded %d community ideas", len(done))
+            except Exception as e:
+                _err(f"ideas: {e}")
             if time.time() - state.get("last_prune", 0) > 6 * 3600:
                 from . import db
                 state["last_prune"] = time.time()

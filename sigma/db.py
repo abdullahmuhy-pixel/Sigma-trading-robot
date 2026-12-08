@@ -144,6 +144,31 @@ CREATE TABLE IF NOT EXISTS saved_analyses (
 );
 CREATE INDEX IF NOT EXISTS ix_saved_time ON saved_analyses(created_at);
 
+-- community trade ideas (members' calls, graded automatically against real prices)
+CREATE TABLE IF NOT EXISTS ideas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL,          -- Supabase user id of the author
+    created_at REAL NOT NULL,
+    symbol TEXT NOT NULL, timeframe TEXT NOT NULL,
+    direction INTEGER NOT NULL,     -- 1 buy, -1 sell
+    order_type TEXT NOT NULL,       -- MARKET | LIMIT | STOP
+    entry REAL NOT NULL, sl REAL NOT NULL, tp REAL NOT NULL,
+    ref_price REAL,                 -- live price when it was posted
+    rr REAL, body TEXT,
+    status TEXT NOT NULL,           -- pending | open | won | lost | expired | cancelled | withdrawn
+    fill_by REAL, opened_at REAL, expires_at REAL NOT NULL,
+    exit_price REAL, r_multiple REAL, closed_at REAL,
+    sigma_dir INTEGER, sigma_prob REAL, sigma_note TEXT,
+    hidden INTEGER NOT NULL DEFAULT 0, likes INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ix_ideas_user ON ideas(user_id, created_at);
+CREATE INDEX IF NOT EXISTS ix_ideas_status ON ideas(status);
+
+CREATE TABLE IF NOT EXISTS idea_likes (
+    idea_id INTEGER NOT NULL, user_id TEXT NOT NULL, created_at REAL,
+    PRIMARY KEY (idea_id, user_id)
+);
+
 CREATE TABLE IF NOT EXISTS push_subs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     endpoint TEXT NOT NULL UNIQUE,  -- one row per device/browser that allowed notifications

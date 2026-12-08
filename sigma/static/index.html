@@ -151,6 +151,41 @@ a.btn,label.btn{display:inline-block;cursor:pointer;padding:8px 14px;border-radi
 #notif .row{display:flex;gap:8px;justify-content:flex-end}
 body.member .owner-only{display:none!important}
 #page-community.on{display:block;overflow:hidden}
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:80;padding:16px}.modal.on{display:grid}
+.modal .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(560px,100%);max-height:92vh;overflow:auto}
+.modal label{display:block;color:var(--dim);font-size:13px;margin:10px 0 4px}
+.modal input,.modal select,.modal textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+.modal .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg2 button{background:var(--panel2);color:var(--dim);border:1px solid var(--line)}
+.seg2 .buy.on{background:#123622;color:var(--up);border-color:var(--up)}.seg2 .sell.on{background:#3a1414;color:var(--down);border-color:var(--down)}
+.seg{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 12px}
+.seg a{flex:1;text-align:center;padding:8px 6px;border-radius:9px;color:var(--dim);text-decoration:none;font-weight:600;font-size:14px}
+.seg a.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.cmseg-wrap{padding:8px 10px 0}.cmseg-wrap .seg{margin:0}
+.ideas{max-width:780px;margin:0 auto}
+.idbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.idbar select{width:auto;min-width:150px}
+.idea{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+.ih{display:flex;gap:10px;align-items:center}.ih .who{min-width:0}.ih .tlink{color:var(--text);text-decoration:none}
+.itop{display:flex;gap:8px;align-items:center;margin:12px 0 8px}.isym{font-weight:800;font-size:18px}
+.side{font:700 13px var(--mono);padding:3px 8px;border-radius:6px;background:var(--panel2)}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lv>div{background:var(--panel2);border-radius:8px;padding:7px 9px}.lv span{display:block;color:var(--dim);font-size:11px}.lv b{font:600 14px var(--mono)}
+.ibody{margin:10px 0 0;line-height:1.5;word-wrap:break-word}
+.sread{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--panel2);font-size:13px;color:var(--dim);border-left:3px solid var(--line)}
+.sread b{color:var(--text)}.sread.agree{border-left-color:var(--up)}.sread.dis{border-left-color:var(--down)}
+.st{font:700 11px var(--mono);padding:3px 8px;border-radius:20px;white-space:nowrap}
+.st.pend{background:#2a2410;color:var(--accent)}.st.live{background:#0f2c47;color:var(--blue)}.st.won{background:#123622;color:var(--up)}
+.st.lost{background:#3a1414;color:var(--down)}.st.exp{background:var(--panel2);color:var(--dim)}
+.ifoot{display:flex;gap:6px;align-items:center;margin-top:10px}.ifoot button{white-space:nowrap;background:none;border:1px solid var(--line);color:var(--dim);padding:5px 10px;font-size:13px}
+.like.on{color:#f472b6;border-color:#f472b6}
+.ldt{display:flex;flex-direction:column;gap:6px}
+.ldr{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text);text-decoration:none}
+.ldr .rk{width:30px;text-align:center;font:700 15px var(--mono);color:var(--dim)}.ldr .rk.top{font-size:20px}
+.ldr .nm{flex:1;min-width:0;display:flex;flex-direction:column}.ldr .num{text-align:right;display:flex;flex-direction:column}
+.av.sm{width:48px;height:48px;font-size:18px}
+@media(max-width:600px){.ifoot .small{display:none}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr 1fr 1fr}.idbar select{flex:1}}
+@media(min-width:901px){.cmseg-wrap{display:none}}
 .cm{display:grid;grid-template-columns:240px minmax(0,1fr);height:100%}
 .cm-rooms{border-right:1px solid var(--line);overflow:auto;padding:10px 8px;background:var(--panel)}
 .rg{color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:12px 10px 4px}
@@ -199,8 +234,22 @@ body.member .owner-only{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/session.js"></script>
 <script src="/community.js" defer></script>
+<script src="/ideas.js" defer></script>
 </head>
 <body>
+<div id="icomp" class="modal"><div class="card">
+  <h2 style="margin:0 0 4px">Share a trade idea</h2><p class="muted small" style="margin:0">Sigma checks the live price, adds its own read, and grades the idea automatically when it hits your stop or target.</p>
+  <label>Market</label><select id="ic_sym"></select>
+  <label>Timeframe</label><div class="chips" id="ic_tf"></div>
+  <label>Direction</label><div class="seg2" id="ic_dir"><button type="button" data-d="BUY" class="buy on">BUY</button><button type="button" data-d="SELL" class="sell">SELL</button></div>
+  <div class="g3"><div><label>Entry</label><input id="ic_entry" inputmode="decimal" placeholder="now"></div>
+    <div><label>Stop loss</label><input id="ic_sl" inputmode="decimal"></div><div><label>Take profit</label><input id="ic_tp" inputmode="decimal"></div></div>
+  <p class="muted small" id="ic_rr"></p>
+  <label>Your analysis (optional)</label><textarea id="ic_body" rows="4" maxlength="2000" placeholder="Why this trade? Structure, levels, news…"></textarea>
+  <p class="warn small" id="ic_msg"></p>
+  <div class="row"><button class="ghost" id="ic_cancel">Cancel</button><button id="ic_post">Post idea</button></div>
+</div></div>
+<div id="trd" class="modal"><div class="card"><div class="row" style="margin:0 0 6px"><button class="ghost" id="trd_close">✕ Close</button></div><div id="trd_body"></div></div></div>
 <div id="prof"><div class="card">
   <h2 id="pf_title" style="margin:0 0 4px">Your profile</h2><p class="muted" id="pf_sub" style="margin:0">This is how other traders see you.</p>
   <div style="display:flex;gap:14px;align-items:center;margin-top:14px"><div class="av" id="pf_av"></div>
@@ -221,7 +270,9 @@ body.member .owner-only{display:none!important}
   <div class="me" id="sideme"><div class="av sm" id="side_av"></div><div><b id="side_name">Sigma</b><div class="muted small" id="side_sub">Trading community</div></div></div>
   <nav id="nav">
     <a href="#home" data-p="home"><span>🏠</span><em>Home</em></a>
-    <a href="#community" data-p="community"><span>🌍</span><em>Community</em></a>
+    <a href="#community" data-p="community"><span>🌍</span><em>Rooms</em></a>
+    <a href="#ideas" data-p="ideas"><span>💡</span><em>Trade ideas</em></a>
+    <a href="#leaders" data-p="leaders"><span>🏆</span><em>Leaderboard</em></a>
     <a href="#chat" data-p="chat"><span>💬</span><em>Ask Sigma</em></a>
     <a href="#chart" data-p="chart"><span>📈</span><em>Chart &amp; analysis</em></a>
     <a href="#paper" data-p="paper"><span>💰</span><em>Paper trading</em></a>
@@ -247,7 +298,7 @@ body.member .owner-only{display:none!important}
 </header>
 <nav id="tabbar">
   <a href="#home" data-p="home"><span>🏠</span>Home</a>
-  <a href="#community" data-p="community"><span>🌍</span>Rooms</a>
+  <a href="#ideas" data-p="ideas" data-g="community ideas leaders"><span>🌍</span>Community</a>
   <a href="#chat" data-p="chat"><span>💬</span>Ask</a>
   <a href="#chart" data-p="chart"><span>📈</span>Chart</a>
   <a href="#markets" data-p="markets"><span>📡</span>Markets</a>
@@ -268,14 +319,31 @@ body.member .owner-only{display:none!important}
     </div>
     <div class="box"><h4>Sigma's latest signals</h4><div id="h_sig" class="muted">…</div></div>
     <div class="box soon"><h4>🌍 Community rooms are here</h4><p class="muted">Live rooms for gold, the majors, JPY pairs, crypto and every
-      session. Coming next: an ideas feed where every call is graded automatically, verified track records and leaderboards.</p>
-      <a class="lnk" href="#community">Open the rooms →</a></div>
+      session. Share trade ideas that Sigma grades automatically, build a verified track record and climb the leaderboard.</p>
+      <a class="lnk" href="#community">Open the rooms →</a> · <a class="lnk" href="#ideas">Trade ideas →</a> · <a class="lnk" href="#leaders">Leaderboard →</a></div>
     <p class="muted small">Sigma is a community and analysis tool for education, not financial advice. Trading carries a high risk of loss.</p>
+  </div></section>
+
+  <section class="page" id="page-ideas"><div class="wrap ideas">
+    <div class="seg cmseg"><a href="#community" data-p="community">💬 Rooms</a><a href="#ideas" data-p="ideas">💡 Ideas</a><a href="#leaders" data-p="leaders">🏆 Leaders</a></div>
+    <div class="idbar"><div class="chips" id="id_filters"><button class="tfb on" data-f="all">All</button><button class="tfb" data-f="live">Live</button>
+      <button class="tfb" data-f="closed">Graded</button><button class="tfb" data-f="mine">Mine</button></div>
+      <select id="id_sym"><option value="">All markets</option></select><span class="spacer"></span><button id="id_new">+ Post idea</button></div>
+    <div id="id_list"><p class="muted">Loading…</p></div>
+  </div></section>
+
+  <section class="page" id="page-leaders"><div class="wrap ideas">
+    <div class="seg cmseg"><a href="#community" data-p="community">💬 Rooms</a><a href="#ideas" data-p="ideas">💡 Ideas</a><a href="#leaders" data-p="leaders">🏆 Leaders</a></div>
+    <div class="idbar"><h3 style="margin:0">Top traders</h3><span class="spacer"></span><div class="chips" id="ld_days">
+      <button class="tfb" data-d="7">7 days</button><button class="tfb on" data-d="30">30 days</button><button class="tfb" data-d="90">90 days</button><button class="tfb" data-d="365">1 year</button></div></div>
+    <p class="muted small">Ranked by total R from ideas graded automatically against real prices. 1R = the amount risked, so a +2R win made twice the risk - fair across any account size.</p>
+    <div id="ld_list"></div>
   </div></section>
 
   <section class="page" id="page-community"><div class="cm">
     <aside class="cm-rooms" id="cm_rooms"></aside>
     <div class="cm-main">
+      <div class="cmseg-wrap"><div class="seg cmseg"><a href="#community" data-p="community">💬 Rooms</a><a href="#ideas" data-p="ideas">💡 Ideas</a><a href="#leaders" data-p="leaders">🏆 Leaders</a></div></div>
       <div class="cm-head"><button class="ghost" id="cm_pick" title="Rooms">☰ Rooms</button>
         <div><div class="cm-title" id="cm_title">Community</div><div class="muted small" id="cm_desc"></div></div></div>
       <div class="cm-staff" id="cm_staff"></div>
@@ -469,13 +537,13 @@ const dirTxt=(d,o)=>`<span class="${d>0?'long':'short'}">${esc(o||(d>0?'BUY':'SE
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString('en-ZA',{timeZone:TZ})+' SAST',1000);
 
 // ---------------- pages (each has its own address: #chat, #chart, #paper, #markets)
-const PAGES=['home','community','chat','chart','paper','markets','bot'];
+const PAGES=['home','community','ideas','leaders','chat','chart','paper','markets','bot'];
 function show(){const p=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'home';
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
-  document.querySelectorAll('#nav a,#tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.p===p));
+  document.querySelectorAll('#nav a,#tabbar a,.cmseg a').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(a.dataset.g||'').split(' ').includes(p)));
   document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`);$('#ptitle').textContent=nl?nl.textContent:'';
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
-  if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='chat')$('#msgs').scrollTop=1e9}
+  if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='chat')$('#msgs').scrollTop=1e9}
 window.addEventListener('hashchange',show);
 // ---------------- demo account markets
 const MK=[['forex','Forex'],['metal','Gold & metals'],['crypto','Crypto'],['index','Stock indices'],['commodity','Oil & commodities'],['synthetic','Synthetic indices']];

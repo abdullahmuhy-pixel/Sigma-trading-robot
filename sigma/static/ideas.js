@@ -1,0 +1,194 @@
+// Sigma community: trade ideas feed, posting, leaderboard and trader profiles.
+// Uses helpers from index.html: $, esc, toast, api, post, Sigma.
+(function () {
+  const I = { me: null, staff: false, markets: null, filter: 'all', symbol: '', items: [], more: false, days: 30, dir: 'BUY', tf: 'H1' };
+  const fmt = (x, ref) => {
+    if (x == null) return '-';
+    const d = ref >= 1000 ? 2 : ref >= 20 ? 3 : 5;
+    return (+x).toFixed(d);
+  };
+  const flag = c => c && /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0))) : '';
+  const ago = ts => {
+    const s = Date.now() / 1000 - ts;
+    return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`;
+  };
+  const r = x => x == null ? '' : `${x > 0 ? '+' : ''}${(+x).toFixed(2)}R`;
+  function badge(a) {
+    if (a.role === 'admin') return '<span class="bdg adm">admin</span>';
+    if (a.role === 'moderator') return '<span class="bdg mod">mod</span>';
+    return a.is_verified ? '<span class="bdg ver">✓</span>' : '';
+  }
+  function av(a, cls = 'xs') {
+    const st = a.avatar_url ? `style="background-image:url('${esc(a.avatar_url)}')"` : '';
+    return `<div class="av ${cls}" ${st}>${a.avatar_url ? '' : esc((a.display_name || a.username || '?').slice(0, 1).toUpperCase())}</div>`;
+  }
+  function statusPill(t) {
+    const m = { pending: ['Waiting for entry', 'pend'], open: ['Live', 'live'], won: ['Won ' + r(t.r_multiple), 'won'],
+      lost: ['Lost ' + r(t.r_multiple), 'lost'], expired: ['Expired ' + r(t.r_multiple), 'exp'], cancelled: ['Entry never hit', 'exp'] };
+    const [txt, c] = m[t.status] || [t.status, 'exp'];
+    return `<span class="st ${c}">${txt}</span>`;
+  }
+
+  async function who() {
+    if (I.me !== null) return;
+    const me = window.Sigma ? await Sigma.me().catch(() => null) : null;
+    I.me = (me && me.id) || '';
+    I.staff = !!(me && (me.owner || ['admin', 'moderator'].includes(me.role)));
+  }
+
+  // ---------------- feed
+  function card(t) {
+    const a = t.author, mine = a.id === I.me, buy = t.direction === 'BUY';
+    const sig = t.sigma_note ? `<div class="sread ${t.sigma_dir ? (t.sigma_dir === (buy ? 1 : -1) ? 'agree' : 'dis') : ''}"><b>Σ Sigma's read</b> ${esc(t.sigma_note)}</div>`
+      : (['pending', 'open'].includes(t.status) ? '<div class="sread"><b>Σ Sigma</b> is reading this market…</div>' : '');
+    return `<article class="idea" data-id="${t.id}">
+      <div class="ih">${av(a)}<div class="who"><a href="#" class="tlink" data-u="${esc(a.username)}"><b>${esc(a.display_name || a.username)}</b></a>
+        ${badge(a)} ${flag(a.country)}<div class="muted small">@${esc(a.username)} · ${ago(t.created_at)}</div></div>
+        <span class="spacer"></span>${statusPill(t)}</div>
+      <div class="itop"><span class="isym">${esc(t.symbol)}</span><span class="pill">${esc(t.timeframe)}</span>
+        <span class="side ${buy ? 'long' : 'short'}">${t.direction}${t.order_type !== 'MARKET' ? ' ' + t.order_type : ''}</span></div>
+      <div class="lv"><div><span>Entry</span><b>${fmt(t.entry, t.entry)}</b></div><div><span>Stop</span><b class="short">${fmt(t.sl, t.entry)}</b></div>
+        <div><span>Target</span><b class="long">${fmt(t.tp, t.entry)}</b></div><div><span>R:R</span><b>1:${(+t.rr).toFixed(1)}</b></div></div>
+      ${t.body ? `<div class="ibody">${esc(t.body).replace(/\n/g, '<br>')}</div>` : ''}
+      ${sig}
+      <div class="ifoot"><button class="like ${t.liked ? 'on' : ''}" data-act="like">♥ <span>${t.likes || 0}</span></button>
+        ${mine && t.status === 'pending' ? '<button data-act="withdraw">Withdraw</button>' : ''}
+        ${I.staff ? '<button data-act="hide">Hide</button>' : ''}
+        <span class="spacer"></span><span class="muted small">${t.status === 'open' ? 'Graded automatically when SL or TP is hit' : ''}</span></div>
+    </article>`;
+  }
+
+  async function load(more) {
+    await who();
+    const q = new URLSearchParams();
+    if (I.filter === 'live' || I.filter === 'closed') q.set('status', I.filter);
+    if (I.filter === 'mine') q.set('mine', 'true');
+    if (I.symbol) q.set('symbol', I.symbol);
+    if (more && I.items.length) q.set('before', I.items[I.items.length - 1].id);
+    let rows;
+    try { rows = await api('/api/ideas?' + q); } catch (e) { $('#id_list').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
+    I.items = more ? I.items.concat(rows) : rows;
+    I.more = rows.length === 30;
+    $('#id_list').innerHTML = I.items.length ? I.items.map(card).join('') + (I.more ? '<button class="ghost more" id="id_more">Load more</button>' : '')
+      : `<div class="box empty"><h4>No ideas here yet</h4><p class="muted">Share your first trade idea. Sigma adds its own read and grades
+         every idea automatically when it hits the stop or the target - that's how your verified track record builds up.</p>
+         <button id="id_new2">+ Post an idea</button></div>`;
+  }
+
+  async function marketsList() {
+    if (!I.markets) I.markets = await api('/api/ideas/markets').catch(() => ({ markets: [], timeframes: ['M15', 'H1', 'H4', 'D1'] }));
+    return I.markets;
+  }
+
+  async function initIdeas() {
+    const m = await marketsList();
+    const sel = $('#id_sym');
+    if (sel && sel.options.length <= 1) sel.innerHTML = '<option value="">All markets</option>' + m.markets.map(x => `<option value="${esc(x.name)}">${esc(x.display || x.name)}</option>`).join('');
+    load(false);
+  }
+
+  // ---------------- composer
+  async function openComposer() {
+    await who();
+    if (!I.me) return toast('Sign in with your Sigma account to post ideas.');
+    const m = await marketsList();
+    const groups = [['forex', 'Forex'], ['metal', 'Metals'], ['crypto', 'Crypto']];
+    $('#ic_sym').innerHTML = groups.map(([k, l]) => `<optgroup label="${l}">` + m.markets.filter(x => x.class === k)
+      .map(x => `<option value="${esc(x.name)}">${esc(x.display || x.name)}</option>`).join('') + '</optgroup>').join('');
+    const pref = I.symbol || 'XAUUSD';
+    if ([...$('#ic_sym').options].some(o => o.value === pref)) $('#ic_sym').value = pref;
+    $('#ic_tf').innerHTML = m.timeframes.map(t => `<button type="button" class="tfb ${t === I.tf ? 'on' : ''}" data-tf="${t}">${t}</button>`).join('');
+    ['#ic_entry', '#ic_sl', '#ic_tp', '#ic_body'].forEach(s => { $(s).value = ''; });
+    setDir(I.dir); $('#ic_msg').textContent = ''; rr();
+    $('#icomp').classList.add('on');
+  }
+  function setDir(d) {
+    I.dir = d;
+    document.querySelectorAll('#ic_dir button').forEach(b => b.classList.toggle('on', b.dataset.d === d));
+    rr();
+  }
+  function rr() {
+    const e = parseFloat($('#ic_entry').value), sl = parseFloat($('#ic_sl').value), tp = parseFloat($('#ic_tp').value);
+    const out = $('#ic_rr');
+    if (!(sl > 0 && tp > 0)) { out.textContent = 'Leave entry empty to enter at the live price now.'; return; }
+    if (!(e > 0)) { out.textContent = 'Entry at the live price - R:R is worked out when you post.'; return; }
+    const buy = I.dir === 'BUY', ok = buy ? sl < e && e < tp : tp < e && e < sl;
+    out.innerHTML = ok ? `Risk ${Math.abs(e - sl).toPrecision(3)} · reward ${Math.abs(tp - e).toPrecision(3)} · <b>R:R 1:${(Math.abs(tp - e) / Math.abs(e - sl)).toFixed(2)}</b>`
+      : `<span class="warn">For a ${I.dir} the stop goes ${buy ? 'below' : 'above'} the entry and the target ${buy ? 'above' : 'below'}.</span>`;
+  }
+  async function submit() {
+    const b = $('#ic_post'), num = s => { const v = $(s).value.trim(); return v === '' ? null : parseFloat(v); };
+    const body = { symbol: $('#ic_sym').value, timeframe: I.tf, direction: I.dir, entry: num('#ic_entry'),
+      sl: num('#ic_sl'), tp: num('#ic_tp'), body: $('#ic_body').value };
+    if (body.sl == null || body.tp == null) { $('#ic_msg').textContent = 'Set a stop loss and a take profit.'; return; }
+    b.disabled = true; $('#ic_msg').textContent = 'Checking the live price…';
+    try {
+      const t = await post('/api/ideas', body);
+      $('#icomp').classList.remove('on');
+      toast(t.status === 'open' ? `Posted - live at ${fmt(t.entry, t.entry)}. Sigma is adding its read.` : 'Posted - it goes live when price reaches your entry.');
+      I.filter = I.filter === 'closed' ? 'all' : I.filter; drawFilters(); load(false);
+      setTimeout(() => load(false), 15000);      // pick up Sigma's read
+    } catch (e) { $('#ic_msg').textContent = e.message; }
+    b.disabled = false;
+  }
+
+  // ---------------- leaderboard & trader profiles
+  async function loadLeaders() {
+    $('#ld_days').querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.d === I.days));
+    $('#ld_list').innerHTML = '<p class="muted">Loading…</p>';
+    let d;
+    try { d = await api('/api/leaderboard?days=' + I.days); } catch (e) { $('#ld_list').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
+    $('#ld_list').innerHTML = d.rows.length ? `<div class="ldt">${d.rows.map(x => `
+      <a href="#" class="ldr tlink" data-u="${esc(x.username)}"><span class="rk ${x.rank <= 3 ? 'top' : ''}">${x.rank <= 3 ? ['🥇', '🥈', '🥉'][x.rank - 1] : x.rank}</span>
+        ${av(x)}<span class="nm"><b>${esc(x.display_name || x.username)}</b> ${flag(x.country)}<span class="muted small">@${esc(x.username)} · ${x.closed} graded</span></span>
+        <span class="num"><b class="${x.total_r >= 0 ? 'long' : 'short'}">${r(x.total_r)}</b><span class="muted small">${Math.round((x.win_rate || 0) * 100)}% wins · avg ${r(x.avg_r)}</span></span></a>`).join('')}</div>`
+      : `<div class="box empty"><h4>No ranked traders yet</h4><p class="muted">Traders appear here after ${d.min_closed} graded ideas in the period.
+         Ranking is by total R - the sum of every result measured in risk units, so lot size doesn't matter.</p></div>`;
+  }
+
+  async function openTrader(u) {
+    $('#trd').classList.add('on');
+    $('#trd_body').innerHTML = '<p class="muted">Loading…</p>';
+    let d;
+    try { d = await api('/api/traders/' + encodeURIComponent(u)); } catch (e) { $('#trd_body').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
+    const p = d.profile, s = d.all_time, m = d.last_30d;
+    const stat = (k, v, c = '') => `<div><span>${k}</span><b class="${c}">${v}</b></div>`;
+    const row = x => `<div class="lv">${stat('Graded', x.closed)}${stat('Win rate', x.win_rate == null ? '-' : Math.round(x.win_rate * 100) + '%')}
+      ${stat('Total', r(x.total_r) || '0R', x.total_r >= 0 ? 'long' : 'short')}${stat('Average', x.avg_r == null ? '-' : r(x.avg_r))}</div>`;
+    $('#trd_body').innerHTML = `<div class="ih">${av(p, 'sm')}<div class="who"><b>${esc(p.display_name || p.username)}</b> ${badge(p)} ${flag(p.country)}
+        <div class="muted small">@${esc(p.username)}${p.experience ? ' · ' + esc(p.experience) : ''}</div></div></div>
+      ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
+      <h4>Last 30 days</h4>${row(m)}<h4>All time</h4>${row(s)}
+      <p class="muted small">Verified by Sigma: every idea is graded against real prices, can't be edited, and live ideas can't be deleted.</p>
+      <h4>Ideas</h4>${d.ideas.length ? d.ideas.map(card).join('') : '<p class="muted">No ideas yet.</p>'}`;
+  }
+
+  // ---------------- events
+  function drawFilters() { document.querySelectorAll('#id_filters button').forEach(b => b.classList.toggle('on', b.dataset.f === I.filter)); }
+  document.addEventListener('click', async e => {
+    const t = e.target;
+    const tl = t.closest('.tlink'); if (tl) { e.preventDefault(); return openTrader(tl.dataset.u); }
+    const f = t.closest('#id_filters button'); if (f) { I.filter = f.dataset.f; drawFilters(); return load(false); }
+    if (t.id === 'id_more') return load(true);
+    if (t.id === 'id_new' || t.id === 'id_new2') return openComposer();
+    const dir = t.closest('#ic_dir button'); if (dir) return setDir(dir.dataset.d);
+    const tf = t.closest('#ic_tf button'); if (tf) { I.tf = tf.dataset.tf; document.querySelectorAll('#ic_tf button').forEach(b => b.classList.toggle('on', b === tf)); return; }
+    if (t.id === 'ic_post') return submit();
+    if (t.id === 'ic_cancel' || t.id === 'icomp') return $('#icomp').classList.remove('on');
+    if (t.id === 'trd_close' || t.id === 'trd') return $('#trd').classList.remove('on');
+    const ld = t.closest('#ld_days button'); if (ld) { I.days = +ld.dataset.d; return loadLeaders(); }
+    const act = t.closest('.idea .ifoot button'); if (act) {
+      const art = act.closest('.idea'), id = +art.dataset.id, k = act.dataset.act;
+      try {
+        if (k === 'like') { const x = await post(`/api/ideas/${id}/like`, {}); act.classList.toggle('on', x.liked); act.querySelector('span').textContent = x.likes; }
+        if (k === 'withdraw' && confirm('Withdraw this idea? It hasn\'t been triggered yet, so it won\'t count.')) { await post(`/api/ideas/${id}/withdraw`, {}); art.remove(); toast('Withdrawn'); }
+        if (k === 'hide' && confirm('Hide this idea from the community?')) { await post(`/api/mod/ideas/${id}/hide`, {}); art.remove(); toast('Hidden'); }
+      } catch (err) { toast(esc(err.message)); }
+    }
+  });
+  document.addEventListener('change', e => { if (e.target.id === 'id_sym') { I.symbol = e.target.value; load(false); } });
+  document.addEventListener('input', e => { if (['ic_entry', 'ic_sl', 'ic_tp'].includes(e.target.id)) rr(); });
+  window.SigmaIdeas = { init: initIdeas, leaders: loadLeaders, trader: openTrader };
+  if (location.hash === '#ideas') initIdeas();
+  if (location.hash === '#leaders') loadLeaders();
+})();

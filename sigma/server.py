@@ -89,6 +89,11 @@ def me(request: Request):
     return u
 
 
+@app.get("/ideas.js")
+def ideas_js():
+    return FileResponse(STATIC / "ideas.js", media_type="application/javascript")
+
+
 @app.get("/community.js")
 def community_js():
     return FileResponse(STATIC / "community.js", media_type="application/javascript")
@@ -879,3 +884,99 @@ def status():
                      "myfxbook": bool(config.MYFXBOOK_EMAIL and config.MYFXBOOK_PASSWORD),
                      "ig_sentiment": bool(config.IG_API_KEY and config.IG_USERNAME and config.IG_PASSWORD)},
             "model": learning.model().meta}
+
+
+# ---------------------------------------------------------------- community ideas, traders, leaderboard
+
+def _account(request: Request) -> str:
+    u = getattr(request.state, "user", None)
+    if not u or not u.get("id"):
+        raise HTTPException(403, "Sign in with your Sigma account to do this.")
+    return u["id"]
+
+
+def _viewer(request: Request) -> str | None:
+    u = getattr(request.state, "user", None)
+    return u.get("id") if u else None
+
+
+class IdeaIn(BaseModel):
+    symbol: str
+    timeframe: str = "H1"
+    direction: str
+    entry: float | None = None          # empty = at the live market price
+    sl: float
+    tp: float
+    body: str = ""
+
+
+@app.get("/api/ideas")
+def ideas_feed(request: Request, symbol: str | None = None, status: str | None = None, mine: bool = False,
+               before: int | None = None):
+    from . import ideas
+    uid = _viewer(request)
+    try:
+        return ideas.feed(uid, user_id=uid if mine else None, symbol=symbol or None, status=status,
+                          before=before)
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/ideas")
+def ideas_post(body: IdeaIn, request: Request):
+    from . import ideas
+    uid = _account(request)
+    try:
+        row = ideas.create(uid, body.model_dump())
+    except ideas.IdeaError as e:
+        raise HTTPException(400, str(e))
+    return ideas.feed(uid, user_id=uid, limit=1)[0] if row.get("id") else row
+
+
+@app.post("/api/ideas/{idea_id}/withdraw")
+def ideas_withdraw(idea_id: int, request: Request):
+    from . import ideas
+    try:
+        ideas.withdraw(_account(request), idea_id)
+    except ideas.IdeaError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
+@app.post("/api/ideas/{idea_id}/like")
+def ideas_like(idea_id: int, request: Request):
+    from . import ideas
+    try:
+        return ideas.like(_account(request), idea_id)
+    except ideas.IdeaError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.post("/api/mod/ideas/{idea_id}/hide")
+def ideas_hide(idea_id: int, request: Request, hidden: bool = True):
+    _staff(request)
+    db.update("ideas", idea_id, {"hidden": 1 if hidden else 0})
+    return {"ok": True}
+
+
+@app.get("/api/traders/{username}")
+def trader_page(username: str, request: Request):
+    from . import ideas
+    t = ideas.trader(username, _viewer(request))
+    if not t:
+        raise HTTPException(404, "No trader with that username.")
+    return t
+
+
+@app.get("/api/leaderboard")
+def leaderboard(days: int = 30):
+    from . import ideas
+    return {"days": days, "min_closed": 3, "rows": ideas.leaderboard(max(1, min(days, 365)))}
+
+
+@app.get("/api/ideas/markets")
+def ideas_markets():
+    """Markets members can post ideas on: the same forex, metals and crypto Sigma scans."""
+    from . import ideas
+    out = ideas.markets()
+    return {"markets": out, "timeframes": list(ideas.TIMEFRAMES)}
