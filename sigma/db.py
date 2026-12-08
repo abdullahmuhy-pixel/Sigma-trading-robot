@@ -175,7 +175,7 @@ CREATE TABLE IF NOT EXISTS usage (
     PRIMARY KEY (user_id, day, feature)
 );
 
--- Paystack subscriptions (one row per member; the latest state Paystack told us)
+-- Paystack subscriptions: one row per member, the latest state Paystack told us
 CREATE TABLE IF NOT EXISTS subscriptions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT NOT NULL UNIQUE,

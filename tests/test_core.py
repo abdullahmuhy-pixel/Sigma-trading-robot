@@ -443,3 +443,12 @@ def test_planner_learns_from_missed_limits():
     assert market["order_type"] == "BUY"
     few = plan.order(1, 101.4, 1.0, base, comps, "trending", {"LIMIT": {"placed": 5, "miss_rate": 0.9}})
     assert few["entry"] == pytest.approx(100.05)        # not enough evidence to change anything
+
+
+def test_postgres_schema_statements_split_cleanly():
+    """The schema is run statement by statement on Postgres: a ';' inside a comment would break start-up."""
+    import re
+    from sigma import db
+    for stmt in db.pg_schema().split(";"):
+        body = "\n".join(l for l in stmt.splitlines() if not l.strip().startswith("--")).strip()
+        assert not body or re.match(r"CREATE (TABLE|UNIQUE INDEX|INDEX)", body), body[:80]
