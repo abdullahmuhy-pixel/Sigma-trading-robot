@@ -109,6 +109,7 @@
       const t = await post('/api/practice/order', { symbol: S.symbol, side: S.side, kind: S.kind, entry: $('#tk_entry').value,
         sl: $('#tk_sl').value, tp: $('#tk_tp').value, note: $('#tk_note').value });
       closeTicket(); $('#tk_note').value = '';
+      if (window.ChartTools) ChartTools.refreshTrades();
       toast(t.status === 'open' ? `${S.side} ${esc(t.symbol)} filled at ${f(t.entry)}` : `${esc(t.order_type)} placed at ${f(t.entry)} - waiting for price`);
       load();
     } catch (e) { $('#tk_msg').textContent = e.message; }
@@ -159,6 +160,7 @@
         if (!confirm(pend ? 'Cancel this order?' : 'Close this trade at the current market price?')) return;
         const t = await post(`/api/practice/${id}/close`, {});
         toast(t.status === 'cancelled' ? 'Order cancelled' : `Closed at ${f(t.exit_price)}: ${R(t.r_multiple)}`);
+        if (window.ChartTools) ChartTools.refreshTrades();
       } else if (b.dataset.a === 'save') {
         await post(`/api/practice/${id}/modify`, { sl: el.querySelector('[data-f=sl]').value, tp: el.querySelector('[data-f=tp]').value });
         toast('Updated');
