@@ -1443,8 +1443,12 @@ def live_connect(body: LiveIn, request: Request):
 def live_sync(request: Request):
     from . import live_accounts, members
     uid = _user(request)["id"]
-    if not live_accounts.row(uid):
+    r = live_accounts.row(uid)
+    if not r:
         raise HTTPException(400, "No connected account.")
+    left = (r["last_sync"] or 0) + live_accounts.SYNC_EVERY - time.time()
+    if r["status"] == "active" and left > 0:
+        raise HTTPException(429, f"Your record is up to date - it syncs once a day. Next sync in about {max(1, round(left / 3600))} h.")
     members.spawn(live_accounts.sync_safe, uid)
     return {"ok": True}
 

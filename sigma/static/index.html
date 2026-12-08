@@ -967,7 +967,7 @@ async function liveDraw(){const box=$('#lv_body');box.innerHTML='<p class="muted
     ${a.error?`<p class="warn small">${esc(a.error)}</p>`:''}
     ${s.trades!=null?`<div class="lv" style="margin-top:8px"><div><span>Closed trades</span><b>${s.trades}</b></div><div><span>Win rate</span><b>${s.win_rate==null?'-':Math.round(s.win_rate*100)+'%'}</b></div>
       <div><span>Return</span><b class="${s.return_pct>=0?'long':'short'}">${s.return_pct>0?'+':''}${s.return_pct}%</b></div><div><span>Max drawdown</span><b>${s.max_drawdown_pct}%</b></div></div>`:''}
-    <p class="muted small">${a.last_sync?'Last synced '+new Date(a.last_sync*1000).toLocaleString()+' · ':''}Updates every 6 hours.</p>
+    <p class="muted small">${a.last_sync?'Last synced '+new Date(a.last_sync*1000).toLocaleString()+' · ':''}Updates once a day.</p>
     <div class="row" style="justify-content:flex-start"><button class="ghost" id="lv_sync">Sync now</button><button class="ghost danger" id="lv_off">Disconnect</button></div>`;
   $('#lv_sync').onclick=async()=>{try{await post('/api/live/sync',{});toast('Syncing - check back in a minute');setTimeout(liveDraw,60000)}catch(err){toast(esc(err.message))}};
   $('#lv_off').onclick=async()=>{if(!confirm('Disconnect your MT5 account? Your verified record is removed from your profile.'))return;

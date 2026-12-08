@@ -6,7 +6,7 @@ Rules that keep this safe and honest:
   Pipdesk can never place a trade on a member's account. The password goes straight to MetaApi, never stored.
 - returns are shown in % (time-weighted, deposits and withdrawals don't count as profit), never money amounts;
 - the account type (real / demo) comes from the broker, and is always shown;
-- the account is only switched on while syncing (every 6 hours) to keep the MetaApi cost low."""
+- the account is only switched on while syncing (once a day) to keep the MetaApi cost low."""
 from __future__ import annotations
 
 import json
@@ -19,7 +19,7 @@ from . import db, metaapi, plans
 log = logging.getLogger("sigma.live")
 
 HISTORY_DAYS = 365          # how far back the record goes from the first sync
-SYNC_EVERY = 6 * 3600
+SYNC_EVERY = 24 * 3600   # each switch-on carries a MetaApi fee, so once a day keeps the cost per member low
 MIN_RANKED = 10             # closed trades to appear on the live leaderboard
 
 
@@ -234,7 +234,7 @@ def sync_safe(uid: str) -> None:
 
 
 def sync_due() -> None:
-    """Called from the monitor loop: re-sync accounts older than 6 hours, one at a time."""
+    """Called from the monitor loop: re-sync accounts older than a day, one at a time."""
     if not metaapi.enabled():
         return
     due = db.q("SELECT user_id FROM live_accounts WHERE status IN ('active','error') AND "

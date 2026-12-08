@@ -83,3 +83,19 @@ def test_open_mark_close(b):
 def test_connection_test_reports_symbols(b):
     r = b.test()
     assert r["balance"] == 1000.0 and r["symbols"]["XAUUSD"] == "XAUUSDm" and r["symbols"]["USDJPY"] is None
+
+
+def test_region_is_read_from_the_account(monkeypatch):
+    from sigma import metaapi
+    metaapi._REGIONS.clear()
+    calls = []
+    monkeypatch.setattr(metaapi, "account", lambda acc: calls.append(acc) or {"region": "london"})
+    assert metaapi._acc("abc", "/positions").startswith("https://mt-client-api-v1.london.agiliumtrade.ai/")
+    metaapi._acc("abc", "/symbols")
+    assert calls == ["abc"]          # looked up once, then remembered
+    assert ".vint-hill." in metaapi._acc("abc", "/x", "vint-hill")
+
+
+def test_live_sync_now_is_limited_to_once_a_day():
+    from sigma import live_accounts
+    assert live_accounts.SYNC_EVERY == 24 * 3600

@@ -123,8 +123,24 @@ def wait_connected(account_id: str, timeout: float = 180) -> dict:
 
 
 # ------------------------------------------------------------------ trading account data
+_REGIONS: dict[str, str] = {}
+
+
+def region_of(account_id: str) -> str:
+    """The region an account lives in (London, New York...) - read from MetaApi once and remembered."""
+    if account_id not in _REGIONS:
+        try:
+            r = (account(account_id) or {}).get("region")
+        except MetaApiError:
+            r = None
+        if not r:
+            return config.METAAPI_REGION
+        _REGIONS[account_id] = r
+    return _REGIONS[account_id]
+
+
 def _acc(account_id: str, path: str, region: str | None = None) -> str:
-    return f"{client_url(region)}/users/current/accounts/{account_id}{path}"
+    return f"{client_url(region or region_of(account_id))}/users/current/accounts/{account_id}{path}"
 
 
 def account_information(account_id: str, region: str | None = None) -> dict:
