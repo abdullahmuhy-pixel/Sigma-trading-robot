@@ -25,6 +25,24 @@ class GroupError(ValueError):
     pass
 
 
+# Channels a group can have (Discord-style). The group's own room is always its main "chat".
+CHANNELS = {
+    "announcements": ("announcements", "📣", "News from the group's admins.", True),
+    "intro": ("introduce-yourself", "👋", "Say hi: where you trade from, your markets and your style.", False),
+    "analysis": ("share-analysis", "📊", "Your charts and reads - explain your reasoning.", False),
+    "setups": ("trade-setups", "🎯", "Setups you're watching: entry, stop, target and why.", False),
+    "wins": ("share-wins", "🏆", "Trades that worked - and what you did right.", False),
+    "failed": ("failed-setups", "💥", "Trades that failed. No shame - this is where the learning is.", False),
+    "media": ("selfies-and-lifestyle", "📸", "Your setup, your desk, your trading life.", False),
+    "voice": ("voice-notes", "🎙️", "Talk it through - record a voice note.", False),
+    "education": ("learning-and-questions", "📚", "Questions, books, courses and resources.", False),
+    "news": ("news-and-events", "📰", "Market news and the economic calendar.", False),
+    "offtopic": ("off-topic", "☕", "Anything that isn't trading.", False),
+}
+DEFAULT_CHANNELS = ["announcements", "intro", "analysis", "setups", "wins", "failed"]
+MAX_CHANNELS = 20
+
+
 def _pg() -> bool:
     return db.backend() == "postgres"
 
@@ -78,7 +96,7 @@ def _clean(text: str | None, n: int) -> str | None:
 # ---------------------------------------------------------------- create / edit
 
 def create(user: dict, name: str, description: str = "", visibility: str = "public", locked: bool = False,
-           rules: str = "", icon: str = "") -> dict:
+           rules: str = "", icon: str = "", channels: list[str] | None = None) -> dict:
     uid = user.get("id")
     if not uid:
         raise GroupError("Sign in with your Sigma account to create a group.")
@@ -107,7 +125,63 @@ def create(user: dict, name: str, description: str = "", visibility: str = "publ
                (slug, name, _clean(description, 300), (icon or "👥")[:4], bool(locked), uid, visibility, _code(),
                 _clean(rules, 1000)))
     db.execute(f"INSERT INTO {T('group_members')} (room_id, user_id, role) VALUES (?, {U()}, 'owner')", (slug, uid))
+    for i, key in enumerate(DEFAULT_CHANNELS if channels is None else channels):
+        if key in CHANNELS:
+            _insert_channel(slug, key, i + 1)
     return detail(user, slug)
+
+
+def _insert_channel(room: str, key: str, sort: int, name: str | None = None, icon: str | None = None,
+                    locked: bool | None = None) -> str:
+    if key in CHANNELS:
+        n, ic, desc, lk = CHANNELS[key]
+        cid = f"{room}--{key}"
+    else:                                             # a custom channel
+        n = re.sub(r"[^a-z0-9-]+", "-", (name or "").lower()).strip("-")[:30]
+        if len(n) < 2:
+            raise GroupError("Give the channel a name of at least 2 letters.")
+        ic, desc, lk, key = (icon or "#")[:4], None, False, "custom"
+        cid = f"{room}--c-{n[:20]}-{secrets.token_hex(2)}"
+    if db.q1(f"SELECT id FROM {T('rooms')} WHERE id=?", (cid,)):
+        raise GroupError("The group already has that channel.")
+    db.execute(f"INSERT INTO {T('rooms')} (id, name, description, kind, icon, sort, locked, min_plan, parent_id, "
+               f"channel_type) VALUES (?,?,?,'channel',?,?,?,'free',?,?)",
+               (cid, n, desc, ic, sort, bool(lk if locked is None else locked), room, key))
+    return cid
+
+
+def channels(room: str) -> list[dict]:
+    return db.q(f"SELECT id, name, description, icon, sort, locked, channel_type FROM {T('rooms')} "
+                f"WHERE parent_id=? ORDER BY sort, id", (room,))
+
+
+def add_channel(user: dict, room: str, key: str = "", name: str = "", icon: str = "", locked: bool = False) -> list[dict]:
+    _admin(user, room)
+    have = channels(room)
+    if len(have) >= MAX_CHANNELS:
+        raise GroupError(f"A group can have {MAX_CHANNELS} channels.")
+    _insert_channel(room, key if key in CHANNELS else "custom", max([c["sort"] or 0 for c in have] or [0]) + 1,
+                    name, icon, locked if key not in CHANNELS else None)
+    return channels(room)
+
+
+def update_channel(user: dict, room: str, channel: str, locked: bool | None = None, name: str | None = None) -> list[dict]:
+    _admin(user, room)
+    if not db.q1(f"SELECT id FROM {T('rooms')} WHERE id=? AND parent_id=?", (channel, room)):
+        raise GroupError("Channel not found.")
+    if locked is not None:
+        db.execute(f"UPDATE {T('rooms')} SET locked=? WHERE id=?", (bool(locked), channel))
+    if name:
+        n = re.sub(r"[^a-z0-9-]+", "-", name.lower()).strip("-")[:30]
+        if len(n) >= 2:
+            db.execute(f"UPDATE {T('rooms')} SET name=? WHERE id=?", (n, channel))
+    return channels(room)
+
+
+def remove_channel(user: dict, room: str, channel: str) -> list[dict]:
+    _admin(user, room)
+    db.execute(f"DELETE FROM {T('rooms')} WHERE id=? AND parent_id=?", (channel, room))
+    return channels(room)
 
 
 def update(user: dict, room: str, **f) -> dict:
@@ -286,4 +360,5 @@ def detail(user: dict | None, room: str) -> dict:
     if out["my_role"] in ("owner", "admin") or staff:
         out["invite_code"] = g.get("invite_code")
     out["can_post_trades"] = out["my_role"] in ("owner", "admin") or staff
+    out["channels"] = channels(room)
     return out

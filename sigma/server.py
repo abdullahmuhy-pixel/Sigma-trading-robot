@@ -1186,6 +1186,7 @@ class GroupIn(BaseModel):
     locked: bool | None = None          # True = only admins can post (a channel)
     rules: str | None = None
     icon: str | None = None
+    channels: list[str] | None = None   # channel templates to create with the group
 
 
 @app.get("/api/groups")
@@ -1194,14 +1195,16 @@ def groups_list(request: Request, sort: str = "rank", q: str = ""):
     u = getattr(request.state, "user", None)
     uid = u.get("id") if u else None
     return {"groups": groups.directory(uid, sort, q), "mine": groups.mine(uid) if uid else [],
-            "limits": groups.LIMITS, "min_ranked": groups.MIN_RANKED}
+            "limits": groups.LIMITS, "min_ranked": groups.MIN_RANKED,
+            "channel_templates": [{"key": k, "name": v[0], "icon": v[1], "description": v[2], "admins_only": v[3],
+                                   "default": k in groups.DEFAULT_CHANNELS} for k, v in groups.CHANNELS.items()]}
 
 
 @app.post("/api/groups")
 def groups_create(body: GroupIn, request: Request):
     from . import groups
     return _group_call(groups.create, _user(request), body.name or "", body.description or "",
-                       body.visibility or "public", bool(body.locked), body.rules or "", body.icon or "")
+                       body.visibility or "public", bool(body.locked), body.rules or "", body.icon or "", body.channels)
 
 
 @app.get("/api/groups/{room}")
@@ -1213,7 +1216,7 @@ def groups_get(room: str, request: Request):
 @app.post("/api/groups/{room}")
 def groups_update(room: str, body: GroupIn, request: Request):
     from . import groups
-    return _group_call(groups.update, _user(request), room, **body.model_dump())
+    return _group_call(groups.update, _user(request), room, **body.model_dump(exclude={"channels"}))
 
 
 @app.post("/api/groups/{room}/delete")
@@ -1269,3 +1272,31 @@ def groups_manage(room: str, body: ManageIn, request: Request):
     from . import groups
     _group_call(groups.manage, _user(request), room, body.user_id, body.action)
     return {"ok": True}
+
+
+
+class ChannelIn(BaseModel):
+    key: str = ""                        # a template key, or empty for a custom channel
+    name: str = ""
+    icon: str = ""
+    locked: bool = False
+
+
+@app.post("/api/groups/{room}/channels")
+def groups_add_channel(room: str, body: ChannelIn, request: Request):
+    from . import groups
+    return _group_call(groups.add_channel, _user(request), room, body.key, body.name, body.icon, body.locked)
+
+
+class ChannelEdit(BaseModel):
+    locked: bool | None = None
+    name: str | None = None
+    remove: bool = False
+
+
+@app.post("/api/groups/{room}/channels/{channel}")
+def groups_edit_channel(room: str, channel: str, body: ChannelEdit, request: Request):
+    from . import groups
+    if body.remove:
+        return _group_call(groups.remove_channel, _user(request), room, channel)
+    return _group_call(groups.update_channel, _user(request), room, channel, body.locked, body.name)

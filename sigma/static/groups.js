@@ -40,7 +40,7 @@
     let d;
     try { d = await api(`/api/groups?sort=${G.sort}&q=${encodeURIComponent(G.q)}`); }
     catch (e) { $('#gr_list').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
-    G.min = d.min_ranked;
+    G.min = d.min_ranked; G.tpl = d.channel_templates || [];
     document.querySelectorAll('#gr_sort button').forEach(b => b.classList.toggle('on', b.dataset.s === G.sort));
     $('#gr_mine').innerHTML = d.mine.length ? `<h3>My groups</h3><div class="glist">${d.mine.map(card).join('')}</div>` : '';
     $('#gr_list').innerHTML = d.groups.length ? d.groups.map(card).join('')
@@ -104,11 +104,22 @@
         <label>Visibility</label><select id="gs_vis"><option value="public">🌍 Public - listed, anyone can join</option>
           <option value="private" ${g.visibility === 'private' ? 'selected' : ''}>🔒 Private - invite link only (Platinum)</option></select>
         <div class="row"><button id="gs_save">Save</button></div>
+        <h4>Channels</h4><p class="muted small">Like Discord: each channel is its own chat inside the group. 💬 chat is always there.</p>
+        <div id="gs_chans">${chanList(g)}</div>
+        <div class="inv"><select id="gs_addkey"><option value="">+ Add a channel…</option>${(G.tpl || []).filter(t => !(g.channels || []).some(c => c.channel_type === t.key))
+          .map(t => `<option value="${esc(t.key)}">${t.icon} ${esc(t.name)}</option>`).join('')}<option value="custom">✏️ Custom channel…</option></select>
+          <input id="gs_addname" placeholder="custom channel name" style="display:none"><button class="ghost" id="gs_add">Add</button></div>
         <h4>Invite link</h4><div class="inv"><input readonly value="${esc(link(g.invite_code || ''))}" id="gs_link"><button class="ghost" id="gs_copy">Copy</button>
           <button class="ghost" id="gs_reset">New link</button></div>
         <p class="muted small">Anyone with this link can join${g.visibility === 'private' ? ' this private group' : ''}. Making a new link stops the old one.</p>
         ${g.my_role === 'owner' || G.staff ? '<h4>Danger zone</h4><button class="ghost danger" id="gs_del">Delete group</button>' : ''}</div>`;
     }
+  }
+
+  function chanList(g) {
+    return (g.channels || []).map(c => `<div class="mrow"><span>${esc(c.icon || '#')} <b>${esc(c.name)}</b></span><span class="spacer"></span>
+      <label class="chk small"><input type="checkbox" data-chlock="${esc(c.id)}" ${c.locked ? 'checked' : ''}> admins only</label>
+      <button class="ghost danger" data-chdel="${esc(c.id)}">Remove</button></div>`).join('') || '<p class="muted small">No extra channels yet.</p>';
   }
 
   // ---------------- create / join
@@ -117,6 +128,9 @@
     if (G.plan === 'free' && !G.staff) { if (window.upgradePrompt) upgradePrompt('Creating groups is part of Gold (public) and Platinum (public and private).', 'gold'); return; }
     ['#gc_name', '#gc_desc', '#gc_rules'].forEach(s => { $(s).value = ''; });
     $('#gc_locked').checked = false; $('#gc_msg').textContent = '';
+    if (!G.tpl) await load();
+    $('#gc_chans').innerHTML = (G.tpl || []).map(t => `<label class="chk ch"><input type="checkbox" value="${esc(t.key)}" ${t.default ? 'checked' : ''}>
+      <span>${t.icon} <b>${esc(t.name)}</b>${t.admins_only ? ' <span class="muted small">(admins post)</span>' : ''}<br><span class="muted small">${esc(t.description)}</span></span></label>`).join('');
     $('#gc_vis').innerHTML = '<option value="public">🌍 Public - listed and ranked, anyone can join</option>' +
       `<option value="private" ${G.plan !== 'platinum' && !G.staff ? 'disabled' : ''}>🔒 Private - invite link only${G.plan !== 'platinum' && !G.staff ? ' (Platinum)' : ''}</option>`;
     $('#gcreate').classList.add('on');
@@ -143,7 +157,8 @@
       t.disabled = true;
       try {
         const g = await post('/api/groups', { name: $('#gc_name').value, description: $('#gc_desc').value, rules: $('#gc_rules').value,
-          visibility: $('#gc_vis').value, locked: $('#gc_locked').checked });
+          visibility: $('#gc_vis').value, locked: $('#gc_locked').checked,
+          channels: [...document.querySelectorAll('#gc_chans input:checked')].map(i => i.value) });
         $('#gcreate').classList.remove('on'); toast(`${esc(g.name)} is live. Share the invite link from its settings.`);
         G.tab = 'settings'; load(); openGroup(g.id); if (window.SigmaCommunity) SigmaCommunity.refresh();
       } catch (err) { $('#gc_msg').textContent = err.message; }
@@ -173,6 +188,18 @@
         toast('Saved'); openGroup(G.cur.id); load();
       } catch (err) { toast(esc(err.message)); }
     }
+    if (t.id === 'gs_add') {
+      const key = $('#gs_addkey').value; if (!key) return;
+      try {
+        const chs = await post(`/api/groups/${G.cur.id}/channels`, key === 'custom' ? { name: $('#gs_addname').value } : { key });
+        G.cur.channels = chs; toast('Channel added'); tab('settings'); if (window.SigmaCommunity) SigmaCommunity.refresh();
+      } catch (err) { toast(esc(err.message)); }
+    }
+    const cd = t.closest('[data-chdel]');
+    if (cd && confirm('Remove this channel and its messages?')) {
+      try { G.cur.channels = await post(`/api/groups/${G.cur.id}/channels/${cd.dataset.chdel}`, { remove: true }); tab('settings'); if (window.SigmaCommunity) SigmaCommunity.refresh(); }
+      catch (err) { toast(esc(err.message)); }
+    }
     if (t.id === 'gs_copy') { try { await navigator.clipboard.writeText($('#gs_link').value); toast('Invite link copied'); } catch (err) { $('#gs_link').select(); } }
     if (t.id === 'gs_reset' && confirm('Make a new invite link? The old one stops working.')) {
       try { const x = await post(`/api/groups/${G.cur.id}/invite`, {}); $('#gs_link').value = link(x.invite_code); toast('New link ready'); }
@@ -181,6 +208,14 @@
     if (t.id === 'gs_del' && confirm(`Delete ${G.cur.name}? The chat and its members go; its graded trades stay on the authors' records.`)) {
       try { await post(`/api/groups/${G.cur.id}/delete`, {}); $('#gview').classList.remove('on'); toast('Group deleted'); load(); if (window.SigmaCommunity) SigmaCommunity.refresh(); }
       catch (err) { toast(esc(err.message)); }
+    }
+  });
+  document.addEventListener('change', async e => {
+    if (e.target.id === 'gs_addkey') $('#gs_addname').style.display = e.target.value === 'custom' ? '' : 'none';
+    const cl = e.target.dataset && e.target.dataset.chlock;
+    if (cl) {
+      try { G.cur.channels = await post(`/api/groups/${G.cur.id}/channels/${cl}`, { locked: e.target.checked }); toast(e.target.checked ? 'Only admins post there now' : 'Everyone can post there now'); if (window.SigmaCommunity) SigmaCommunity.refresh(); }
+      catch (err) { toast(esc(err.message)); e.target.checked = !e.target.checked; }
     }
   });
   let qt;

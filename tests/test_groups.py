@@ -18,7 +18,8 @@ def fresh():
     db.connect(os.path.join(tempfile.mkdtemp(), "g.db"))
     db.execute("CREATE TABLE rooms (id TEXT PRIMARY KEY, name TEXT, description TEXT, kind TEXT, symbol TEXT, icon TEXT,"
                " sort INTEGER, locked INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP, min_plan TEXT,"
-               " owner_id TEXT, visibility TEXT, invite_code TEXT UNIQUE, member_count INTEGER DEFAULT 0, rules TEXT)")
+               " owner_id TEXT, visibility TEXT, invite_code TEXT UNIQUE, member_count INTEGER DEFAULT 0, rules TEXT,"
+               " parent_id TEXT, channel_type TEXT)")
     db.execute("CREATE TABLE group_members (room_id TEXT, user_id TEXT, role TEXT, joined_at TEXT DEFAULT CURRENT_TIMESTAMP,"
                " PRIMARY KEY (room_id, user_id))")
 
@@ -144,3 +145,28 @@ def test_group_trades_post_open_close(monkeypatch):
         ideas.close_now(PLAT, mine["id"])                                    # personal ideas run to SL/TP
     rec = groups.record(g)
     assert rec["closed"] == 1 and rec["wins"] == 1 and rec["win_rate"] == 1.0
+
+
+
+def test_channels_chosen_at_creation_and_managed():
+    g = groups.create(GOLD, "Chan Test", channels=["analysis", "wins", "voice", "bogus"])
+    assert [c["channel_type"] for c in g["channels"]] == ["analysis", "wins", "voice"]
+    d = groups.create(PLAT, "Defaults")                                  # no choice = the default set
+    assert [c["channel_type"] for c in d["channels"]] == groups.DEFAULT_CHANNELS
+    ann = [c for c in d["channels"] if c["channel_type"] == "announcements"][0]
+    assert ann["locked"]                                                 # announcements: admins only
+    groups.join(FREE, g["id"])
+    with pytest.raises(groups.GroupError, match="admins"):
+        groups.add_channel(FREE, g["id"], "media")
+    chs = groups.add_channel(GOLD, g["id"], "media")
+    assert chs[-1]["channel_type"] == "media"
+    with pytest.raises(groups.GroupError, match="already"):
+        groups.add_channel(GOLD, g["id"], "media")
+    chs = groups.add_channel(GOLD, g["id"], name="Gold Scalps!!", icon="🥇", locked=True)
+    custom = chs[-1]
+    assert custom["name"] == "gold-scalps" and custom["channel_type"] == "custom" and custom["locked"]
+    chs = groups.update_channel(GOLD, g["id"], custom["id"], locked=False, name="xau scalps")
+    assert [c for c in chs if c["id"] == custom["id"]][0]["name"] == "xau-scalps"
+    chs = groups.remove_channel(GOLD, g["id"], custom["id"])
+    assert custom["id"] not in [c["id"] for c in chs]
+    assert all(len(c["id"]) <= 64 for c in chs)

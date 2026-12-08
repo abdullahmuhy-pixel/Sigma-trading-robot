@@ -241,8 +241,9 @@ def announce(t: dict, kind: str) -> None:
         body = f"{icon} {side} {t['symbol']} {how}" + (f": {r:+.2f}R" if t["status"] != "cancelled" else "")
     body += "\nPaper trade for education - not financial advice."
     try:
+        ch = db.q1("SELECT id FROM public.rooms WHERE parent_id=? AND channel_type='setups'", (t["room_id"],))
         db.execute("INSERT INTO public.messages (room_id, user_id, body) VALUES (?, ?::uuid, ?)",
-                   (t["room_id"], t["user_id"], body[:1990]))
+                   ((ch or {}).get("id") or t["room_id"], t["user_id"], body[:1990]))
     except Exception as e:
         log.debug("group announce: %s", e)
     try:

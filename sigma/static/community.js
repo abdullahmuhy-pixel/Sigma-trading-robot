@@ -1,11 +1,11 @@
 // Sigma community: live rooms (Supabase Realtime). Uses helpers from index.html: $, esc, toast, api, post,
 // myProfile, avatarHTML, Sigma.
 (function () {
-  const C = { sb: null, me: null, staff: false, owner: false, rooms: [], room: null, msgs: [], profiles: {},
+  const C = { sb: null, me: null, staff: false, owner: false, rooms: [], all: [], room: null, msgs: [], profiles: {},
               channel: null, replyTo: null, loaded: false, oldest: null };
   const LIMIT = 60;
   const RANK = { free: 0, gold: 1, platinum: 2 };
-  const locked = r => RANK[r.min_plan || 'free'] > (C.rank || 0);
+  const locked = r => { const g = (r && r.parent_id && C.all && C.all.find(x => x.id === r.parent_id)) || r; return g.kind !== 'group' && RANK[g.min_plan || 'free'] > (C.rank || 0); };
 
   function when(ts) {
     const d = new Date(ts), now = new Date();
@@ -51,75 +51,90 @@
     drawRooms();
     if (C.staff) staffBar();
     let last = null; try { last = localStorage.getItem('sigma_room'); } catch (e) {}
-    openRoom(C.want && C.rooms.some(r => r.id === C.want) ? C.want : C.rooms.some(r => r.id === last) ? last : C.rooms[0].id);
+    openRoom(C.want && C.all.some(r => r.id === C.want) ? C.want : C.all.some(r => r.id === last) ? last : C.rooms[0].id);
   }
 
-  const COLS = 'id,name,description,kind,icon,sort,locked,min_plan,owner_id,visibility,member_count';
+  const COLS = 'id,name,description,kind,icon,sort,locked,min_plan,owner_id,visibility,member_count,parent_id,channel_type';
+  const byId = id => C.all.find(x => x.id === id);
+  const root = r => (r && r.parent_id && byId(r.parent_id)) || r;
   async function loadRooms() {
     const [{ data: rooms, error }, { data: mem }] = await Promise.all([
       C.sb.from('rooms').select(COLS).order('sort'),
       C.sb.from('group_members').select('room_id,role').eq('user_id', C.me)]);
     if (error) { $('#cm_msgs').innerHTML = `<p class="warn pad">${esc(error.message)}</p>`; return false; }
     C.roles = {}; (mem || []).forEach(m => { C.roles[m.room_id] = m.role; });
+    const keep = C.all ? C.all.filter(r => r._preview) : [];
+    C.all = (rooms || []).concat(keep.filter(k => !(rooms || []).some(r => r.id === k.id)));
     // public groups you haven't joined live in the Groups directory, not in your room list
-    C.rooms = (rooms || []).filter(r => r.kind !== 'group' || C.roles[r.id] || r.id === C.want || (C.room && C.room.id === r.id));
+    const cur = C.room && root(C.room);
+    C.rooms = C.all.filter(r => r.kind !== 'channel' && (r.kind !== 'group' || C.roles[r.id] || r.id === C.want || (cur && cur.id === r.id)));
     return true;
   }
-  const isGroupAdmin = r => r && r.kind === 'group' && ['owner', 'admin'].includes(C.roles[r.id]);
+  const kids = id => C.all.filter(x => x.parent_id === id).sort((a, b) => (a.sort || 0) - (b.sort || 0));
+  const isGroupAdmin = r => { const g = root(r); return !!g && g.kind === 'group' && ['owner', 'admin'].includes(C.roles[g.id]); };
 
   function drawRooms() {
     const groups = [['lounge', 'Lounges'], ['group', 'My groups'], ['market', 'Markets'], ['session', 'Sessions']];
+    const active = C.room && root(C.room);
+    const chan = (c, on) => `<button class="room chan ${on ? 'on' : ''}" data-room="${esc(c.id)}"><span>${esc(c.icon || '#')}</span>${esc(c.name)}${c.locked ? '<span class="lk" title="Admins post here">📣</span>' : ''}</button>`;
     $('#cm_rooms').innerHTML = groups.map(([k, label]) => {
       const rs = C.rooms.filter(r => r.kind === k);
-      return rs.length ? `<div class="rg">${label}</div>` + rs.map(r =>
-        `<button class="room ${C.room && C.room.id === r.id ? 'on' : ''} ${locked(r) ? 'lock' : ''}" data-room="${esc(r.id)}"><span>${esc(r.icon || '#')}</span>${esc(r.name)}${locked(r) ? '<span class="lk">🔒</span>' : (r.min_plan && r.min_plan !== 'free' ? `<span class="lk">${r.min_plan === 'gold' ? '🥇' : '💎'}</span>` : '')}</button>`).join('') : '';
+      return rs.length ? `<div class="rg">${label}</div>` + rs.map(r => {
+        const open = active && active.id === r.id, ch = kids(r.id);
+        return `<button class="room ${open ? 'open' : ''} ${locked(r) ? 'lock' : ''}" data-room="${esc(r.id)}"><span>${esc(r.icon || '#')}</span>${esc(r.name)}${locked(r) ? '<span class="lk">🔒</span>' : (r.min_plan && r.min_plan !== 'free' ? `<span class="lk">${r.min_plan === 'gold' ? '🥇' : '💎'}</span>` : ch.length ? `<span class="lk n">${open ? '▾' : '▸'}</span>` : '')}</button>` +
+          (open && ch.length && !locked(r) ? `<div class="chans">${chan({ id: r.id, icon: '💬', name: 'chat' }, C.room.id === r.id)}${ch.map(c => chan(c, C.room.id === c.id)).join('')}</div>` : '');
+      }).join('') : '';
     }).join('') + (C.rooms.some(r => r.kind === 'group') ? '' :
       '<div class="rg">My groups</div><a class="room" href="#groups"><span>➕</span>Find or create a group</a>');
   }
 
   async function openRoom(id) {
-    let r = C.rooms.find(x => x.id === id);
+    let r = id && byId(id);
     if (!r && id) {          // a public group opened from the directory (preview before joining)
-      const { data } = await C.sb.from('rooms').select(COLS).eq('id', id).maybeSingle();
-      if (data) { C.rooms.push(data); r = data; }
+      const { data } = await C.sb.from('rooms').select(COLS).or(`id.eq.${id},parent_id.eq.${id}`);
+      (data || []).forEach(x => { if (!byId(x.id)) { x._preview = true; C.all.push(x); } });
+      r = byId(id);
+      if (r && r.kind === 'group' && !C.rooms.includes(r)) C.rooms.push(r);
     }
     r = r || C.rooms[0];
     C.want = null;
     if (!r) return;
-    C.room = r; C.msgs = []; C.oldest = null; C.replyTo = null; drawReply();
+    C.room = r; C.msgs = []; C.oldest = null; C.replyTo = null; drawReply(); clearPending();
     try { localStorage.setItem('sigma_room', r.id); } catch (e) {}
     document.body.classList.remove('rooms-open');
     drawRooms();
-    $('#cm_title').innerHTML = `${esc(r.icon || '#')} ${esc(r.name)}` + (r.kind === 'group'
-      ? ` <a class="ginfo" href="#groups" data-group="${esc(r.id)}">Group page · ${r.member_count || 0} members →</a>` : '');
-    $('#cm_desc').textContent = r.description || '';
-    if (r.kind === 'group') {
-      const mine = C.roles[r.id], canPost = C.staff || (mine && (!r.locked || isGroupAdmin(r)));
-      $('#cm_text').disabled = $('#cm_send').disabled = !canPost;
-      $('#cm_text').placeholder = !mine ? 'Join the group to chat' : canPost ? 'Message the group…' : 'Only the group\'s admins post here';
-      if (C.channel) { C.sb.removeChannel(C.channel); C.channel = null; }
-      $('#cm_msgs').innerHTML = '<p class="muted pad">Loading…</p>';
-      await loadMore(true);
-      subscribe();
+    const g = root(r), isChan = r.kind === 'channel';
+    $('#cm_title').innerHTML = (isChan ? `<span class="muted">${esc(g.icon || '')} ${esc(g.name)} ›</span> ${esc(r.icon || '#')} ${esc(r.name)}`
+      : `${esc(r.icon || '#')} ${esc(r.name)}`) + (g.kind === 'group'
+      ? ` <a class="ginfo" href="#groups" data-group="${esc(g.id)}">Group page · ${g.member_count || 0} members →</a>` : '');
+    $('#cm_desc').textContent = r.description || (isChan ? '' : g.description || '');
+    if (C.channel) { C.sb.removeChannel(C.channel); C.channel = null; }
+    if (g.kind === 'group') {
+      const mine = C.roles[g.id], canPost = C.staff || (mine && (!r.locked || isGroupAdmin(g)));
+      setCompose(canPost, !mine ? 'Join the group to chat' : canPost ? `Message #${isChan ? r.name : 'chat'}…` : 'Only the group\'s admins post here');
+    } else if (locked(g)) {
+      const need = g.min_plan === 'platinum' ? 'Platinum' : 'Gold';
+      $('#cm_msgs').innerHTML = `<div class="box pad lockbox"><h4>🔒 ${esc(g.name)} is for ${need} members</h4>
+        <p class="muted">${esc(g.description || '')}</p><a class="btn" href="#plans">See ${need} →</a></div>`;
+      setCompose(false, 'Upgrade to chat here');
       return;
+    } else {
+      const canPost = !r.locked || C.staff;
+      setCompose(canPost, canPost ? `Message #${isChan ? r.name : 'chat'}…` : 'Only the Sigma team posts here');
     }
-    $('#cm_text').placeholder = 'Message the room…';
-    if (locked(r)) {
-      if (C.channel) { C.sb.removeChannel(C.channel); C.channel = null; }
-      const need = r.min_plan === 'platinum' ? 'Platinum' : 'Gold';
-      $('#cm_msgs').innerHTML = `<div class="box pad lockbox"><h4>🔒 ${esc(r.name)} is for ${need} members</h4>
-        <p class="muted">${esc(r.description || '')}</p><a class="btn" href="#plans">See ${need} →</a></div>`;
-      $('#cm_text').disabled = $('#cm_send').disabled = true;
-      return;
-    }
-    $('#cm_text').disabled = $('#cm_send').disabled = false;
     $('#cm_msgs').innerHTML = '<p class="muted pad">Loading…</p>';
     await loadMore(true);
     subscribe();
   }
+  function setCompose(on, placeholder) {
+    ['#cm_text', '#cm_send', '#cm_mic'].forEach(s => { const e = $(s); if (e) e.disabled = !on; });
+    const f = $('#cm_file'); if (f) f.disabled = !on;
+    $('#cm_attach').classList.toggle('off', !on);
+    $('#cm_text').placeholder = placeholder;
+  }
 
   async function loadMore(first) {
-    let q = C.sb.from('messages').select('id,room_id,user_id,body,reply_to,created_at,edited_at,deleted_at')
+    let q = C.sb.from('messages').select('id,room_id,user_id,body,reply_to,created_at,edited_at,deleted_at,attachment_path,attachment_type')
       .eq('room_id', C.room.id).order('created_at', { ascending: false }).limit(LIMIT);
     if (!first && C.oldest) q = q.lt('created_at', C.oldest);
     const roomAtStart = C.room.id;
@@ -130,6 +145,7 @@
     await profilesFor(rows.map(m => m.user_id));
     C.msgs = first ? rows : rows.concat(C.msgs);
     if (rows.length) C.oldest = rows[0].created_at;
+    urlsFor(rows);
     draw(first ? 'bottom' : 'keep', rows.length === LIMIT);
   }
 
@@ -144,7 +160,7 @@
       <div class="b"><div class="h"><b>${esc(p.display_name || p.username)}</b> <span class="muted">@${esc(p.username)}</span> ${badge(p)}
         <span class="muted t">${when(m.created_at)}${m.edited_at ? ' · edited' : ''}</span></div>
         ${rep ? `<div class="quote">↪ <b>${esc(rp.username || '')}</b>: ${esc((rep.deleted_at ? 'message removed' : rep.body).slice(0, 120))}</div>` : ''}
-        <div class="txt">${textHTML(m.body)}</div>
+        ${m.attachment_path ? attHTML(m) : ''}${m.body && m.body.trim() ? `<div class="txt">${textHTML(m.body)}</div>` : ''}
         <div class="acts"><button data-act="reply">Reply</button>${mine || C.staff || isGroupAdmin(C.room) ? '<button data-act="del">Remove</button>' : ''}
           ${!mine ? '<button data-act="report">Report</button>' : ''}${C.staff && !mine ? '<button data-act="ban">Ban…</button>' : ''}</div></div></div>`;
   }
@@ -166,6 +182,7 @@
         if (!C.room || C.room.id !== id) return;
         const m = ev.new;
         await profilesFor([m.user_id]);
+        urlsFor([m]);
         const i = C.msgs.findIndex(x => x.id === m.id);
         const box = $('#cm_msgs'), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
         if (i >= 0) C.msgs[i] = m; else C.msgs.push(m);
@@ -180,15 +197,93 @@
     $('#cm_reply').style.display = r ? 'block' : 'none';
   }
 
+  // ---------------- attachments: photos / charts and voice notes (private chat-media bucket)
+  C.urls = {};
+  async function urlsFor(rows) {
+    const need = [...new Set(rows.map(m => m.attachment_path).filter(p => p && !C.urls[p]))];
+    if (!need.length) return;
+    const { data } = await C.sb.storage.from('chat-media').createSignedUrls(need, 6 * 3600);
+    (data || []).forEach(x => { if (x.signedUrl) C.urls[x.path] = x.signedUrl; });
+    draw('stay', C.msgs.length >= LIMIT);
+  }
+  function attHTML(m) {
+    const u = C.urls[m.attachment_path];
+    if (!u) return `<div class="att wait">${m.attachment_type === 'audio' ? '🎙️ voice note' : '🖼️ photo'}…</div>`;
+    return m.attachment_type === 'audio' ? `<audio class="att" controls preload="none" src="${esc(u)}"></audio>`
+      : `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="att" loading="lazy" src="${esc(u)}" alt="photo"></a>`;
+  }
+  function clearPending() {
+    if (C.rec) { try { C.rec.stop(); } catch (e) {} C.rec = null; }
+    C.pending = null; const b = $('#cm_att'); if (b) { b.innerHTML = ''; b.style.display = 'none'; }
+    const mic = $('#cm_mic'); if (mic) mic.textContent = '🎙️';
+  }
+  function showPending() {
+    const p = C.pending, box = $('#cm_att');
+    box.innerHTML = `${p.type === 'image' ? `<img src="${p.preview}">` : `<audio controls src="${p.preview}"></audio>`}
+      <span class="muted small">${p.type === 'image' ? 'Photo ready - add a caption and send' : `Voice note ${p.secs ? p.secs + 's' : ''} ready`}</span>
+      <button class="x" id="cm_unatt">✕</button>`;
+    box.style.display = 'flex';
+  }
+  async function shrink(file) {          // photos: max 1600 px, JPEG - fast to load on phones
+    if (file.type === 'image/gif' || file.size < 400000) return file;
+    const img = await createImageBitmap(file).catch(() => null);
+    if (!img) return file;
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(res => c.toBlob(b => res(b || file), 'image/jpeg', 0.85));
+  }
+  async function pickFile(f) {
+    if (!f) return;
+    if (!/^image\//.test(f.type) && !/^audio\//.test(f.type)) return toast('Photos and audio only.');
+    const blob = /^image\//.test(f.type) ? await shrink(f) : f;
+    if (blob.size > 5 * 1024 * 1024) return toast('That file is over 5 MB.');
+    C.pending = { blob, type: /^image\//.test(f.type) ? 'image' : 'audio', preview: URL.createObjectURL(blob),
+                  ext: (blob.type.split('/')[1] || 'bin').split(';')[0].replace('mpeg', 'mp3').replace('jpeg', 'jpg') };
+    showPending();
+  }
+  async function toggleMic() {
+    if (C.rec) { C.rec.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Voice notes aren\'t supported in this browser - attach an audio file instead.');
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return toast('Allow the microphone to record a voice note.'); }
+    const type = ['audio/webm', 'audio/mp4', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined), parts = [], t0 = Date.now();
+    C.rec = rec;
+    rec.ondataavailable = e => e.data.size && parts.push(e.data);
+    rec.onstop = () => {
+      stream.getTracks().forEach(t => t.stop()); clearInterval(C.tick); C.rec = null;
+      const base = (rec.mimeType || type || 'audio/webm').split(';')[0];
+      const blob = new Blob(parts, { type: base });
+      $('#cm_mic').textContent = '🎙️';
+      if (blob.size < 1000) return;
+      C.pending = { blob, type: 'audio', preview: URL.createObjectURL(blob), ext: base.split('/')[1], secs: Math.round((Date.now() - t0) / 1000) };
+      showPending();
+    };
+    rec.start();
+    C.tick = setInterval(() => {
+      const s2 = Math.round((Date.now() - t0) / 1000);
+      $('#cm_mic').textContent = `■ ${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`;
+      if (s2 >= 120) rec.stop();                    // voice notes up to 2 minutes
+    }, 250);
+  }
+
   async function send() {
     const t = $('#cm_text'), body = t.value.trim();
-    if (!body || !C.room) return;
+    if ((!body && !C.pending) || !C.room || C.rec) return;
     $('#cm_send').disabled = true;
-    const { error } = await C.sb.from('messages').insert({ room_id: C.room.id, body, reply_to: C.replyTo });
+    const row = { room_id: C.room.id, body, reply_to: C.replyTo };
+    if (C.pending) {
+      const path = `${C.room.id}/${C.me}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${C.pending.ext}`;
+      const { error: up } = await C.sb.storage.from('chat-media').upload(path, C.pending.blob, { contentType: C.pending.blob.type, upsert: false });
+      if (up) { $('#cm_send').disabled = false; return toast(esc(/row-level|policy/i.test(up.message) ? 'You can\'t post here right now.' : 'Upload failed: ' + up.message)); }
+      Object.assign(row, { attachment_path: path, attachment_type: C.pending.type });
+    }
+    const { error } = await C.sb.from('messages').insert(row);
     $('#cm_send').disabled = false;
     if (error) return toast(esc(/Slow down/.test(error.message) ? 'Slow down - max 5 messages in 10 seconds.' :
       /row-level security/.test(error.message) ? 'You can\'t post here right now.' : error.message));
-    t.value = ''; C.replyTo = null; drawReply(); t.focus();
+    t.value = ''; C.replyTo = null; drawReply(); clearPending(); t.focus();
   }
 
   async function act(kind, id) {
@@ -259,6 +354,8 @@
     const room = e.target.closest('#cm_rooms .room'); if (room) return openRoom(room.dataset.room);
     if (e.target.id === 'cm_more') return loadMore(false);
     if (e.target.id === 'cm_noreply') { C.replyTo = null; return drawReply(); }
+    if (e.target.id === 'cm_unatt') return clearPending();
+    if (e.target.id === 'cm_mic') return toggleMic();
     if (e.target.id === 'cm_pick') return document.body.classList.toggle('rooms-open');
     if (e.target.id === 'cm_switch') {
       const open = /Open/.test(e.target.textContent);
@@ -273,6 +370,7 @@
   document.addEventListener('keydown', e => {
     if (e.target.id === 'cm_text' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
   });
+  document.addEventListener('change', e => { if (e.target.id === 'cm_file') { pickFile(e.target.files[0]); e.target.value = ''; } });
   window.addEventListener('DOMContentLoaded', () => { const b = $('#cm_send'); if (b) b.onclick = send; });
   if (document.readyState !== 'loading') { const b = document.querySelector('#cm_send'); if (b) b.onclick = send; }
   async function openGroup(id) {
