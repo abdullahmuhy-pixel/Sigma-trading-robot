@@ -1671,6 +1671,18 @@ def _palert(fn, *a):
         raise _plan_limit(e)
 
 
+@app.get("/api/onboarding")
+def onboarding_status(request: Request):
+    from . import onboarding
+    return onboarding.status(_user(request)["id"])
+
+
+@app.post("/api/onboarding/{what}")
+def onboarding_mark(what: str, request: Request):
+    from . import onboarding
+    return onboarding.mark(_user(request)["id"], what)
+
+
 @app.get("/api/notifications/prefs")
 def notif_prefs():
     from . import notifprefs

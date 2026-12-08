@@ -464,6 +464,9 @@ button.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
 .prlearn{margin-top:6px;padding:6px 10px;border-left:3px solid var(--accent);background:var(--panel2);border-radius:6px}.linkb{min-height:0!important;padding:0 4px!important;font-size:12px!important;border:0!important}
 .prlrn{display:flex;gap:8px;margin-top:8px;align-items:flex-end}.prlrn textarea{flex:1}
 .prbd{margin-top:10px}.prbd summary{cursor:pointer;font-weight:600}.bdg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:8px}.bdt h5{margin:4px 0;font-size:13px;color:var(--dim);font-weight:600}
+.obox{padding:14px 16px}.obh{display:flex;justify-content:space-between;align-items:center}.obbar{height:4px;background:var(--line);border-radius:3px;margin:8px 0 6px;overflow:hidden}.obbar i{display:block;height:100%;background:var(--accent)}
+.obstep{display:flex;gap:12px;align-items:center;padding:8px 0;text-decoration:none;color:inherit;border-top:1px solid var(--line)}.obstep:first-of-type{border-top:0}.obstep b{display:block;font-size:14.5px}
+.obn{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--mono);background:var(--panel2);border:1px solid var(--line)}.obstep.done{opacity:.6}.obstep.done .obn{color:var(--up);border-color:transparent;background:none}.obstep.done b{text-decoration:line-through}
 .prwarn{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--down-bg);border:1px solid var(--down-line);font-size:12.5px}.prwarn svg.i{color:var(--down);width:17px;height:17px;flex:none;margin-top:1px}
 /* theme switch */
 .themeseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
@@ -622,6 +625,7 @@ button.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
     <div class="hero"><div class="av" id="h_av"></div><div><div class="hi" id="h_hi">Welcome to Pipdesk</div>
       <div class="muted" id="h_sub">Your trading community with an AI analyst built in.</div></div>
       <span class="spacer"></span><button class="ghost" id="h_edit">Edit profile</button></div>
+    <div class="box obox member-only" id="h_start" hidden></div>
     <div class="box hchart"><div class="hcbar" id="hc_syms"></div>
       <div class="hcq"><div><b id="hc_name">EUR/USD</b> <span id="hc_px" class="hcpx"></span> <span id="hc_chg" class="small"></span></div>
         <div class="hctf" id="hc_tfs"><button data-tf="M15">M15</button><button class="on" data-tf="H1">H1</button><button data-tf="H4">H4</button><button data-tf="D1">D1</button></div></div>
@@ -995,7 +999,14 @@ $('#hc_tfs').onclick=e=>{const b=e.target.closest('button');if(!b)return;HC.tf=b
 const hcFull=()=>{$('#tf').value=HC.tf;setSymbol(HC.sym);location.hash='#chart'};
 $('#hc_open').onclick=hcFull;$('#h_chart').onclick=hcFull;
 setInterval(()=>{if(location.hash.replace('#','')==='home'||location.hash===''){if(!document.hidden&&HC.series)hcLoad()}},30000);
-async function loadHome(){avatarHTML($('#h_av'),PROF);hcLoad();
+async function loadStart(){const box=$('#h_start');if(!box||!document.body.classList.contains('member'))return;
+  try{const o=await api('/api/onboarding');if(!o.show){box.hidden=true;return}
+    box.innerHTML=`<div class="obh"><div><b>Getting started</b> <span class="muted small">${o.done} of ${o.total} done</span></div><button class="ghost linkb" id="ob_x">Hide</button></div>
+      <div class="obbar"><i style="width:${o.done/o.total*100}%"></i></div>
+      ${o.steps.map((s,i)=>`<a class="obstep ${s.done?'done':''}" href="${s.go}"><span class="obn">${s.done?'<svg class="i"><use href="#i-verified"/></svg>':i+1}</span><span><b>${esc(s.title)}</b><span class="muted small">${esc(s.text)}</span></span></a>`).join('')}`;
+    box.hidden=false;$('#ob_x').onclick=async()=>{box.hidden=true;try{await post('/api/onboarding/dismissed',{})}catch(e){}}}catch(e){box.hidden=true}}
+addEventListener('hashchange',()=>{if(location.hash==='#chart'&&document.body.classList.contains('member')&&!sessionStorage.getItem('pd_ob_chart')){sessionStorage.setItem('pd_ob_chart',1);post('/api/onboarding/chart',{}).catch(()=>{})}});
+async function loadHome(){avatarHTML($('#h_av'),PROF);hcLoad();loadStart();
   api('/api/snapshot').then(r=>{$('#h_snap').innerHTML=r.markets.map(m=>`<div class="tile" data-sym="${esc(m.symbol)}"><div class="n">${esc(m.name)}</div>
     <div class="p">${m.price==null?'–':fx(m.price)}</div><div class="c ${cls(m.change_pct)}">${m.change_pct==null?'':(m.change_pct>0?'+':'')+m.change_pct.toFixed(2)+'% today'}</div></div>`).join('')}).catch(()=>{});
   api('/api/account').then(a=>{$('#h_acct').innerHTML=`<div class="big">${money(a.equity,a.currency)}</div>
