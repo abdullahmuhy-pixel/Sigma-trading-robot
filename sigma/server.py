@@ -205,7 +205,13 @@ def chat_history(session: str = "default", limit: int = 60, after_id: int = 0):
 @app.get("/api/my-trades")
 def my_trades(limit: int = 100):
     return {"summary": learning.performance("live", origin="user"),
-            "trades": db.q("SELECT * FROM trades WHERE origin='user' ORDER BY id DESC LIMIT ?", (limit,))}
+            "trades": _my_user_trades(limit)}
+
+
+def _my_user_trades(limit: int) -> list[dict]:
+    from . import members
+    cond, params = members.mine("user_id")
+    return db.q(f"SELECT * FROM trades WHERE origin='user' AND {cond} ORDER BY id DESC LIMIT ?", (*params, limit))
 
 
 class ReviewIn(BaseModel):
@@ -321,18 +327,22 @@ def candles(symbol: str, timeframe: str = "H1", count: int = 300):
 
 @app.get("/api/signals")
 def signals(limit: int = 50, all: bool = False):
+    from . import members
+    vis, params = members.visible("a")
     sql = ("SELECT a.*, t.status, t.r_multiple, t.id trade_id, t.order_type, t.demo FROM analyses a "
-           "LEFT JOIN trades t ON t.analysis_id=a.id WHERE a.source!='backtest'")
+           f"LEFT JOIN trades t ON t.analysis_id=a.id WHERE a.source!='backtest' AND {vis}")
     if not all:
         sql += " AND a.is_signal=1"
-    return [db.decode(r) for r in db.q(sql + " ORDER BY a.created_at DESC LIMIT ?", (limit,))]
+    return [db.decode(r) for r in db.q(sql + " ORDER BY a.created_at DESC LIMIT ?", (*params, limit))]
 
 
 @app.get("/api/trades")
 def trades(status: str | None = None, signals_only: bool = False, limit: int = 100):
+    from . import members
+    vis, vparams = members.visible("a")
     sql = ("SELECT t.*, a.is_signal, a.probability FROM trades t JOIN analyses a ON a.id=t.analysis_id "
-           "WHERE t.source='live' AND t.origin='robot'")
-    params: list = []
+           f"WHERE t.source='live' AND t.origin='robot' AND {vis}")
+    params: list = [*vparams]
     if status:
         sql += " AND t.status=?"
         params.append(status)

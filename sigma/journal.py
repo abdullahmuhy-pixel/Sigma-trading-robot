@@ -130,8 +130,10 @@ def order_stats(cache_seconds: float = 60) -> dict:
 
 
 def recent(limit: int = 150) -> list[dict]:
+    from . import members
+    vis, params = members.visible("a")
     return db.q("SELECT a.id, a.created_at, a.symbol, a.timeframe, a.source, a.direction, a.is_signal, a.entry, a.sl, "
                 "a.probability, a.call_result, a.call_move_r, a.call_adverse_r, t.order_type, t.status, "
                 "t.r_multiple, t.missed_r, t.lesson FROM analyses a LEFT JOIN trades t ON t.analysis_id=a.id "
                 "AND t.origin='robot' WHERE a.source IN ('live','chat','session') AND (a.is_signal=1 OR a.source='chat') "
-                "ORDER BY a.created_at DESC LIMIT ?", (limit,))
+                f"AND {vis} ORDER BY a.created_at DESC LIMIT ?", (*params, limit))

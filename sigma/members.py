@@ -68,6 +68,13 @@ def mine(col: str = "user_id") -> tuple[str, tuple]:
     return (f"{col} = ?", (m,)) if m else (f"{col} IS NULL", ())
 
 
+def visible(alias: str = "a") -> tuple[str, tuple]:
+    """Analyses anyone may see: Sigma's own (scans, sessions) plus your own chat analyses - never
+    another person's private analyses."""
+    cond, params = mine(f"{alias}.user_id")
+    return f"({alias}.source <> 'chat' OR {cond})", params
+
+
 def spawn(fn, *args) -> threading.Thread:
     """A background thread that keeps acting for the same person (plain threads forget who that is)."""
     ctx = contextvars.copy_context()

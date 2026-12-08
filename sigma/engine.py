@@ -246,7 +246,8 @@ def _live_entry(inst: Instrument, res: dict) -> float:
 
 
 def record(res: dict, source: str) -> int:
-    return db.insert("analyses", {
+    from . import members
+    return db.insert("analyses", {"user_id": members.uid(),
         "created_at": res["created_at"], "bar_time": res["bar_time"], "symbol": res["symbol"],
         "timeframe": res["timeframe"], "source": source, "price": res["price"],
         "direction": res["direction"], "raw_score": res["raw_score"], "probability": res["probability"],

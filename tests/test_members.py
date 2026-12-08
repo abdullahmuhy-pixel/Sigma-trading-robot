@@ -105,3 +105,19 @@ def test_spawned_threads_keep_the_person():
         t = threading.Thread(target=lambda: seen.append(members.uid()))
         t.start(); t.join()
     assert seen == ["member-a", None]                         # plain threads forget; spawn doesn't
+
+
+def test_private_analyses_stay_private():
+    import importlib, sys, types
+    from sigma import journal
+    def ana(source, user=None):
+        return db.insert("analyses", {"user_id": user, "created_at": time.time(), "bar_time": time.time() + hash((source, user)) % 10**6,
+                                      "symbol": "EURUSD", "timeframe": "H1", "source": source, "is_signal": 1})
+    sig, mine_a, mine_b, owner_chat = ana("live"), ana("chat", "member-a"), ana("chat", "member-b"), ana("chat")
+    def visible_ids():
+        vis, params = members.visible("a")
+        return {r["id"] for r in db.q(f"SELECT id FROM analyses a WHERE {vis}", params)}
+    with members.run_as(A):
+        assert visible_ids() == {sig, mine_a}
+        assert {r["id"] for r in journal.recent()} == {sig, mine_a}
+    assert visible_ids() == {sig, owner_chat}                       # the owner doesn't see members' private analyses

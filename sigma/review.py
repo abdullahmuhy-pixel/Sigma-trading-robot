@@ -91,7 +91,8 @@ def review_trade(symbol: str, timeframe: str, direction: str, entry: float, stop
     trade_id = None
     if track and res.get("analysis_id"):
         now = time.time()
-        trade_id = db.insert("trades", {
+        from . import members
+        trade_id = db.insert("trades", {"user_id": members.uid(),
             "analysis_id": res["analysis_id"], "symbol": inst.name, "timeframe": res["timeframe"],
             "source": "live", "origin": "user", "direction": d, "entry": entry, "sl": stop_loss,
             "tp": take_profit, "opened_at": now,

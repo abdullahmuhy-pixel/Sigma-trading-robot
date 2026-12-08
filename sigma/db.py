@@ -195,7 +195,7 @@ MIGRATIONS = [("analyses", "raw_probability", "REAL"), ("trades", "origin", "TEX
               ("alerts", "kind", "TEXT DEFAULT 'scan'"), ("alerts", "session", "TEXT"),
               # member accounts: NULL = the owner / platform, otherwise the member's Supabase user id
               ("trades", "user_id", "TEXT"), ("saved_analyses", "user_id", "TEXT"), ("alerts", "user_id", "TEXT"),
-              ("push_subs", "user_id", "TEXT")]
+              ("push_subs", "user_id", "TEXT"), ("analyses", "user_id", "TEXT")]
 
 
 def _migrate(execute_fn, pg: bool) -> None:

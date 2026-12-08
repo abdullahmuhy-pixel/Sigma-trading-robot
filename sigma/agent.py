@@ -373,9 +373,11 @@ def _run_tool(name: str, args: dict) -> object:
     if name == "review_trade":
         return review.review_trade(**args)
     if name == "my_trades":
+        from . import members
+        cond, params = members.mine("user_id")
         rows = db.q("SELECT id, symbol, timeframe, direction, entry, sl, tp, status, r_multiple, opened_at, "
-                    "closed_at, lesson, note FROM trades WHERE origin='user' ORDER BY id DESC LIMIT ?",
-                    (int(args.get("limit", 20)),))
+                    f"closed_at, lesson, note FROM trades WHERE origin='user' AND {cond} ORDER BY id DESC LIMIT ?",
+                    (*params, int(args.get("limit", 20))))
         return {"summary": learning.performance("live", origin="user"),
                 "trades": [{**r, "opened_at": _local(r["opened_at"]), "closed_at": _local(r["closed_at"])} for r in rows]}
     if name == "demo_account":
