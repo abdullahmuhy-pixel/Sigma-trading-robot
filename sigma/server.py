@@ -466,6 +466,19 @@ def saved_get(sid: int):
     return {**out, "saved_id": r["id"], "saved_at": r["created_at"], "code": r["code"], "trade_now": t}
 
 
+@app.get("/api/analyses/{aid}/plan")
+def analysis_plan(aid: int):
+    """The levels of one analysis or signal, to draw it on the chart."""
+    from . import members
+    vis, params = members.visible("a")
+    r = db.q1(f"SELECT a.id, a.symbol, a.timeframe, a.direction, a.entry, a.sl, a.tp, a.bar_time, a.created_at, a.is_signal, "
+              f"a.probability, t.order_type FROM analyses a LEFT JOIN trades t ON t.analysis_id=a.id WHERE a.id=? AND {vis}",
+              (aid, *params))
+    if not r:
+        raise HTTPException(404, "Analysis not found.")
+    return r
+
+
 @app.get("/api/symbols")
 def symbols(q: str = "", market: str = ""):
     """Every Deriv instrument, grouped in the UI by market."""

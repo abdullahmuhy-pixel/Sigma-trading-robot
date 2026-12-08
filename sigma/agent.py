@@ -574,6 +574,7 @@ def chat(message: str, session: str = "default", max_turns: int = 12, images: li
         tools.append({"type": "web_search_20250305", "name": "web_search", "max_uses": 5})
     client = _client()
     used = []
+    charts: list[tuple] = []          # analyses Sigma ran in this reply, linked under it to open on the chart
     reply = ""
     thinking = config.CLAUDE_THINKING
     for _ in range(max_turns):
@@ -601,11 +602,15 @@ def chat(message: str, session: str = "default", max_turns: int = 12, images: li
             used.append({"tool": c.name, "input": c.input})
             try:
                 out = run_tool(c.name, c.input)
+                if isinstance(out, dict) and out.get("saved_id") and len(charts) < 4:
+                    charts.append((out["saved_id"], out.get("symbol"), out.get("timeframe"), out.get("order_type")))
                 content = json.dumps(out, default=str)[:60000]
                 results.append({"type": "tool_result", "tool_use_id": c.id, "content": content})
             except Exception as e:
                 results.append({"type": "tool_result", "tool_use_id": c.id, "content": f"Error: {e}", "is_error": True})
         messages.append({"role": "user", "content": results})
+    if charts:
+        reply += "\n\n" + " · ".join(f"[📈 {sym} {tf}{' ' + ot if ot else ''} on the chart](#saved/{sid})" for sid, sym, tf, ot in charts)
     db.insert("chat", {"session": session, "created_at": time.time(), "role": "assistant", "content": reply})
     return {"reply": reply, "tools_used": used}
 

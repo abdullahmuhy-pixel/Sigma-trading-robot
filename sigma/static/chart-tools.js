@@ -26,7 +26,12 @@
 
   const T = { bars: [], sym: '', tf: '', active: store.get('pd_ind', [{ type: 'ema', params: [21], color: COLORS[0] }, { type: 'ema', params: [50], color: COLORS[1] }]),
     made: [], tool: 'cursor', pending: null, preview: null, drawn: [], measure: null, magnet: store.get('pd_magnet', true),
-    trades: [], tradeLines: [], throttle: 0 };
+    trades: [], tradeLines: [], throttle: 0, sigma: null };
+  // the indicators Sigma's technical analysis reads (EMA 20/50/200 trend, Bollinger, RSI, MACD)
+  const SIGMA_SET = [{ type: 'ema', params: [20], color: '#3b82f6' }, { type: 'ema', params: [50], color: '#a855f7' },
+    { type: 'ema', params: [200], color: '#f97316' }, { type: 'bb', params: [20, 2], color: '#94a3b8' },
+    { type: 'rsi', params: [14], color: '#14b8a6' }, { type: 'macd', params: [12, 26, 9], color: '#3b82f6' }];
+  const shown = () => T.sigma ? [...T.active, ...SIGMA_SET.filter(x => !T.active.some(a => a.type === x.type && a.params.join() === x.params.join())).map(x => ({ ...x, sigma: true }))] : T.active;
 
   const C = () => window.PD_CHART && window.PD_CHART.chart;
   const S = () => window.PD_CHART && window.PD_CHART.series;
@@ -52,7 +57,7 @@
     return [];
   }
   function layout() {   // candles on top; each oscillator gets a band at the bottom
-    const osc = T.active.filter(a => CATALOG[a.type].kind === 'osc'), k = osc.length;
+    const osc = T.list.filter(a => CATALOG[a.type].kind === 'osc'), k = osc.length;
     const band = k ? Math.min(0.22, 0.55 / k) : 0;
     C().priceScale('right').applyOptions({ scaleMargins: { top: 0.06, bottom: k ? band * k + 0.03 : 0.08 } });
     osc.forEach((a, i) => { a._scale = 'osc' + i; a._margins = { top: 1 - band * (k - i) + 0.025, bottom: band * (k - i - 1) + 0.005 }; });
@@ -63,9 +68,10 @@
     T.made.forEach(m => { try { C().removeSeries(m.s); } catch (e) { } });
     T.made = [];
     if (!T.bars.length) { legend(); return; }
-    T.active.forEach(a => { delete a._scale; });
+    T.list = shown();
+    T.list.forEach(a => { delete a._scale; });
     layout();
-    T.active.forEach((a, ai) => {
+    T.list.forEach((a, ai) => {
       const osc = CATALOG[a.type].kind === 'osc';
       compute(a).forEach((spec, si) => {
         const opts = { priceScaleId: osc ? a._scale : 'right', lastValueVisible: !spec.hist && si === 0, priceLineVisible: false,
@@ -86,7 +92,7 @@
   function updateLast() {   // live candle: refresh the last point of every indicator
     const now = Date.now(); if (now - T.throttle < 700) return; T.throttle = now;
     T.made.forEach(m => {
-      const spec = compute(T.active[m.ai])[m.si]; const p = spec && spec.data[spec.data.length - 1];
+      const spec = compute(T.list[m.ai])[m.si]; const p = spec && spec.data[spec.data.length - 1];
       if (p) try { m.s.update(p); } catch (e) { }
     });
   }
@@ -96,7 +102,7 @@
   function legend() {
     let el = $('#chlegend');
     if (!el) { el = document.createElement('div'); el.id = 'chlegend'; $('#chartbox').appendChild(el); }
-    el.innerHTML = T.active.map((a, i) => `<span class="lg"><i style="background:${CATALOG[a.type].kind === 'main' && a.type === 'st' ? cssv('--up') : a.color}"></i>${esc(CATALOG[a.type].label(a.params))}<button data-rm="${i}" aria-label="Remove">${ic('close')}</button></span>`).join('');
+    el.innerHTML = (T.sigma ? `<span class="lg sig"><i style="background:var(--accent)"></i>Sigma's view<button data-sig="off" aria-label="Hide Sigma's view">${ic('close')}</button></span>` : '') + T.active.map((a, i) => `<span class="lg"><i style="background:${CATALOG[a.type].kind === 'main' && a.type === 'st' ? cssv('--up') : a.color}"></i>${esc(CATALOG[a.type].label(a.params))}<button data-rm="${i}" aria-label="Remove">${ic('close')}</button></span>`).join('');
   }
 
   // ------------------------------------------------------------------ indicator sheet
@@ -229,6 +235,35 @@
     m.hidden = false;
   }
 
+  // ------------------------------------------------------------------ Sigma's analysis on the chart
+  function marker() {
+    if (!S()) return;
+    const a = T.sigma; if (!a || !T.bars.length) { try { S().setMarkers([]); } catch (e) { } return; }
+    const bar = nearestBar(a.bar_time || T.bars[T.bars.length - 1].time) || T.bars[T.bars.length - 1];
+    const buy = a.buy;
+    try { S().setMarkers([{ time: bar.time, position: buy ? 'belowBar' : 'aboveBar', color: buy ? cssv('--up') : cssv('--down'),
+      shape: buy ? 'arrowUp' : 'arrowDown', text: `Sigma ${buy ? 'BUY' : 'SELL'}` }]); } catch (e) { }
+  }
+  function showSigma(a) {
+    const dir = a.direction;
+    const buy = dir === 'LONG' || dir === 'BUY' || dir === 1 || dir === '1' || (typeof dir === 'string' && dir.startsWith('BUY'));
+    T.sigma = { buy, bar_time: a.bar_time || a.created_at || null };
+    drawIndicators(); marker();
+  }
+  function hideSigma() {
+    T.sigma = null; drawIndicators(); marker();
+    if (window.clearLevels) window.clearLevels();
+  }
+  async function pendingPlan() {   // a signal opened from the feed: fetch its levels once the chart has loaded
+    const id = window.PD_PENDING_PLAN; if (!id) return; window.PD_PENDING_PLAN = null;
+    try {
+      const p = await window.api(`/api/analyses/${id}/plan`);
+      const buy = p.direction > 0;
+      window.drawLevels({ entry: p.entry, stop_loss: p.sl, take_profits: p.tp ? [{ price: p.tp, name: 'TP' }] : [],
+        order_type: p.order_type || (buy ? 'BUY' : 'SELL'), direction: buy ? 'LONG' : 'SHORT', bar_time: p.bar_time, created_at: p.created_at });
+    } catch (e) { }
+  }
+
   // ------------------------------------------------------------------ the member's practice trades on the chart
   const bare = s => String(s || '').replace(/^(frx|cry)/, '').toUpperCase();
   async function loadTrades() {
@@ -271,7 +306,9 @@
       if (b.id === 'ct_undo') { const l = drawings(); l.pop(); saveDrawings(l); render(); hideMeasure(); return; }
       if (b.id === 'ct_clear') { if (drawings().length && !confirm('Remove all drawings on ' + bare(T.sym) + '?')) return; saveDrawings([]); render(); hideMeasure(); }
     };
-    $('#chartbox').addEventListener('click', e => { const b = e.target.closest('#chlegend button[data-rm]'); if (!b) return;
+    $('#chartbox').addEventListener('click', e => {
+      if (e.target.closest('#chlegend button[data-sig]')) { e.stopPropagation(); hideSigma(); return; }
+      const b = e.target.closest('#chlegend button[data-rm]'); if (!b) return;
       e.stopPropagation(); T.active.splice(+b.dataset.rm, 1); save(); drawIndicators(); });
     C().subscribeClick(onClick);
     C().subscribeCrosshairMove(onMove);
@@ -287,7 +324,9 @@
       mount();
       const changed = sym !== T.sym || tf !== T.tf;
       T.bars = bars.slice(); T.sym = sym; T.tf = tf;
-      drawIndicators(); render(); if (changed) { setTool('cursor'); hideMeasure(); loadTrades(); }
+      if (changed) { T.sigma = null; try { S().setMarkers([]); } catch (e) { } }
+      drawIndicators(); render(); marker(); if (changed) { setTool('cursor'); hideMeasure(); loadTrades(); }
+      pendingPlan();
     },
     onBar(bar) {
       if (!T.bars.length) return;
@@ -298,6 +337,7 @@
       updateLast();
     },
     refreshTrades: loadTrades,
+    showAnalysis: showSigma,
   };
   // the chart may have loaded before this file did
   if (window.PD_LAST) window.ChartTools.setData(window.PD_LAST.c, window.PD_LAST.s, window.PD_LAST.tf);

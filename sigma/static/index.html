@@ -829,7 +829,7 @@ setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString('en-ZA',{t
 
 // ---------------- pages (each has its own address: #chat, #chart, #paper, #markets)
 const PAGES=['home','me','admin','profile','community','ideas','groups','leaders','plans','chat','chart','paper','markets','bot'];
-function show(){const h=location.hash.slice(1);const p=h.startsWith('@')?'profile':PAGES.includes(h)?h:'home';
+function show(){if(/^#saved\/\d+$/.test(location.hash)){const id=+location.hash.split('/')[1];history.replaceState(null,'','#chart');show();setTimeout(()=>openSaved(id),50);return}const h=location.hash.slice(1);const p=h.startsWith('@')?'profile':PAGES.includes(h)?h:'home';
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
   document.querySelectorAll('#nav a,#tabbar a,.cmseg a').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(a.dataset.g||'').split(' ').includes(p)));
   document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`)||[...document.querySelectorAll('#nav a')].find(a=>(a.dataset.g||'').split(' ').includes(p))?.querySelector('em');$('#ptitle').textContent=nl?nl.textContent:(p==='profile'?'@'+decodeURIComponent(h.slice(1)):'');
@@ -1256,9 +1256,11 @@ async function startLive(sym,tf,my){const code=await derivCode(sym);if(my!==char
 // save battery: pause the stream while the app is in the background, resume when you come back
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLive();else if($('#page-chart').classList.contains('on')&&chartLoaded)startLive($('#sym').value,$('#tf').value,chartReq)});
 setInterval(()=>{if(live&&liveTick&&Date.now()-liveTick>90000)liveBadge('● waiting for prices (market may be quiet or closed)',false)},15000);
+window.drawLevels=drawLevels;window.clearLevels=()=>{lines.forEach(l=>series.removePriceLine(l));lines=[]};
 function drawLevels(a){lines.forEach(l=>series.removePriceLine(l));lines=[];
   const add=(p,c,t,st=0)=>p&&lines.push(series.createPriceLine({price:p,color:c,lineWidth:1,lineStyle:st,title:t}));
-  add(a.entry,cssv('--blue'),a.order_type);add(a.stop_loss,cssv('--down'),'SL');(a.take_profits||[]).forEach(t=>add(t.price,cssv('--up'),t.name+' '+Math.round(t.p_reach*100)+'%'));(a.key_levels||[]).forEach(p=>add(p,cssv('--line-strong'),'',2))}
+  if(window.ChartTools)ChartTools.showAnalysis(a);
+  add(a.entry,cssv('--blue'),a.order_type);add(a.stop_loss,cssv('--down'),'SL');(a.take_profits||[]).forEach(t=>add(t.price,cssv('--up'),t.name+(t.p_reach!=null?' '+Math.round(t.p_reach*100)+'%':'')));(a.key_levels||[]).forEach(p=>add(p,cssv('--line-strong'),'',2))}
 $('#tf').onchange=loadChart;
 $('#analyze').onclick=async()=>{const b=$('#analyze');b.disabled=true;const t0=Date.now();
   const tick=setInterval(()=>$('#status').textContent=`deep analysis… ${Math.round((Date.now()-t0)/1000)} s (about 1-2 minutes)`,1000);
@@ -1390,7 +1392,7 @@ async function loadMarkets(){const on=document.querySelector('.tab.on').dataset.
      :Notification.permission==='granted'?(pushOn?'🔔 Notifications are on for this device.':'🔔 Allowed, connecting…'):Notification.permission==='denied'?'🔕 Blocked in browser settings.':'🔕 Off for this device.';
    const head=`<div class="box" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>${ns}</span>${PUSH_OK&&Notification.permission==='granted'?'<button class="ghost" id="pushtest">Send test notification</button>':PUSH_OK&&Notification.permission==='default'?'<button id="pushask">Turn on notifications</button>':''}</div>`;
    $('#s-opps').innerHTML=head+(al.length?al.slice().reverse().map(x=>`<div class="box"><div class="muted">${fmtT(x.created_at)}${x.kind==='session'?' · '+esc(x.session)+' open · fast scan':' · deep-confirmed'}</div>${DOMPurify.sanitize(marked.parse(x.body))}
-     <button class="${x.kind==='session'?'':'ghost'}" data-deep="${esc(x.symbol)}" data-tf="${esc(x.timeframe)}">${x.kind==='session'?'Run deep analysis':'Open on chart'}</button></div>`).join('')
+     <button class="${x.kind==='session'?'':'ghost'}" data-deep="${esc(x.symbol)}" data-tf="${esc(x.timeframe)}" data-aid="${x.analysis_id||''}">${x.kind==='session'?'Run deep analysis':'Open on chart'}</button></div>`).join('')
    :'<p class="muted">The robot scans the watchlist at every candle close and fast-scans each session open. Opportunities appear here, in the chat, and as a phone notification.</p>');
    const pt=$('#pushtest');if(pt)pt.onclick=async()=>{await ensurePush();const r=await post('/api/push/test',{});toast(r.sent?`Test sent to ${r.sent} device${r.sent>1?'s':''}`:'No device received it. Try turning notifications off and on again.')};
    const pa=$('#pushask');if(pa)pa.onclick=()=>{sessionStorage.removeItem('sigma_notif_later');askNotifications()}}
@@ -1503,6 +1505,7 @@ async function saveSession(name,change){const before=SS,my=++sSeq;SS=SS.map(r=>r
   catch(e){if(my===sSeq){SS=before;renderSessions()}toast('Not saved: '+esc(e.message))}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-deep]');if(!b)return;
   const code=b.dataset.deep,m=SYMS.find(i=>i.symbol===code||i.symbol==='frx'+code||i.symbol==='cry'+code);
+  if(b.dataset.aid&&!b.textContent.includes('deep'))window.PD_PENDING_PLAN=+b.dataset.aid;
   setSymbol(m?m.symbol:code);$('#tf').value=b.dataset.tf||'H1';location.hash='#chart';
   if(b.textContent.includes('deep'))setTimeout(()=>$('#analyze').click(),400)});
 $('#btrun').onclick=async()=>{await post('/api/backtest',{symbol:$('#btsym').value,timeframe:$('#bttf').value,bars:+$('#btbars').value});loadMarkets()};
