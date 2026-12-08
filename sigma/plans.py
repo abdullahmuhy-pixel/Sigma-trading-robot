@@ -49,50 +49,63 @@ YEAR_MONTHS = 10
 
 # What the pricing page lists (✓ / ✗ / text per plan), in order.
 FEATURES = [
+    # analysis
+    ("Live charts with indicators and drawing tools", True, True, True),
+    ("Sigma chart analyses a day (levels and indicators drawn on your chart)", "5", "60", "300"),
+    ("Deep analysis (top-down + look-alike history) a day", False, "5", "40"),
+    ("Ask Sigma (AI analyst) messages a day", "3", "25", "80"),
+    ("Chart screenshot analysis", False, True, True),
+    ("Sigma checks your own trade plan and compares it with its own", True, True, True),
+    ("Plan watch: Sigma alerts you to close or cancel when price action turns", False, "Trades from Sigma's analyses", "Sigma's + your own trade plans"),
+    ("Share analyses as Pipdesk image cards", False, True, True),
+    ("Weekly market outlook", False, False, True),
+    ("Sigma's market scan feed & alerts (same for everyone)", True, True, True),
+    # practice
+    ("Practice trading with a public track record + leaderboard", True, True, True),
+    ("PDF reports of your demo trades", False, True, True),
+    ("Verified live MT5 account on your profile (read-only)", False, False, True),
+    # community
     ("Community rooms", "Public rooms", "+ Members lounge", "+ Platinum desk"),
     ("Trade ideas you can post a day", "2", "10", "25"),
     ("Sigma grades your ideas + verified track record", True, True, True),
+    ("Create your own groups", False, "1 public", "Up to 3, public or private"),
     ("Profile badge", False, "Gold", "Platinum"),
-    ("Ask Sigma (AI analyst) messages a day", "3", "25", "80"),
-    ("Chart screenshot analysis", False, True, True),
-    ("Chart analyses a day", "5", "60", "300"),
-    ("Deep analysis (top-down + look-alike history) a day", False, "5", "40"),
-    ("Weekly market outlook", False, False, True),
-    ("Practice trading with a public track record + leaderboard", True, True, True),
-    ("Share analyses as Pipdesk image cards", False, True, True),
-    ("Plan watch: Sigma alerts you to close or cancel when price action turns", False, "Trades from Sigma's analyses", "Sigma's + your own trade plans"),
-    ("Verified live MT5 account on your profile (read-only)", False, False, True),
-    ("PDF reports of your demo trades", False, True, True),
-    ("Sigma's market scan feed & alerts (same for everyone)", True, True, True),
-    ("Demo account", True, True, True),
 ]
 
 # The selling points on each plan card (the full comparison table is FEATURES).
+# Gold and Platinum cards list what they add on top of the plan below them.
 CARDS = {
-    "free": ["Public community rooms, trade ideas & the leaderboard",
-             "Post 2 trade ideas a day - Sigma grades every one",
+    "free": ["Live charts with indicators and drawing tools",
+             "5 Sigma analyses a day: chart analyses with the levels drawn on your chart, or checks of your own trade plans",
              "Ask Sigma, the AI analyst, 3 times a day",
-             "5 chart analyses a day",
-             "Sigma's market scan feed and alerts",
-             "Practice trading with a verified track record on your profile"],
-    "gold": ["The Members lounge",
-             "Post 10 trade ideas a day and build your verified track record",
-             "Gold badge on your profile, ideas and messages",
-             "Ask Sigma 25 times a day - send it your chart screenshots",
+             "Practice trading with a verified record and the leaderboard",
+             "Public rooms, 2 trade ideas a day and Sigma's market scan"],
+    "gold": ["Plan watch on trades from Sigma's analyses: Sigma tells you when to consider closing or cancelling",
              "60 chart analyses + 5 deep analyses a day",
-             "PDF reports of your demo trades",
+             "Ask Sigma 25 times a day - send it your chart screenshots",
              "Share Sigma's analyses as Pipdesk image cards",
-             "Plan watch on trades from Sigma's analyses: told when to consider closing or cancelling"],
-    "platinum": ["The Platinum desk: a small-group room with the Pipdesk team",
-                 "The weekly market outlook every Sunday",
-                 "Verified live MT5 account: your real results on your profile",
-                 "Post 25 trade ideas a day",
-                 "Platinum badge",
-                 "Ask Sigma 80 times a day",
+             "Create a public group, and join the Members lounge",
+             "Post 10 trade ideas a day, with a Gold badge",
+             "PDF reports of your demo trades"],
+    "platinum": ["Plan watch on every paper trade - Sigma's analyses and your own trade plans",
                  "300 chart analyses + 40 deep analyses a day",
-                 "Plan watch on every paper trade - Sigma's analyses and your own trade plans",
-                 "First access to every new tool"],
+                 "Ask Sigma 80 times a day",
+                 "Up to 3 groups, public or private",
+                 "The Platinum desk and the weekly market outlook every Sunday",
+                 "Verified live MT5 account: your real results on your profile",
+                 "Post 25 trade ideas a day, with a Platinum badge"],
 }
+
+
+def catalogue(mt5: bool | None = None) -> tuple[dict, list]:
+    """Plan cards and the comparison table, without the MT5 perk until MetaApi is switched on."""
+    if mt5 is None:
+        from . import metaapi
+        mt5 = metaapi.enabled()
+    cards = {p: [c for c in CARDS[p] if mt5 or "MT5" not in c] for p in ORDER}
+    feats = [{"label": f[0], "values": list(f[1:])} for f in FEATURES if mt5 or "MT5" not in f[0]]
+    return cards, feats
+
 
 DISCLAIMER = ("Pipdesk provides market analysis and education, not financial advice. Nothing on Pipdesk is a recommendation "
               "to buy or sell. Trading forex, metals and crypto carries a high risk of loss - only trade money you can "
@@ -206,15 +219,14 @@ def status(currency: str | None = None) -> dict:
         cur = (config.BILLING_CURRENCY or "ZAR").upper()
     t = pricing.table(cur)
     cur = t["currency"]
-    from . import metaapi
-    mt5 = metaapi.enabled()          # the verified-MT5 perk is only listed once MetaApi is switched on
+    cards, feats = catalogue()       # the verified-MT5 perk is only listed once MetaApi is switched on
     return {
         "plan": plan, "plan_until": (u or {}).get("plan_until"),
         "usage": {f: {"used": used(f), "limit": PLANS[plan][f]} for f in ("chat", "analysis", "deep")},
         "currency": cur, "symbol": t["symbol"], "billing_currencies": t["billing_currencies"],
-        "plans": [{"id": p, "name": PLANS[p]["name"], "tagline": PLANS[p]["tagline"], "card": [c for c in CARDS[p] if mt5 or "MT5" not in c],
+        "plans": [{"id": p, "name": PLANS[p]["name"], "tagline": PLANS[p]["tagline"], "card": cards[p],
                    **t["plans"][p]} for p in ORDER],
-        "features": [{"label": f[0], "values": list(f[1:])} for f in FEATURES if mt5 or "MT5" not in f[0]],
+        "features": feats,
         "billing": bool(config.PAYSTACK_SECRET_KEY),
     }
 

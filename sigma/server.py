@@ -1422,10 +1422,11 @@ def public_plans(currency: str = "USD", country: str | None = None):
     from . import plans, pricing
     cur = (currency if currency and currency.upper() != "AUTO" else pricing.currency_for(country)).upper()
     t = pricing.table(cur)
+    cards, feats = plans.catalogue()
     return {"currency": t["currency"], "symbol": t["symbol"], "disclaimer": plans.DISCLAIMER,
             "currencies": sorted(set(pricing.SYMBOLS)), "billing_currencies": t["billing_currencies"],
             "plans": [{"id": p, "name": plans.PLANS[p]["name"], "tagline": plans.PLANS[p]["tagline"],
-                       "card": plans.CARDS[p], **t["plans"][p]} for p in plans.ORDER]}
+                       "card": cards[p], **t["plans"][p]} for p in plans.ORDER], "features": feats}
 
 
 def _legal(name: str):

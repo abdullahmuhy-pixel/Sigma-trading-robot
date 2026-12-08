@@ -64,7 +64,7 @@ section{padding:70px 0}section h2{font-size:clamp(28px,3.6vw,40px);letter-spacin
 .plan.gold{border-color:#a16207;box-shadow:0 0 0 1px #a16207,0 20px 60px #f5b83d14}.plan.platinum{border-color:#4f46e5}
 .plan .pop{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--gold);color:#111;font:700 11px var(--mono);padding:4px 10px;border-radius:20px}
 .plan h3{margin:0}.plan .price{font-size:34px;font-weight:800;margin:12px 0 0}.plan .price small{font-size:14px;color:var(--dim);font-weight:500}
-.plan ul{list-style:none;padding:0;margin:18px 0 0;font-size:14.5px}.plan li{padding:6px 0 6px 24px;position:relative;border-top:1px solid #ffffff08}.plan li:before{content:'✓';position:absolute;left:0;color:var(--up);font-weight:700}
+.plan ul{list-style:none;padding:0;margin:10px 0 0;font-size:14.5px}.plan li{padding:6px 0 6px 24px;position:relative;border-top:1px solid #ffffff08}.plan li:before{content:'✓';position:absolute;left:0;color:var(--up);font-weight:700}
 .install{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}.box h3{margin:0 0 8px}
 .box ol{margin:8px 0 0;padding-left:20px;color:var(--dim)}.box li{margin:4px 0}
@@ -82,12 +82,27 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
 .ios-step{display:flex;gap:12px;align-items:center;margin:12px 0}.ios-step .n{flex:none;width:28px;height:28px;border-radius:50%;background:#f5b83d1f;color:var(--gold);display:grid;place-items:center;font:700 13px var(--mono)}
 @media(max-width:900px){.hero .wrap,.install{grid-template-columns:1fr}.grid,.plans{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.links{display:none}.hero{padding-top:40px}}
 @media(max-width:520px){.steps{grid-template-columns:1fr}.navsign{display:none}.lv{grid-template-columns:repeat(2,1fr)}}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-5px}
+.card .i{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#f5b83d14;color:var(--gold)}
+.card .tier{display:inline-block;margin-left:6px;font:700 10.5px var(--mono);letter-spacing:.04em;color:var(--gold);border:1px solid #f5b83d55;border-radius:20px;padding:2px 8px;vertical-align:2px}
+.spot{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center;margin-top:28px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px}
+.spot h3{margin:0 0 8px;font-size:22px}.spot p{color:var(--dim);margin:0 0 10px;font-size:15px}.spot ul{margin:0;padding-left:18px;color:var(--dim);font-size:14.5px}.spot li{margin:5px 0}
+.note{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 18px 50px #0007}
+.note+.note{margin-top:10px}.note .nh{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim)}.note .nh img{width:18px;height:18px;border-radius:5px}
+.note b{display:block;margin:6px 0 3px;font-size:14.5px}.note span{font-size:13.5px;color:var(--dim)}
+.note .act{display:flex;gap:8px;margin-top:10px}.note .act i{font:600 12px var(--mono);font-style:normal;border:1px solid var(--line);border-radius:8px;padding:5px 10px;color:var(--text)}
+.cmpw{overflow-x:auto;margin-top:18px}.cmpt{width:100%;border-collapse:collapse;font-size:14px;min-width:620px}
+.cmpt th,.cmpt td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:center}.cmpt td:first-child,.cmpt th:first-child{text-align:left;color:var(--dim)}
+.cmpt .y{color:var(--up);font-weight:700}.cmpt .n{color:#53627a}
+.plus{font:600 12px var(--mono);color:var(--dim);margin-top:16px;text-transform:uppercase;letter-spacing:.05em}
+@media(max-width:900px){.spot{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-sigma" viewBox="0 0 24 24"><path d="M18 7V4H6l6 8-6 8h12v-3"/></symbol><symbol id="i-practice" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/><path d="M16 8h4v4"/></symbol><symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9Z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-verified" viewBox="0 0 24 24"><path d="M12 2.5 14.6 5H18v3.4l2.5 2.6-2.5 2.6V17h-3.4L12 19.5 9.4 17H6v-3.4L3.5 11 6 8.4V5h3.4Z"/><path d="m9 11 2 2 4-4"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol><symbol id="i-candle" viewBox="0 0 24 24"><path d="M8 4v4M8 16v4M16 3v5M16 14v7"/><rect x="5" y="8" width="6" height="8" rx="1"/><rect x="13" y="8" width="6" height="6" rx="1"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></symbol><symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></symbol></svg>
 <nav class="top"><div class="wrap">
   <a class="brand" href="/"><img src="/brand/favicon-48.png" alt=""><span>Pip<b>desk</b></span></a>
-  <div class="links"><a href="#features">Features</a><a href="#how">How it works</a><a href="#plans">Plans</a><a href="#faq">FAQ</a></div>
+  <div class="links"><a href="#analysis">Analysis</a><a href="#features">Community</a><a href="#how">How it works</a><a href="#plans">Plans</a><a href="#faq">FAQ</a></div>
   <span class="sp"></span>
   <a class="btn ghost sm navsign" href="/app/">Open the app</a>
   <button class="btn gold sm" data-install>Install app</button>
@@ -98,7 +113,7 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
     <span class="eyebrow">● Forex · Gold · Crypto</span>
     <h1>The trading desk where <em>traders meet.</em></h1>
     <p class="lead">Market charting and analysis software for forex, gold and crypto traders: live charts with indicators and drawing tools, rooms and groups, trade ideas graded against real prices, verified track records - and Sigma, an AI analyst on call whenever you need a second look at a chart.</p>
-    <div class="cta"><button class="btn gold" data-install>⬇ Install Pipdesk - free</button><a class="btn ghost" href="/app/login?mode=up">Join in your browser</a></div>
+    <div class="cta"><button class="btn gold" data-install><svg class="ic"><use href="#i-download"/></svg> Install Pipdesk - free</button><a class="btn ghost" href="/app/login?mode=up">Join in your browser</a></div>
     <div class="small">Android, iPhone, iPad, laptop and desktop. Free plan forever. No card needed.</div>
   </div>
   <div class="mock" aria-label="Example of a trade idea on Pipdesk">
@@ -124,21 +139,54 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
     </div>
     </div>
     <div class="dots" id="ideas_dots"><button class="on" aria-label="South Africa example"></button><button aria-label="Nigeria example"></button><button aria-label="United States example"></button></div>
-    <div class="chips"><span class="chip">💬 #share-analysis</span><span class="chip">🏆 #share-wins</span><span class="chip">🎙️ voice notes</span><span class="chip">👥 groups</span></div>
+    <div class="chips"><span class="chip">#share-analysis</span><span class="chip">#share-wins</span><span class="chip">voice notes</span><span class="chip">groups</span></div>
     <div class="small" style="margin-top:10px">Illustrations of the app with example members. Ideas are graded automatically when the stop or target is hit - and Sigma says when it disagrees.</div>
   </div>
 </div></header>
 
+<section id="analysis"><div class="wrap">
+  <h2>Analysis tools that keep working after you place the trade</h2>
+  <p class="sub">Chart it, ask Sigma for a second opinion, practise it with paper money - and let Sigma keep an eye on the plan while you get on with your day.</p>
+  <div class="grid">
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-candle"/></svg></div><h3>Live charts, properly equipped</h3><p>Candles for forex, gold and crypto with moving averages, Bollinger Bands, RSI, MACD, Stochastic, ATR and Supertrend, plus trend lines, rays, Fibonacci and a measuring tool.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-sigma"/></svg></div><h3>Sigma's analysis on your chart</h3><p>Ask for an analysis and Sigma draws its entry, stop and targets on the chart along with the indicators it used - both sides of the trade, with the probability and why.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-bulb"/></svg></div><h3>Check your own trade plan</h3><p>Enter your idea and Sigma compares it with its own: same plan, same direction with different levels, or the opposite view - and shows you its levels if you want them.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-practice"/></svg></div><h3>Practice trading</h3><p>Paper-trade any analysis or your own plan with market, limit and stop orders. Close or cancel whenever you like - your record builds as you go.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-activity"/></svg></div><h3>Plan watch <span class="tier">GOLD · PLATINUM</span></h3><p>Sigma keeps watching your paper trades and tells you when the price action turns - so you can cancel an order or close a trade before a good plan goes bad.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-share"/></svg></div><h3>Share as an image <span class="tier">GOLD · PLATINUM</span></h3><p>Turn any of Sigma's analyses into a clean Pipdesk image card with the levels, R:R and probability, ready to post in your other groups.</p></div>
+  </div>
+
+  <div class="spot">
+    <div><h3>Plan watch: a second pair of eyes on every order</h3>
+      <p>A limit order can look perfect when you place it and wrong two hours later. Sigma checks your running paper trades every few minutes and tells you when:</p>
+      <ul><li>price ran most of the way to your target without filling your order, then started coming back</li>
+        <li>price broke through your stop level before the order filled</li>
+        <li>a trade that was well in profit is giving it back, or has closed through the 20 EMA</li>
+        <li>Sigma's fresh read of the market now points the other way</li></ul>
+      <p style="margin-top:10px">You get a notification and the warning appears on the trade. Nothing is closed for you - it's analysis, and the decision is always yours.
+        Gold covers trades from Sigma's analyses; Platinum adds your own trade plans.</p></div>
+    <div aria-label="Example plan watch notifications">
+      <div class="note"><div class="nh"><img src="/brand/favicon-48.png" alt="">Pipdesk · now</div>
+        <b>Plan watch: EURUSD BUY LIMIT - consider cancelling the order</b>
+        <span>Price moved most of the way to the target without filling and is now coming back - a fill now would likely be into a reversal, not the planned pullback.</span>
+        <div class="act"><i>Cancel order</i><i>Keep it</i></div></div>
+      <div class="note"><div class="nh"><img src="/brand/favicon-48.png" alt="">Pipdesk · 2h ago</div>
+        <b>Plan watch: XAUUSD BUY - consider closing the trade</b>
+        <span>The trade was up 1.4R and has given most of it back (now +0.2R) - momentum is reversing; consider closing or moving the stop to breakeven.</span></div>
+      <p class="small" style="margin:10px 2px 0">Example notifications. Analysis, not advice.</p></div>
+  </div>
+</div></section>
+
 <section id="features"><div class="wrap">
-  <h2>Everything a trader's community needs</h2>
+  <h2>A community that keeps score honestly</h2>
   <p class="sub">Not another signals channel. Pipdesk is a place to talk markets, share your work, learn from wins <i>and</i> losses, and prove your record.</p>
   <div class="grid">
-    <div class="card"><div class="i">💬</div><h3>Live rooms & channels</h3><p>Lounges for every market and session, each with channels to share analysis, setups, wins, failed setups, selfies and voice notes.</p></div>
-    <div class="card"><div class="i">👥</div><h3>Groups like Telegram</h3><p>Start a public or private group, pick its channels, and post group trades. Public groups are ranked by win rate, so people know before they join.</p></div>
-    <div class="card"><div class="i">💡</div><h3>Trade ideas, graded honestly</h3><p>Post a trade and it is paper-traded against real prices. No editing, no deleting live calls, spread included - wins and losses both count.</p></div>
-    <div class="card"><div class="i">🏆</div><h3>Verified profiles & badges</h3><p>Every trader's record is real: win rate, total R, streaks and a performance curve. Unlock badges like Hot hand, Sharpshooter and Trader of the month.</p></div>
-    <div class="card"><div class="i">Σ</div><h3>Sigma, your AI analyst</h3><p>Ask about any chart, send a screenshot, get both sides of the trade with three entry routes, probabilities and the news that matters.</p></div>
-    <div class="card"><div class="i">📡</div><h3>Market scan & alerts</h3><p>Sigma scans the majors, JPY pairs, gold, silver and crypto around the clock, and a demo account lets you practise without risking money.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-chat"/></svg></div><h3>Live rooms & channels</h3><p>Lounges for every market and session, each with channels to share analysis, setups, wins, failed setups and voice notes.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-users"/></svg></div><h3>Groups, ranked by results</h3><p>Start a public or private group and choose human moderators or Pipdesk's moderation robot. Public groups are ranked by their trades' win rate, so people know before they join.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-bulb"/></svg></div><h3>Trade ideas, graded honestly</h3><p>Post a trade and it is paper-traded against real prices. No editing, no deleting live calls, spread included - wins and losses both count.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-trophy"/></svg></div><h3>Verified profiles & badges</h3><p>Every trader's record is real: win rate, total R, streaks and a performance curve. Unlock badges like Hot hand, Sharpshooter and Trader of the month.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-shield"/></svg></div><h3>Safer by design</h3><p>Direct messages start as a request the other person must accept, a robot removes scam and spam links in the official groups, and every group shows a clear safety notice.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-radar"/></svg></div><h3>Market scan & alerts</h3><p>Sigma scans the majors, JPY pairs, gold, silver and crypto around the clock and posts the setups it finds - the same feed for every member.</p></div>
   </div>
 </div></section>
 
@@ -149,14 +197,15 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
     <div class="step"><b>Install or open</b><span>Tap Install - or use Pipdesk in any browser.</span></div>
     <div class="step"><b>Create your profile</b><span>Username, country, the markets you trade.</span></div>
     <div class="step"><b>Join the conversation</b><span>Rooms, channels and groups for your markets and sessions.</span></div>
-    <div class="step"><b>Build your record</b><span>Post ideas, get them graded, climb the leaderboard.</span></div>
+    <div class="step"><b>Analyse & practise</b><span>Chart it, check it with Sigma, paper-trade it, climb the leaderboard.</span></div>
   </div>
 </div></section>
 
 <section id="plans"><div class="wrap">
   <h2>Simple plans</h2>
-  <p class="sub">A subscription to the software. Sigma's market analysis is the same for everyone; plans add community access, posting limits and more use of the analysis tools.</p>
+  <p class="sub">A subscription to the software. Sigma's market scan is the same for everyone; Gold and Platinum add more analysis, plan watch on your trades, image cards, groups and more room in the community.</p>
   <div class="plans" id="plans_box"></div>
+  <details style="margin-top:18px"><summary>Compare every feature</summary><div class="cmpw" id="cmp_box"></div></details>
   <div class="paywhat"><b>What you pay for</b>
     <ul><li>Your subscription pays only for access to the Pipdesk software: the charts and analysis tools, Sigma (the AI analyst) and the community.</li>
       <li>Pipdesk <b>does not hold or accept client funds, does not take deposits for trading, does not execute trades for you, does not manage accounts and is not a broker</b>. You trade, if you choose to, with your own broker.</li>
@@ -168,12 +217,12 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
   <h2>Get the app</h2>
   <p class="sub">Pipdesk installs straight from this website - it opens full-screen like any app, sends notifications and stays up to date on its own.</p>
   <div class="install">
-    <div class="box"><h3>🤖 Android, Windows, Mac & Chromebook</h3>
+    <div class="box"><h3><svg class="ic"><use href="#i-laptop"/></svg> Android, Windows, Mac & Chromebook</h3>
       <p class="small">In Chrome, Edge or Samsung Internet:</p>
-      <button class="btn gold" data-install style="margin-top:6px">⬇ Install Pipdesk</button>
+      <button class="btn gold" data-install style="margin-top:6px"><svg class="ic"><use href="#i-download"/></svg> Install Pipdesk</button>
       <p class="small" id="inst_note">If nothing happens, open the browser menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>
       <div class="stores"><span class="store">Google Play - coming soon</span></div></div>
-    <div class="box"><h3>🍎 iPhone & iPad</h3>
+    <div class="box"><h3><svg class="ic"><use href="#i-phone"/></svg> iPhone & iPad</h3>
       <ol><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with an arrow).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Pipdesk from your Home Screen and allow notifications.</li></ol>
       <div class="stores"><span class="store">App Store - coming soon</span></div></div>
   </div>
@@ -185,10 +234,12 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
   <details><summary>Do you sell signals or manage money?</summary><p>No. Pipdesk is subscription software: plans pay for access to the software - the charts, the analysis tools and the community - never for trade calls. We don't hold client funds, take deposits, execute trades or act as a broker. Nobody on Pipdesk may sell signals or manage other people's money through the platform.</p></details>
   <details><summary>How are trade ideas graded?</summary><p>An idea "at market" opens at the live price when it is posted; a limit or stop idea only counts once price really reaches its entry. Ideas close at the stop or target (both inside one candle counts as a loss), the spread is charged, and live ideas can't be edited or deleted.</p></details>
   <details><summary>Which markets are covered?</summary><p>All major USD, EUR, GBP and JPY forex pairs, gold, silver and major crypto, on the M15, H1, H4 and D1 timeframes.</p></details>
-  <details><summary>Is it free?</summary><p>Yes - the Free plan includes the public rooms, trade ideas, the leaderboard, Sigma's market scan and a demo account. Gold and Platinum add more.</p></details>
+  <details><summary>Is it free?</summary><p>Yes - the Free plan includes the live charts with indicators and drawing tools, 5 Sigma analyses a day, practice trading, the public rooms, trade ideas, the leaderboard and Sigma's market scan. Gold and Platinum add more analysis, plan watch, image cards and groups.</p></details>
+  <details><summary>What is plan watch?</summary><p>After you paper-trade a plan, Sigma keeps checking it. If a limit or stop order runs toward the target without filling and then turns, breaks through the stop level first, or a running trade gives back its profit or Sigma's read flips, you get a notification suggesting you consider cancelling or closing. It never closes anything for you. Gold covers trades copied from Sigma's analyses; Platinum also covers your own trade plans.</p></details>
+  <details><summary>Can Sigma check my own trade idea?</summary><p>Yes. Enter your entry, stop and target and Sigma tells you whether it would take the same plan, the same direction with different levels, or the other side - with its own levels and reasons. It counts as one analysis on your plan's daily allowance and is not financial advice.</p></details>
   <details><summary>Who runs Pipdesk?</summary><p>Pipdesk is operated by Webpluse Insights, registered in South Africa and Nigeria. Contact us at <a href="mailto:info.pipdesk@gmail.com">info.pipdesk@gmail.com</a>.</p></details>
   <details><summary>How do I delete my account?</summary><p>In the app: Edit profile → Delete account. Or see <a href="/delete-account">how to delete your account</a>.</p></details>
-  <div class="risk" style="margin-top:20px">⚠️ <b>Risk warning:</b> Trading forex, metals, CFDs and crypto carries a high risk of losing money rapidly, especially with leverage. Most retail traders lose money. Past results - including graded ideas and leaderboards - do not guarantee future results. Only trade with money you can afford to lose. <a href="/risk">Read the full risk disclosure</a>.</div>
+  <div class="risk" style="margin-top:20px"><b>Risk warning:</b> Trading forex, metals, CFDs and crypto carries a high risk of losing money rapidly, especially with leverage. Most retail traders lose money. Past results - including graded ideas and leaderboards - do not guarantee future results. Only trade with money you can afford to lose. <a href="/risk">Read the full risk disclosure</a>.</div>
 </div></section>
 
 <footer><div class="wrap">
@@ -252,10 +303,14 @@ function loadPlans(q) {
     document.getElementById('curnote').textContent = 'Prices in US dollars, the same in every country.' + (d.plans[1].exact ? '' :
       ` Paystack charges the equivalent in ${c.currency} at the day's exchange rate (today ${c.monthly_text} for Gold) and your bank converts from your currency.`);
     document.getElementById('plans_box').innerHTML = d.plans.map(p => `<div class="plan ${p.id}">${p.id === 'gold' ? '<span class="pop">Most popular</span>' : ''}
-      <h3>${p.id === 'free' ? '🌱' : p.id === 'gold' ? '🥇' : '💎'} ${p.name}</h3><div class="small">${p.tagline}</div>
+      <h3>${p.name}</h3><div class="small">${p.tagline}</div>
       <div class="price">${p.id === 'free' ? 'Free' : p.monthly_text + ' <small>/month</small>'}</div>
       <div class="small">${p.id === 'free' ? 'forever' : 'or ' + p.yearly_text + ' a year'}</div>
+      ${p.id === 'gold' ? '<div class="plus">Everything in Free, plus</div>' : p.id === 'platinum' ? '<div class="plus">Everything in Gold, plus</div>' : ''}
       <ul>${p.card.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('');
+    const cell = v => v === true ? '<span class="y">✓</span>' : v === false ? '<span class="n">-</span>' : v;
+    if (d.features) document.getElementById('cmp_box').innerHTML = `<table class="cmpt"><thead><tr><th></th>${d.plans.map(p => `<th>${p.name}</th>`).join('')}</tr></thead>
+      <tbody>${d.features.map(f => `<tr><td>${f.label}</td>${f.values.map(v => `<td>${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   }).catch(() => {});
 }
 loadPlans('currency=USD');
