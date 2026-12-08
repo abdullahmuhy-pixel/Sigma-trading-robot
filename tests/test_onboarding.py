@@ -19,3 +19,10 @@ def test_steps_tick_off_from_real_activity():
     assert onboarding.status("m1")["show"] is False                     # all done: hidden
     assert onboarding.mark("m2", "dismissed")["show"] is False          # or dismissed
     assert onboarding.mark("m2", "bogus")["show"] is False
+
+
+def test_tour_flag():
+    db.connect(os.path.join(tempfile.mkdtemp(), "ob2.db"))
+    assert onboarding.status("m1")["tour_done"] is False
+    assert onboarding.mark("m1", "tour")["tour_done"] is True
+    assert onboarding.mark("m1", "dismissed")["tour_done"] is True        # still known after hiding the checklist

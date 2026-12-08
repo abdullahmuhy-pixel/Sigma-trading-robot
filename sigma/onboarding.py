@@ -15,7 +15,7 @@ STEPS = [
 def status(uid: str) -> dict:
     seen = db.kv_get(f"onboard:{uid}") or {}
     if seen.get("dismissed"):
-        return {"show": False, "steps": []}
+        return {"show": False, "steps": [], "tour_done": bool(seen.get("tour"))}
     done = {
         "chart": bool(seen.get("chart")),
         "analysis": bool(db.q1("SELECT 1 x FROM analyses WHERE user_id=? AND source!='manual' LIMIT 1", (uid,))),
@@ -24,12 +24,13 @@ def status(uid: str) -> dict:
                        or db.q1("SELECT 1 x FROM push_subs WHERE user_id=? LIMIT 1", (uid,))),
     }
     steps = [{"id": k, "title": t, "text": x, "go": go, "done": done[k]} for k, t, x, go in STEPS]
-    return {"show": not all(done.values()), "steps": steps, "done": sum(done.values()), "total": len(steps)}
+    return {"show": not all(done.values()), "steps": steps, "done": sum(done.values()), "total": len(steps),
+            "tour_done": bool(seen.get("tour"))}
 
 
 def mark(uid: str, what: str) -> dict:
     seen = db.kv_get(f"onboard:{uid}") or {}
-    if what in ("chart", "dismissed"):
+    if what in ("chart", "dismissed", "tour"):
         seen[what] = True
         db.kv_set(f"onboard:{uid}", seen)
     return status(uid)

@@ -141,6 +141,17 @@ def community_js():
     return FileResponse(STATIC / "community.js", media_type="application/javascript")
 
 
+# the app's other scripts (one route for all of them; only these names are served)
+APP_SCRIPTS = {"practice.js", "chart-tools.js", "indicators.js", "share-card.js", "dm.js", "tour.js"}
+
+
+@app.get("/js/{name}")
+def app_script(name: str):
+    if name not in APP_SCRIPTS:
+        raise HTTPException(404, "not found")
+    return FileResponse(STATIC / name, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/session.js")
 def session_js():
     return FileResponse(STATIC / "session.js", media_type="application/javascript")
