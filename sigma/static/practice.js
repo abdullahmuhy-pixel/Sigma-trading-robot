@@ -78,6 +78,8 @@
 
   // ---------------------------------------------------------------- ticket
   async function openTicket(symbol, name) {
+    mount();                                       // the ticket is built with the Practice section - make sure it exists
+    if (!$('#ptk')) { toast('The trade ticket is still loading - try again in a moment'); return; }
     $('#ptk').classList.add('on'); $('#tk_msg').textContent = ''; $('#tk_rev').innerHTML = ''; S.rev = null;
     if (symbol) setSymbol(symbol, name);
     else if (!S.symbol) { const cur = ($('#sym') || {}).value; if (cur) setSymbol(cur, ($('#symname') || {}).textContent || cur); }
