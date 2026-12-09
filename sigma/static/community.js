@@ -416,6 +416,91 @@
     if (location.hash !== '#community') location.hash = '#community';
   }
   async function refresh() { if (C.loaded) { await loadRooms(); drawRooms(); } }
-  window.SigmaCommunity = { init, open: openGroup, refresh };
+  // ---------------- share a Sigma analysis into a room or one of your groups (from the analysis card)
+  const fmt = x => x == null ? '-' : (+x < 10 ? (+x).toFixed(5) : (+x).toFixed(2));
+  function analysisText(a, note) {
+    const rr = a.stop_loss && a.entry ? Math.abs(a.take_profit - a.entry) / Math.abs(a.entry - a.stop_loss) : null;
+    return [note ? note.trim() + '\n' : '',
+      `Sigma's analysis: ${a.order_type} ${a.symbol} ${a.timeframe}${a.setup_type ? ' - ' + a.setup_type : ''}`,
+      `Entry ${fmt(a.entry)} · Stop ${fmt(a.stop_loss)} · Target ${fmt(a.take_profit)}${rr ? ` (${rr.toFixed(1)}R)` : ''}`,
+      `P(win) ${a.p_win_calibrated != null ? Math.round(a.p_win_calibrated * 1000) / 10 + '%' : '-'} · ${a.is_signal ? 'confirmed signal' : 'lean only, not a signal'}`,
+      'Analysis, not financial advice.'].join('\n').trim().slice(0, 1900);
+  }
+  async function ensure() {
+    if (C.sb && C.all && C.all.length) return true;
+    const { sb, session } = await Sigma.ready;
+    if (!sb || !session) return false;
+    C.sb = sb; C.me = session.user.id;
+    const me = await Sigma.me(); C.owner = !!(me && me.owner); C.staff = C.owner || ['admin', 'moderator'].includes(me && me.role);
+    let plan = C.staff ? 'platinum' : ((me && me.plan) || 'free');
+    if (plan !== 'free' && me.plan_until && me.plan_until * 1000 < Date.now()) plan = 'free';
+    C.rank = RANK[plan];
+    return await loadRooms();
+  }
+  function targets() {
+    // places you can post: lounges, sessions, official groups and the groups you belong to - each one's #share-analysis
+    // channel if it has one, otherwise its chat
+    const tops = C.all.filter(r => !r.parent_id && r.kind !== 'channel' && !locked(r) && !r._preview &&
+      (r.kind !== 'group' || C.roles[r.id] || (r.official && C.staff)) && (r.kind === 'group' || r.kind === 'lounge' || r.kind === 'session' || r.kind === 'market'));
+    const order = r => r.kind === 'group' && !r.official ? 0 : r.kind === 'group' ? 1 : r.kind === 'lounge' ? 2 : 3;
+    return tops.sort((x, y) => order(x) - order(y) || (x.sort || 0) - (y.sort || 0)).map(r => {
+      const ch = C.all.find(c => c.parent_id === r.id && c.channel_type === 'analysis' && !c.locked);
+      const label = r.kind === 'group' && !r.official ? (r.visibility === 'private' ? 'Private group' : 'Public group') : r.kind === 'group' ? 'Official group' : r.kind === 'lounge' ? 'Lounge' : 'Session';
+      return { id: (ch || r).id, name: r.name, icon: r.icon, label, chan: ch ? '#' + ch.name : 'chat' };
+    });
+  }
+  async function shareOpen(a) {
+    let m = $('#cshm');
+    if (!m) {
+      document.body.insertAdjacentHTML('beforeend', `<div id="cshm" class="modal"><div class="card indc">
+        <div class="tkh"><b style="font-size:17px">Share to the community</b><button class="ghost" id="csh_x" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
+        <div id="csh_b"></div></div></div>`);
+      m = $('#cshm');
+      m.onclick = e => { if (e.target === m || e.target.closest('#csh_x')) m.classList.remove('on'); };
+    }
+    m.classList.add('on'); $('#csh_b').innerHTML = '<p class="muted small">Loading your rooms and groups…</p>';
+    let ok = false;
+    try { ok = await ensure(); } catch (e) { ok = false; }
+    if (!ok) { $('#csh_b').innerHTML = '<p class="muted small">The community isn\'t open for your account yet.</p>'; return; }
+    let ack = false; try { ack = (await api('/api/safety')).ack; } catch (e) { }
+    if (!ack) {
+      m.classList.remove('on');
+      if (!(await window.safetyGate('the Pipdesk community', 'Continue'))) return;
+      post('/api/safety', {}).catch(() => { }); m.classList.add('on');
+    }
+    const T = targets(), img = C.rank >= 1 && !!window.PDShare;
+    if (!T.length) { $('#csh_b').innerHTML = '<p class="muted small">No rooms you can post in yet. Join a group from Community → Groups.</p>'; return; }
+    $('#csh_b').innerHTML = `<div class="cshprev"><pre>${esc(analysisText(a, ''))}</pre>${img ? '<span class="muted small">+ the Pipdesk image card</span>' : '<span class="muted small">Gold and Platinum also attach the Pipdesk image card.</span>'}</div>
+      <label class="small muted" style="display:block;margin-top:10px">Add a comment (optional)<textarea id="csh_note" rows="2" maxlength="300" placeholder="e.g. Watching this into London open"></textarea></label>
+      <div class="grp">Post to</div><div class="cshlist">${T.map((t, i) => `<label class="cshrow"><input type="radio" name="csh_t" value="${esc(t.id)}" ${i ? '' : 'checked'}><span><b>${esc(t.name)}</b><small>${esc(t.label)} · ${esc(t.chan)}</small></span></label>`).join('')}</div>
+      <p class="muted small" style="margin:8px 0 0">Everyone in that room will see it. Never ask for or send money to anyone.</p>
+      <button id="csh_go" style="width:100%;margin-top:10px">Share</button>`;
+    $('#csh_go').onclick = async () => {
+      const room = (m.querySelector('input[name=csh_t]:checked') || {}).value; if (!room) return;
+      const b = $('#csh_go'); b.disabled = true; b.textContent = 'Sharing…';
+      const row = { room_id: room, body: analysisText(a, $('#csh_note').value) };
+      try {
+        if (img) {
+          const cv = await PDShare.draw(a, ((window.pdProf && pdProf()) || {}).username || '');
+          const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+          const path = `${room}/${C.me}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`;
+          const { error: up } = await C.sb.storage.from('chat-media').upload(path, blob, { contentType: 'image/png', upsert: false });
+          if (!up) Object.assign(row, { attachment_path: path, attachment_type: 'image' });
+        }
+        const { error } = await C.sb.from('messages').insert(row);
+        if (error) throw error;
+        m.classList.remove('on');
+        const t = T.find(x => x.id === room);
+        toast(`Shared to ${esc(t ? t.name : 'the community')} - <a href="#community" id="csh_open">open it</a>`);
+        C.want = room; if (C.room && C.room.id === room && C.loaded) openRoom(room);
+        setTimeout(() => { const o = document.getElementById('csh_open'); if (o) o.onclick = () => { C.want = room; }; }, 50);
+      } catch (e) {
+        b.disabled = false; b.textContent = 'Share';
+        toast(esc(/Slow down/.test(e.message || '') ? 'Slow down - max 5 messages in 10 seconds.' :
+          /row-level security/.test(e.message || '') ? 'You can\'t post there right now - it may be admins-only, or you\'re paused after moderation removals.' : (e.message || 'Could not share')));
+      }
+    };
+  }
+  window.SigmaCommunity = { init, open: openGroup, refresh, share: shareOpen };
   if (location.hash === '#community') init();
 })();
