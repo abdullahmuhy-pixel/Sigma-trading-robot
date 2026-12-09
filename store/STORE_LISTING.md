@@ -1,7 +1,7 @@
 # Pipdesk - app store kit
 
 Everything needed to publish Pipdesk on **Google Play** and the **Apple App Store**.
-Website: your Pipdesk address (now https://sigma-trading-robot.onrender.com, later your own domain) · Support: info.pipdesk@gmail.com
+Website: your Pipdesk address (now https://pipdesk.onrender.com, later your own domain) · Support: info.pipdesk@gmail.com
 Publisher: Webpluse Insights
 
 ---
