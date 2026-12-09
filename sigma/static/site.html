@@ -37,6 +37,9 @@ nav.top .wrap{display:flex;align-items:center;gap:22px;height:64px}
 h1{font-size:clamp(36px,5.4vw,60px);line-height:1.05;letter-spacing:-.03em;margin:18px 0 16px;font-weight:800}
 h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{color:var(--dim);font-size:19px;max-width:560px}
+.hpts{list-style:none;padding:0;margin:20px 0 4px;display:grid;gap:12px;max-width:560px}.hpts li{display:flex;gap:12px;align-items:flex-start}
+.hpts .ic{flex:none;width:36px;height:36px;padding:8px;border-radius:10px;background:#f5b83d14;color:var(--gold)}
+.hpts span{color:var(--dim);font-size:15px;line-height:1.45}.hpts b{display:block;color:var(--text);font-size:16px}
 .cta{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 14px}.small{font-size:13.5px;color:var(--dim)}
 .mock{background:linear-gradient(180deg,var(--panel),#0d131c);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 30px 80px #0008}
 .mock .tag{font:600 11px var(--mono);color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
@@ -119,9 +122,14 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
 
 <header class="hero"><div class="wrap">
   <div>
-    <span class="eyebrow">● Forex · Gold · Crypto</span>
+    <span class="eyebrow">● Trading community · Forex · Gold · Crypto</span>
     <h1>Where traders meet <em>as a tribe.</em></h1>
-    <p class="lead">Market charting and analysis software for forex, gold and crypto traders: live charts with indicators and drawing tools, rooms and groups, trade ideas graded against real prices, verified track records - and Sigma, an AI analyst on call whenever you need a second look at a chart.</p>
+    <p class="lead">Talk markets with other traders in live rooms, start or join a group, and share trade ideas that are graded against real prices - with pro charts, practice trading and Sigma, an AI analyst, built in.</p>
+    <ul class="hpts">
+      <li><svg class="ic"><use href="#i-chat"/></svg><span><b>Live rooms & channels</b>for every market and session - analysis, setups, wins and lessons</span></li>
+      <li><svg class="ic"><use href="#i-users"/></svg><span><b>Groups ranked by results</b>public or private, run by you - ranked by their trades' real win rate</span></li>
+      <li><svg class="ic"><use href="#i-trophy"/></svg><span><b>Track records you can trust</b>every trade graded automatically - no edits, no deleted losses</span></li>
+    </ul>
     <div class="cta"><button class="btn gold" data-install><svg class="ic"><use href="#i-download"/></svg> Install PipsTribe - free</button><a class="btn ghost" href="/app/login?mode=up">Join in your browser</a></div>
     <div class="small">Android, iPhone, iPad, laptop and desktop. Free plan forever. No card needed.</div>
   </div>
