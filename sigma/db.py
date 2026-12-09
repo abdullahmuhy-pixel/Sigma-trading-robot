@@ -183,6 +183,12 @@ CREATE TABLE IF NOT EXISTS idea_reposts (
     PRIMARY KEY (idea_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS ix_idea_reposts_time ON idea_reposts(created_at);
+-- who follows whom (Instagram-style, one-way, no approval)
+CREATE TABLE IF NOT EXISTS follows (
+    follower TEXT NOT NULL, followee TEXT NOT NULL, created_at REAL NOT NULL,
+    PRIMARY KEY (follower, followee)
+);
+CREATE INDEX IF NOT EXISTS ix_follows_followee ON follows(followee, created_at);
 
 CREATE TABLE IF NOT EXISTS price_alerts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

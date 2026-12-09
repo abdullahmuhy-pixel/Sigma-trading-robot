@@ -166,6 +166,8 @@ def create(user_id: str, data: dict) -> dict:
     members.spawn(sigma_read, row["id"])
     if room:
         members.spawn(announce, row, "new")
+    from . import follows
+    members.spawn(follows.notify_followers, row)
     return row
 
 
@@ -448,9 +450,19 @@ def _public_rooms() -> list[str]:
 
 
 def feed(viewer: str | None, *, user_id: str | None = None, symbol: str | None = None, status: str | None = None,
-         before: int | None = None, limit: int = 30, room: str | None = None) -> list[dict]:
+         before: int | None = None, limit: int = 30, room: str | None = None, following: bool = False) -> list[dict]:
     where, args = ["hidden=0", "status<>'withdrawn'"], []
-    if room:                  # one group's trades (the caller checked the viewer may see the group)
+    fids: list[str] = []
+    if following:             # ideas from the traders the viewer follows (+ their public-group trades)
+        from . import follows
+        fids = follows.ids_following(viewer) if viewer else []
+        if not fids:
+            return []
+        pub = _public_rooms()
+        where.append("(room_id IS NULL" + (f" OR room_id IN ({','.join('?' * len(pub))}))" if pub else ")"))
+        args.extend(pub)
+        where.append(f"user_id IN ({','.join('?' * len(fids))})"); args.extend(fids)
+    elif room:                  # one group's trades (the caller checked the viewer may see the group)
         where.append("room_id=?"); args.append(room)
     elif user_id:             # a trader's profile: their ideas + their trades in PUBLIC groups
         pub = _public_rooms()
@@ -480,7 +492,7 @@ def feed(viewer: str | None, *, user_id: str | None = None, symbol: str | None =
             b = db.q1("SELECT created_at FROM ideas WHERE id=?", (before,))
             newest = b["created_at"] if b else None
         oldest = rows[-1]["created_at"] if len(rows) == limit else 0
-        reps = social.reposts_between(newest, oldest, user_id=user_id)
+        reps = social.reposts_between(newest, oldest, user_id=fids if following else user_id)
         need = {r["idea_id"] for r in reps} - {r["id"] for r in rows}
         if need:
             pub = set(_public_rooms())
@@ -567,7 +579,8 @@ def profile_page(p: dict, viewer: str | None) -> dict:
     live = live_accounts.public(uid)
     from . import practice
     prac = practice.public(uid)
-    return {"profile": clean, "all_time": stats(rows), "last_30d": stats(month), "live": live, "practice": prac,
+    from . import follows
+    return {"profile": clean, "follow": follows.summary(viewer, uid), "all_time": stats(rows), "last_30d": stats(month), "live": live, "practice": prac,
             "streak": {"best": best, "current": current},
             "curve": badges.curve(uid), "badges": badges.for_user(uid, p, owned, top10, live),
             "groups": gl, "ideas": feed(viewer, user_id=uid, limit=30)}

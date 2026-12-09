@@ -1074,14 +1074,14 @@ class IdeaIn(BaseModel):
 
 @app.get("/api/ideas")
 def ideas_feed(request: Request, symbol: str | None = None, status: str | None = None, mine: bool = False,
-               before: int | None = None, room: str | None = None):
+               before: int | None = None, room: str | None = None, following: bool = False):
     from . import groups, ideas
     uid = _viewer(request)
     if room:      # a group's trades: public groups for everyone, private ones for members only
         _group_call(groups.detail, getattr(request.state, "user", None), room)
     try:
         return ideas.feed(uid, user_id=uid if mine else None, symbol=symbol or None, status=status,
-                          before=before, room=room)
+                          before=before, room=room, following=following)
     except Exception as e:
         raise HTTPException(400, str(e))
 
@@ -1200,6 +1200,38 @@ def trader_page(username: str, request: Request):
     if not t:
         raise HTTPException(404, "No trader with that username.")
     return t
+
+
+def _follow(fn, *a):
+    from . import follows
+    try:
+        return fn(*a)
+    except follows.FollowError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/traders/{username}/follow")
+def trader_follow(username: str, request: Request):
+    from . import follows
+    return _follow(follows.toggle, _me(request), username)
+
+
+@app.get("/api/traders/{username}/followers")
+def trader_followers(username: str, request: Request, before: float | None = None):
+    from . import follows
+    return _follow(follows.people, username, "followers", _viewer(request), before)
+
+
+@app.get("/api/traders/{username}/following")
+def trader_following(username: str, request: Request, before: float | None = None):
+    from . import follows
+    return _follow(follows.people, username, "following", _viewer(request), before)
+
+
+@app.get("/api/people/suggested")
+def people_suggested(request: Request):
+    from . import follows
+    return {"people": follows.suggestions(_viewer(request))}
 
 
 @app.get("/api/leaderboard")

@@ -16,8 +16,7 @@
   function badge(a) {
     if (a.role === 'admin') return '<span class="bdg adm">admin</span>';
     if (a.role === 'moderator') return '<span class="bdg mod">mod</span>';
-    return (a.is_verified ? '<span class="bdg ver">✓</span>' : '') +
-      (a.plan === 'gold' ? '<span class="bdg pg" title="Gold member">🥇</span>' : a.plan === 'platinum' ? '<span class="bdg pp" title="Platinum member">💎</span>' : '');
+    return (window.pdSeal ? pdSeal(a) : '') + (a.is_verified && !['gold', 'platinum'].includes(a.plan) ? '<span class="bdg ver">✓</span>' : '');
   }
   function av(a, cls = 'xs') {
     const st = a.avatar_url ? `style="background-image:url('${esc(a.avatar_url)}')"` : '';
@@ -81,6 +80,7 @@
     const q = new URLSearchParams();
     if (I.filter === 'live' || I.filter === 'closed') q.set('status', I.filter);
     if (I.filter === 'mine') q.set('mine', 'true');
+    if (I.filter === 'following') q.set('following', 'true');
     if (I.symbol) q.set('symbol', I.symbol);
     const last = [...I.items].reverse().find(x => x.cursor);
     if (more && last) q.set('before', last.cursor);
@@ -88,11 +88,62 @@
     try { rows = await api('/api/ideas?' + q); } catch (e) { $('#id_list').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
     I.items = more ? I.items.concat(rows) : rows;
     I.more = rows.filter(x => x.cursor).length === 30;
-    $('#id_list').innerHTML = I.items.length ? I.items.map(card).join('') + (I.more ? '<button class="ghost more" id="id_more">Load more</button>' : '')
-      : `<div class="box empty"><h4>No ideas here yet</h4><p class="muted">Share your first trade idea. Sigma adds its own read and grades
+    const fol = I.filter === 'following' && !more;
+    const sug = fol ? await suggestBox(!I.items.length) : '';
+    $('#id_list').innerHTML = sug + (I.items.length ? I.items.map(card).join('') + (I.more ? '<button class="ghost more" id="id_more">Load more</button>' : '')
+      : fol ? '' : `<div class="box empty"><h4>No ideas here yet</h4><p class="muted">Share your first trade idea. Sigma adds its own read and grades
          every idea automatically when it hits the stop or the target - that's how your verified track record builds up.</p>
-         <button id="id_new2">+ Post an idea</button></div>`;
+         <button id="id_new2">+ Post an idea</button></div>`);
   }
+  // ---------------- following: follow buttons, follower lists, suggested traders
+  function followLabel(x) { return x.i_follow ? 'Following' : x.follows_me ? 'Follow back' : 'Follow'; }
+  function fbtn(x) {
+    if (!I.me || x.me || x.id === I.me) return '';
+    return `<button class="fbtn ${x.i_follow ? 'ghost' : ''}" data-fu="${esc(x.username)}" data-fm="${x.follows_me ? 1 : ''}">${followLabel(x)}</button>`;
+  }
+  async function follow(btn) {
+    const u = btn.dataset.fu;
+    if (!I.me) { toast('Sign in to follow traders'); return; }
+    if (btn.classList.contains('ghost') && btn.textContent === 'Following' && !confirm(`Unfollow @${u}?`)) return;
+    btn.disabled = true;
+    try {
+      const x = await post(`/api/traders/${encodeURIComponent(u)}/follow`, {});
+      document.querySelectorAll(`.fbtn[data-fu="${CSS.escape(u)}"]`).forEach(b => {
+        b.classList.toggle('ghost', x.i_follow); b.textContent = followLabel({ i_follow: x.i_follow, follows_me: !!b.dataset.fm }); });
+      if (P.d && P.d.profile.username === u) { P.d.follow = { ...P.d.follow, ...x }; const n = $('#pf_nfr'); if (n) n.textContent = x.followers; }
+      if (x.i_follow) toast(`Following @${esc(u)} - their new ideas will show in your Following feed`);
+    } catch (e) { toast(esc(e.message)); }
+    btn.disabled = false;
+  }
+  function personRow(x, extra = '') {
+    return `<div class="prow">${av(x, 'sm')}<a href="#" class="tlink nm" data-u="${esc(x.username)}"><b>${esc(x.display_name || x.username)}</b> ${badge(x)} ${flag(x.country)}
+      <span class="muted small">@${esc(x.username)}${extra ? ' · ' + extra : ''}</span></a>${fbtn(x)}</div>`;
+  }
+  async function suggestBox(empty) {
+    let ppl = [];
+    try { ppl = (await api('/api/people/suggested')).people || []; } catch (e) { /* not signed in */ }
+    const head = empty ? `<div class="box empty"><h4>Your Following feed is empty</h4><p class="muted">Follow traders and their new ideas and reposts show up here -
+      and you get a notification when they post. Start with the ones below, or tap any name in the community.</p></div>` : '';
+    if (!ppl.length) return head;
+    return head + `<div class="box sugg"><h4>Traders to follow</h4><div class="srow">${ppl.map(x => `<div class="scard">${av(x, 'md')}
+      <a href="#" class="tlink" data-u="${esc(x.username)}"><b>${esc(x.display_name || x.username)}</b> ${badge(x)}</a>
+      <span class="muted small">@${esc(x.username)}</span><span class="small">${esc(x.why)}</span>${fbtn(x)}</div>`).join('')}</div></div>`;
+  }
+  async function followList(u, which, more) {
+    let m = $('#flm');
+    if (!m) {
+      document.body.insertAdjacentHTML('beforeend', `<div id="flm" class="modal"><div class="card"><div class="tkh"><b style="font-size:17px" id="fl_t"></b><button class="ghost" id="fl_x" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div><div id="fl_b"></div></div></div>`);
+      m = $('#flm'); m.addEventListener('click', e => { if (e.target === m || e.target.closest('#fl_x')) m.classList.remove('on'); });
+    }
+    if (!more) { F.u = u; F.which = which; F.rows = []; F.next = null; $('#fl_t').textContent = which === 'followers' ? 'Followers' : 'Following'; $('#fl_b').innerHTML = '<p class="muted">Loading…</p>'; m.classList.add('on'); }
+    let d;
+    try { d = await api(`/api/traders/${encodeURIComponent(u)}/${which}` + (more && F.next ? `?before=${F.next}` : '')); }
+    catch (e) { $('#fl_b').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
+    F.rows = F.rows.concat(d.people.filter(x => !blocked().has(x.id))); F.next = d.next;
+    $('#fl_b').innerHTML = F.rows.length ? F.rows.map(x => personRow(x)).join('') + (F.next ? '<button class="ghost more" id="fl_more">Load more</button>' : '')
+      : `<p class="muted">${which === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</p>`;
+  }
+  const F = { u: null, which: null, rows: [], next: null };
 
   async function marketsList() {
     if (!I.markets) I.markets = await api('/api/ideas/markets').catch(() => ({ markets: [], timeframes: ['M15', 'H1', 'H4', 'D1'] }));
@@ -298,7 +349,10 @@
   document.addEventListener('click', async e => {
     const t = e.target;
     const tl = t.closest('.tlink');
-    if (tl) { e.preventDefault(); if (!tl.dataset.u) return; ['#gview', '#trd'].forEach(m => $(m) && $(m).classList.remove('on')); location.hash = '#@' + tl.dataset.u; return; }
+    if (tl) { e.preventDefault(); if (!tl.dataset.u) return; ['#gview', '#trd', '#flm', '#ithm'].forEach(m => $(m) && $(m).classList.remove('on')); location.hash = '#@' + tl.dataset.u; return; }
+    const fb = t.closest('.fbtn'); if (fb) { e.preventDefault(); e.stopPropagation(); return follow(fb); }
+    const fl = t.closest('[data-fl]'); if (fl) { e.preventDefault(); return followList(fl.dataset.flu, fl.dataset.fl); }
+    if (t.id === 'fl_more') return followList(F.u, F.which, true);
     const pt = t.closest('.ptabs button'); if (pt) return profTab(pt.dataset.pt);
     const pg = t.closest('.pgroup'); if (pg) { e.preventDefault(); if (window.SigmaGroups) SigmaGroups.open(pg.dataset.g); return; }
     const f = t.closest('#id_filters button'); if (f) { I.filter = f.dataset.f; drawFilters(); return load(false); }
@@ -370,8 +424,11 @@
     $('#ptitle').textContent = '@' + p.username;
     box.innerHTML = `<div class="phead">${av(p, 'lg')}<div class="who"><h2>${esc(p.display_name || p.username)} ${badge(p)} ${flag(p.country)}</h2>
         <div class="muted">@${esc(p.username)}${p.experience ? ' · ' + esc(p.experience) : ''}${p.joined ? ' · joined ' + new Date(p.joined).toLocaleDateString([], { month: 'short', year: 'numeric' }) : ''}</div>
+        <div class="pstats"><span><b>${d.all_time.ideas}</b> ideas</span><a href="#" data-fl="followers" data-flu="${esc(p.username)}"><b id="pf_nfr">${d.follow.followers}</b> followers</a>
+          <a href="#" data-fl="following" data-flu="${esc(p.username)}"><b>${d.follow.following}</b> following</a>${d.follow.follows_me ? '<span class="pill">Follows you</span>' : ''}</div>
         <div class="bstrip">${earned.slice(0, 8).map(b => `<span title="${esc(b.name)}">${b.icon}</span>`).join('')}${earned.length > 8 ? `<span class="muted small">+${earned.length - 8}</span>` : ''}</div></div>
-        ${self ? '<button class="ghost" id="pf_edit_me">Edit profile</button>' : I.me ? `<button id="pf_dm" data-uid="${esc(p.id)}">Message</button><button class="ghost" id="pf_block" data-uid="${esc(p.id)}">${blocked().has(p.id) ? 'Unblock' : 'Block'}</button>` : ''}</div>
+        </div>
+      <div class="pacts">${self ? '<button class="ghost" id="pf_edit_me">Edit profile</button>' : I.me ? `${fbtn({ ...d.follow, id: p.id, username: p.username })}<button class="ghost" id="pf_dm" data-uid="${esc(p.id)}">Message</button><button class="ghost" id="pf_block" data-uid="${esc(p.id)}">${blocked().has(p.id) ? 'Unblock' : 'Block'}</button>` : ''}</div>
       ${p.bio ? `<p class="pbio">${esc(p.bio)}</p>` : ''}
       ${(p.markets || []).length ? `<div class="chips">${p.markets.map(m => `<span class="pill">${esc(m)}</span>`).join('')}</div>` : ''}
       <div class="chips ptabs"><button class="tfb" data-pt="overview">Overview</button><button class="tfb" data-pt="ideas">Ideas (${d.all_time.ideas})</button>
@@ -454,7 +511,7 @@
     catch (e) { $('#ith_b').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
     I.one = t;
     const row = c => `<div class="cmt" data-c="${c.id}">${av(c.author)}<div class="b"><div><a href="#" class="tlink" data-u="${esc(c.author.username)}"><b>${esc(c.author.display_name || c.author.username)}</b></a> ${badge(c.author)}
-      <span class="muted small">@${esc(c.author.username)} · ${ago(c.created_at)}</span>${c.can_delete ? '<button class="x" data-cdel="' + c.id + '">Delete</button>' : ''}</div><p>${esc(c.body)}</p></div></div>`;
+      <span class="muted small">@${esc(c.author.username)} · ${ago(c.created_at)}</span>${c.can_delete ? '<button class="x" data-cdel="' + c.id + '">Delete</button>' : ''}</div><p>${esc(c.body).replace(/(^|[^\w@])@([A-Za-z0-9_]{3,30})/g, '$1<a href="#" class="tlink ment" data-u="$2">@$2</a>')}</p></div></div>`;
     $('#ith_b').innerHTML = card(t) + `<div class="cmts"><div class="grp">${cs.comments.length ? cs.comments.length + ' comment' + (cs.comments.length > 1 ? 's' : '') : 'No comments yet - start the conversation'}</div>
       <div id="ith_list">${cs.comments.map(row).join('')}</div></div>
       ${I.me ? `<div class="cmtnew"><textarea id="ith_txt" maxlength="500" rows="1" placeholder="Add a comment - your read, a question, a level…"></textarea><button id="ith_send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></button></div>

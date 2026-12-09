@@ -9,7 +9,7 @@
     PipsTribe isn't liable for any loss. Report anyone who asks.</p></div></div>`;
   const when = ts => { const d = new Date(ts), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString([], { day: 'numeric', month: 'short' }); };
   const av = p => `<div class="av xs" ${p && p.avatar_url ? `style="background-image:url('${esc(p.avatar_url)}')"` : ''}>${p && p.avatar_url ? '' : esc(((p && (p.display_name || p.username)) || '?').slice(0, 1).toUpperCase())}</div>`;
-  const nm = p => esc((p && (p.display_name || p.username)) || 'member');
+  const nm = p => esc((p && (p.display_name || p.username)) || 'member') + (window.pdSeal ? pdSeal(p) : '');
 
   async function ready() {
     if (D.sb) return true;
@@ -26,7 +26,7 @@
   }
   async function profiles(ids) {
     const need = [...new Set(ids)].filter(x => x && !D.profiles[x]);
-    if (need.length) { const { data } = await D.sb.from('profiles').select('id,username,display_name,avatar_url,role,is_verified').in('id', need); (data || []).forEach(p => { D.profiles[p.id] = p; }); }
+    if (need.length) { const { data } = await D.sb.from('profiles').select('id,username,display_name,avatar_url,role,is_verified,plan,plan_until').in('id', need); (data || []).forEach(p => { D.profiles[p.id] = p; }); }
   }
   async function refresh() {
     if (!D.sb) return;

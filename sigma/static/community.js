@@ -20,8 +20,7 @@
     return (p.is_verified ? '<span class="bdg ver">✓</span>' : '') + planBadge(p);
   }
   function planBadge(p) {
-    if (!p || !['gold', 'platinum'].includes(p.plan) || (p.plan_until && new Date(p.plan_until) < new Date())) return '';
-    return p.plan === 'gold' ? '<span class="bdg pg" title="Gold member">🥇</span>' : '<span class="bdg pp" title="Platinum member">💎</span>';
+    return window.pdSeal ? pdSeal(p) : '';
   }
 
   async function profilesFor(ids) {

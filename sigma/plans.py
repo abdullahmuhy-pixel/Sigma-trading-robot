@@ -74,7 +74,8 @@ FEATURES = [
     ("Trade ideas you can post a day", "2", "10", "25"),
     ("Sigma grades your ideas + verified track record", True, True, True),
     ("Create your own groups", False, "1 public", "Up to 3, public or private"),
-    ("Profile badge", False, "Gold", "Platinum"),
+    ("Follow traders, build followers, Following feed, comments and reposts", True, True, True),
+    ("Verified seal next to your name everywhere", False, "Gold seal", "Platinum seal"),
 ]
 
 # The selling points on each plan card (the full comparison table is FEATURES).
@@ -92,7 +93,7 @@ CARDS = {
              "Ask Sigma 25 times a day - send it your chart screenshots",
              "Share Sigma's analyses as PipsTribe image cards",
              "Create a public group, and join the Members lounge",
-             "Post 10 trade ideas a day, with a Gold badge",
+             "Post 10 trade ideas a day, with a gold seal next to your name",
              "Full breakdown of your results: by session, order type, side and Sigma vs your own plans",
              "PDF reports of your demo trades"],
     "platinum": ["Plan watch on every paper trade - Sigma's analyses and your own trade plans",
@@ -102,7 +103,7 @@ CARDS = {
                  "Up to 3 groups, public or private",
                  "The Platinum desk and the weekly market outlook every Sunday",
                  "Verified live MT5 account: your real results on your profile",
-                 "Post 25 trade ideas a day, with a Platinum badge"],
+                 "Post 25 trade ideas a day, with the blue Platinum seal next to your name"],
 }
 
 

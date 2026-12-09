@@ -136,7 +136,9 @@ def comment(viewer: dict, idea_id: int, body: str) -> dict:
     cid = db.insert("idea_comments", {"idea_id": idea_id, "user_id": uid, "body": body, "created_at": time.time()})
     _count(idea_id)
     _tell(t, uid, "comment", body)
-    return {"id": cid}
+    from . import follows
+    told = follows.mention(uid, t, body, can_see)
+    return {"id": cid, "mentioned": told}
 
 
 def delete_comment(viewer: dict, comment_id: int) -> dict:
@@ -180,12 +182,15 @@ def repost(viewer: dict, idea_id: int, note: str | None = None) -> dict:
     return {"reposted": True, "reposts": db.q1("SELECT reposts FROM ideas WHERE id=?", (idea_id,))["reposts"]}
 
 
-def reposts_between(newest: float | None, oldest: float, user_id: str | None = None, limit: int = 60) -> list[dict]:
+def reposts_between(newest: float | None, oldest: float, user_id=None, limit: int = 60) -> list[dict]:
     """Reposts made in a time window (for weaving into a feed page), optionally only by one member."""
     where, args = ["r.created_at>=?"], [oldest]
     if newest is not None:
         where.append("r.created_at<?"); args.append(newest)
-    if user_id:
+    if isinstance(user_id, (list, tuple, set)):
+        ids = list(user_id) or [""]
+        where.append(f"r.user_id IN ({','.join('?' * len(ids))})"); args.extend(ids)
+    elif user_id:
         where.append("r.user_id=?"); args.append(user_id)
     return db.q("SELECT r.idea_id, r.user_id, r.note, r.created_at FROM idea_reposts r JOIN ideas i ON i.id=r.idea_id "
                 f"WHERE {' AND '.join(where)} AND i.hidden=0 AND i.status<>'withdrawn' ORDER BY r.created_at DESC LIMIT ?",

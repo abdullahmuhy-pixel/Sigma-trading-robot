@@ -94,7 +94,7 @@
       let ms;
       try { ms = await api(`/api/groups/${g.id}/members`); } catch (e) { box.innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
       const owner = g.my_role === 'owner' || G.staff, admin = owner || g.my_role === 'admin', modr = g.my_role === 'moderator';
-      box.innerHTML = ms.map(m => `<div class="mrow"><a href="#" class="tlink" data-u="${esc(m.username || '')}"><b>${esc(m.display_name || m.username || 'member')}</b>
+      box.innerHTML = ms.map(m => `<div class="mrow"><a href="#" class="tlink" data-u="${esc(m.username || '')}"><b>${esc(m.display_name || m.username || 'member')}</b> ${window.pdSeal ? pdSeal(m) : ''}
           <span class="muted small">@${esc(m.username || '')}</span></a>
           ${m.role !== 'member' ? `<span class="pill">${m.role}</span>` : ''}<span class="spacer"></span>
           ${m.role !== 'owner' && m.user_id !== G.me ? `${owner ? `<button class="ghost" data-mact="${m.role === 'admin' ? 'demote' : 'promote'}" data-uid="${esc(m.user_id)}">${m.role === 'admin' ? 'Remove admin' : 'Make admin'}</button>` : ''}
