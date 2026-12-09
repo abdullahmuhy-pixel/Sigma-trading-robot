@@ -24,7 +24,8 @@ STATIC = __import__("pathlib").Path(__file__).parent / "static"
 @app.on_event("startup")
 def _startup():
     db.connect()
-    scheduler.start()
+    if config.RUN_SCHEDULER:
+        scheduler.start()
 
 
 # ------------------------------------------------------------------ login --
@@ -55,6 +56,10 @@ async def require_login(request: Request, call_next):
     from starlette.concurrency import run_in_threadpool
     from . import auth
     path = request.url.path
+    if config.MOVED_TO and path != "/api/health":
+        # this server has moved: send every visitor (and installed app) to the new address, same page
+        q = ("?" + request.url.query) if request.url.query else ""
+        return RedirectResponse(config.MOVED_TO + path + q, status_code=308 if request.method not in ("GET", "HEAD") else 301)
     request.state.user = None
     if auth.enabled():
         request.state.user = await run_in_threadpool(auth.from_request, request.headers, request.cookies)

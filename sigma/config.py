@@ -96,6 +96,9 @@ CONTACT_EMAIL = (_get("CONTACT_EMAIL", "info.pipdesk@gmail.com") or "info.pipdes
 ANDROID_PACKAGE = (_get("ANDROID_PACKAGE", "com.pipdesk.app") or "com.pipdesk.app").strip()
 ANDROID_SHA256 = (_get("ANDROID_SHA256") or "").strip()      # from Play Console > App integrity > App signing
 PUBLIC_URL = (_get("PUBLIC_URL", "https://sigma-trading-robot.onrender.com") or "").rstrip("/")
+# moving servers: the old service forwards everything here (and never scans); a new one can start with scanning off
+MOVED_TO = (_get("MOVED_TO") or "").strip().rstrip("/")
+RUN_SCHEDULER = (_get("RUN_SCHEDULER", "1") or "1").strip().lower() not in ("0", "false", "no", "off") and not MOVED_TO
 PUSH_CONTACT = _get("PUSH_CONTACT", "mailto:sigma-robot@users.noreply.github.com")  # required by web push
 DB_SCHEMA = _get("DB_SCHEMA", "sigma")    # Postgres schema, so Sigma can share a database safely
 KEEP_SHADOW_DAYS = int(_get("KEEP_SHADOW_DAYS", "21") or 21)   # non-signal scan records older than this are pruned
