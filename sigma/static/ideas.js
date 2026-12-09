@@ -50,7 +50,9 @@
     const a = t.author, mine = a.id === I.me, buy = t.direction === 'BUY';
     const sig = t.sigma_note ? `<div class="sread ${t.sigma_dir ? (t.sigma_dir === (buy ? 1 : -1) ? 'agree' : 'dis') : ''}"><b>Σ Sigma's read</b> ${esc(t.sigma_note)}</div>`
       : (['pending', 'open'].includes(t.status) ? '<div class="sread"><b>Σ Sigma</b> is reading this market…</div>' : '');
-    return `<article class="idea" data-id="${t.id}">
+    const rp = t.repost ? `<div class="rphead"><svg class="i"><use href="#i-repost"/></svg><a href="#" class="tlink" data-u="${esc(t.repost.by.username)}"><b>${t.repost.by.id === I.me ? 'You' : '@' + esc(t.repost.by.username)}</b></a> reposted · ${ago(t.repost.at)}</div>`
+      + (t.repost.note ? `<div class="rpnote">${esc(t.repost.note)}</div>` : '') : '';
+    return `<article class="idea" data-id="${t.id}">${rp}
       <div class="ih">${av(a)}<div class="who"><a href="#" class="tlink" data-u="${esc(a.username)}"><b>${esc(a.display_name || a.username)}</b></a>
         ${badge(a)} ${flag(a.country)}<div class="muted small">@${esc(a.username)} · ${ago(t.created_at)}</div></div>
         <span class="spacer"></span>${statusPill(t)}</div>
@@ -61,7 +63,10 @@
       ${t.body ? `<div class="ibody">${esc(t.body).replace(/\n/g, '<br>')}</div>` : ''}
       ${t.image_path ? `<a class="ichart" data-p="${esc(t.image_path)}" href="#"><div class="muted small" style="padding:14px">Loading chart…</div></a>` : ''}
       ${sig}
-      <div class="ifoot"><button class="like ${t.liked ? 'on' : ''}" data-act="like">♥ <span>${t.likes || 0}</span></button>
+      <div class="ifoot"><button class="sa like ${t.liked ? 'on' : ''}" data-act="like" aria-label="Like"><svg class="i"><use href="#i-heart"/></svg><span>${t.likes || 0}</span></button>
+        <button class="sa" data-act="comments" aria-label="Comments"><svg class="i"><use href="#i-chat"/></svg><span>${t.comments || 0}</span></button>
+        ${!t.room_id || t.room_public !== false ? `<button class="sa ${t.reposted ? 'on' : ''}" data-act="repost" aria-label="Repost"><svg class="i"><use href="#i-repost"/></svg><span>${t.reposts || 0}</span></button>` : ''}
+        <button class="sa" data-act="share" aria-label="Share"><svg class="i"><use href="#i-share"/></svg></button>
         ${(mine || I.manage[t.room_id]) && t.status === 'pending' ? `<button data-act="withdraw">${t.room_id ? 'Cancel' : 'Withdraw'}</button>` : ''}
         ${t.room_id && I.manage[t.room_id] && t.status === 'pending' ? '<button data-act="open">▶ Open now</button>' : ''}
         ${t.room_id && I.manage[t.room_id] && t.status === 'open' ? '<button data-act="close">■ Close now</button>' : ''}
@@ -77,11 +82,12 @@
     if (I.filter === 'live' || I.filter === 'closed') q.set('status', I.filter);
     if (I.filter === 'mine') q.set('mine', 'true');
     if (I.symbol) q.set('symbol', I.symbol);
-    if (more && I.items.length) q.set('before', I.items[I.items.length - 1].id);
+    const last = [...I.items].reverse().find(x => x.cursor);
+    if (more && last) q.set('before', last.cursor);
     let rows;
     try { rows = await api('/api/ideas?' + q); } catch (e) { $('#id_list').innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
     I.items = more ? I.items.concat(rows) : rows;
-    I.more = rows.length === 30;
+    I.more = rows.filter(x => x.cursor).length === 30;
     $('#id_list').innerHTML = I.items.length ? I.items.map(card).join('') + (I.more ? '<button class="ghost more" id="id_more">Load more</button>' : '')
       : `<div class="box empty"><h4>No ideas here yet</h4><p class="muted">Share your first trade idea. Sigma adds its own read and grades
          every idea automatically when it hits the stop or the target - that's how your verified track record builds up.</p>
@@ -313,7 +319,10 @@
     const act = t.closest('.idea .ifoot button'); if (act) {
       const art = act.closest('.idea'), id = +art.dataset.id, k = act.dataset.act;
       try {
-        if (k === 'like') { const x = await post(`/api/ideas/${id}/like`, {}); act.classList.toggle('on', x.liked); act.querySelector('span').textContent = x.likes; }
+        if (k === 'like') { const x = await post(`/api/ideas/${id}/like`, {}); document.querySelectorAll(`.idea[data-id="${id}"] [data-act=like]`).forEach(b => { b.classList.toggle('on', x.liked); b.querySelector('span').textContent = x.likes; }); }
+        if (k === 'comments') return thread(id);
+        if (k === 'share') return share(id);
+        if (k === 'repost') return repostMenu(act, id);
         if (k === 'withdraw' && confirm('Cancel this before it triggers? It won\'t count.')) { await post(`/api/ideas/${id}/withdraw`, {}); art.remove(); toast('Cancelled'); }
         if (k === 'close' && confirm('Close this trade now at the live price? The result goes on the group\'s record.')) {
           await post(`/api/ideas/${id}/close`, {}); toast('Closed at the live price'); if (window.SigmaGroups) SigmaGroups.reload(); }
@@ -426,7 +435,77 @@
   }
   window.addEventListener('hashchange', () => { if (location.hash.startsWith('#@')) openProfile(decodeURIComponent(location.hash.slice(2))); });
   if (location.hash.startsWith('#@')) openProfile(decodeURIComponent(location.hash.slice(2)));
-  window.SigmaIdeas = { init: initIdeas, leaders: loadLeaders, trader: u => { location.hash = '#@' + u; }, groupTrades, profile: openProfile };
+  // ---------------- social: comments thread, reposts, share links
+  function findIdea(id) { return (I.items || []).find(x => x.id === id) || (I.one && I.one.id === id ? I.one : null); }
+  function setCount(id, act, n, on) {
+    document.querySelectorAll(`.idea[data-id="${id}"] [data-act=${act}]`).forEach(b => { b.querySelector('span').textContent = n; if (on !== undefined) b.classList.toggle('on', on); });
+    const t = findIdea(id); if (t) { t[act === 'repost' ? 'reposts' : 'comments'] = n; if (act === 'repost' && on !== undefined) t.reposted = on; }
+  }
+  async function thread(id) {
+    await who();
+    let m = $('#ithm');
+    if (!m) {
+      document.body.insertAdjacentHTML('beforeend', `<div id="ithm" class="modal"><div class="card"><div class="tkh"><b style="font-size:17px">Idea</b><button class="ghost" id="ith_x" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div><div id="ith_b"></div></div></div>`);
+      m = $('#ithm'); m.addEventListener('click', e => { if (e.target === m || e.target.closest('#ith_x')) m.classList.remove('on'); });
+    }
+    m.classList.add('on'); m.dataset.id = id; $('#ith_b').innerHTML = '<p class="muted small">Loading…</p>';
+    let t, cs;
+    try { [t, cs] = await Promise.all([api(`/api/ideas/${id}/one`), api(`/api/ideas/${id}/comments`)]); }
+    catch (e) { $('#ith_b').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+    I.one = t;
+    const row = c => `<div class="cmt" data-c="${c.id}">${av(c.author)}<div class="b"><div><a href="#" class="tlink" data-u="${esc(c.author.username)}"><b>${esc(c.author.display_name || c.author.username)}</b></a> ${badge(c.author)}
+      <span class="muted small">@${esc(c.author.username)} · ${ago(c.created_at)}</span>${c.can_delete ? '<button class="x" data-cdel="' + c.id + '">Delete</button>' : ''}</div><p>${esc(c.body)}</p></div></div>`;
+    $('#ith_b').innerHTML = card(t) + `<div class="cmts"><div class="grp">${cs.comments.length ? cs.comments.length + ' comment' + (cs.comments.length > 1 ? 's' : '') : 'No comments yet - start the conversation'}</div>
+      <div id="ith_list">${cs.comments.map(row).join('')}</div></div>
+      ${I.me ? `<div class="cmtnew"><textarea id="ith_txt" maxlength="500" rows="1" placeholder="Add a comment - your read, a question, a level…"></textarea><button id="ith_send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></button></div>
+      <p class="muted small" style="margin:4px 0 0">Keep it about the trade. No links (TradingView charts are fine), phone numbers or money requests.</p>` : ''}`;
+    const send = $('#ith_send');
+    if (send) send.onclick = async () => {
+      const v = $('#ith_txt').value.trim(); if (!v) return;
+      send.disabled = true;
+      try { await post(`/api/ideas/${id}/comments`, { body: v }); const fresh = await api(`/api/ideas/${id}/comments`);
+        $('#ith_list').innerHTML = fresh.comments.map(row).join(''); $('#ith_txt').value = ''; setCount(id, 'comments', fresh.comments.length);
+        m.querySelector('.cmts .grp').textContent = fresh.comments.length + ' comment' + (fresh.comments.length > 1 ? 's' : '');
+        const l = $('#ith_list').lastElementChild; if (l) l.scrollIntoView({ block: 'nearest' }); }
+      catch (e) { toast(esc(e.message)); } finally { send.disabled = false; }
+    };
+    $('#ith_list').onclick = async e => {
+      const d = e.target.closest('[data-cdel]'); if (!d || !confirm('Delete this comment?')) return;
+      try { await post(`/api/ideas/comments/${d.dataset.cdel}/delete`, {}); d.closest('.cmt').remove(); setCount(id, 'comments', $('#ith_list').children.length); } catch (err) { toast(esc(err.message)); }
+    };
+  }
+  function shareText(t) {
+    return `${t.direction}${t.order_type !== 'MARKET' ? ' ' + t.order_type : ''} ${t.symbol} (${t.timeframe}) by @${t.author.username} on PipsTribe - entry ${fmt(t.entry, t.entry)}, stop ${fmt(t.sl, t.entry)}, target ${fmt(t.tp, t.entry)}. Not financial advice.`;
+  }
+  async function share(id) {
+    const t = findIdea(id) || await api(`/api/ideas/${id}/one`).catch(() => null);
+    const url = `${location.origin}/app/#idea/${id}`, text = t ? shareText(t) : 'A trade idea on PipsTribe';
+    try { if (navigator.share) { await navigator.share({ title: 'Trade idea on PipsTribe', text, url }); return; } } catch (e) { return; }
+    try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copied - paste it anywhere'); } catch (e) { prompt('Copy this link', url); }
+  }
+  function repostMenu(btn, id) {
+    document.querySelectorAll('.rpmenu').forEach(x => x.remove());
+    const t = findIdea(id);
+    const go = async note => {
+      try { const x = await post(`/api/ideas/${id}/repost`, note ? { note } : {}); setCount(id, 'repost', x.reposts, x.reposted);
+        toast(x.reposted ? 'Reposted to the community feed' : 'Repost removed'); if (!x.reposted || note !== undefined) load(false); }
+      catch (e) { toast(esc(e.message)); }
+    };
+    if (t && t.reposted) return go();                         // tap again: undo
+    const r = btn.getBoundingClientRect(), m = document.createElement('div');
+    m.className = 'rpmenu';
+    m.innerHTML = '<button data-r="plain"><svg class="i"><use href="#i-repost"/></svg>Repost</button><button data-r="note"><svg class="i"><use href="#i-chat"/></svg>Repost with your note</button>';
+    m.style.left = Math.min(r.left, innerWidth - 210) + 'px'; m.style.top = (r.top > 140 ? r.top - 100 : r.bottom + 6) + 'px';
+    document.body.appendChild(m);
+    const close = e => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', close, true); } };
+    setTimeout(() => document.addEventListener('click', close, true), 0);
+    m.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return; m.remove();
+      if (b.dataset.r === 'plain') return go('');
+      const n = prompt('Add your note (optional, up to 280 characters)', ''); if (n === null) return; go(n.slice(0, 280));
+    };
+  }
+  window.SigmaIdeas = { thread, share, init: initIdeas, leaders: loadLeaders, trader: u => { location.hash = '#@' + u; }, groupTrades, profile: openProfile };
   if (location.hash === '#ideas') initIdeas();
   if (location.hash === '#leaders') loadLeaders();
 })();

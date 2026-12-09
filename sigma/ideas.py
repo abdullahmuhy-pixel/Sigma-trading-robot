@@ -418,12 +418,20 @@ def user_by_name(username: str) -> dict | None:
         return None
 
 
-def _public(t: dict, people: dict, liked: set) -> dict:
+def _who(uid: str, people: dict) -> dict:
+    p = people.get(uid) or {}
+    return {"id": uid, "username": p.get("username") or "trader", "display_name": p.get("display_name"),
+            "avatar_url": p.get("avatar_url"), "role": p.get("role") or "member", "is_verified": bool(p.get("is_verified")),
+            "country": p.get("country"), "plan": p.get("plan") or "free"}
+
+
+def _public(t: dict, people: dict, liked: set, reposted: set = frozenset()) -> dict:
     p = people.get(t["user_id"]) or {}
     return {**{k: t[k] for k in ("id", "created_at", "symbol", "timeframe", "order_type", "entry", "sl", "tp",
                                   "rr", "body", "status", "opened_at", "closed_at", "exit_price", "r_multiple",
                                   "sigma_dir", "sigma_prob", "sigma_note", "likes", "ref_price")},
             "room_id": t.get("room_id"), "image_path": t.get("image_path"),
+            "comments": t.get("comments") or 0, "reposts": t.get("reposts") or 0, "reposted": t["id"] in reposted,
             "direction": "BUY" if t["direction"] > 0 else "SELL", "liked": t["id"] in liked,
             "author": {"id": t["user_id"], "username": p.get("username") or "trader",
                        "display_name": p.get("display_name"), "avatar_url": p.get("avatar_url"),
@@ -462,13 +470,58 @@ def feed(viewer: str | None, *, user_id: str | None = None, symbol: str | None =
         where.append("id<?"); args.append(before)
     rows = db.q(f"SELECT * FROM ideas WHERE {' AND '.join(where)} ORDER BY id DESC LIMIT ?",
                 (*args, max(1, min(limit, 100))))
-    liked = set()
-    if viewer and rows:
-        liked = {r["idea_id"] for r in db.q(
-            "SELECT idea_id FROM idea_likes WHERE user_id=? AND idea_id IN (" + ",".join("?" * len(rows)) + ")",
-            (viewer, *[r["id"] for r in rows]))}
-    people = profiles(r["user_id"] for r in rows)
-    return [_public(r, people, liked) for r in rows]
+    limit = max(1, min(limit, 100))
+    # reposts: woven into the community feed (everyone's) and a profile (that member's own reposts)
+    reps, extra = [], {}
+    if not room and not symbol and not status:
+        from . import social
+        newest = None
+        if before:
+            b = db.q1("SELECT created_at FROM ideas WHERE id=?", (before,))
+            newest = b["created_at"] if b else None
+        oldest = rows[-1]["created_at"] if len(rows) == limit else 0
+        reps = social.reposts_between(newest, oldest, user_id=user_id)
+        need = {r["idea_id"] for r in reps} - {r["id"] for r in rows}
+        if need:
+            pub = set(_public_rooms())
+            for t in db.q("SELECT * FROM ideas WHERE id IN (" + ",".join("?" * len(need)) + ")", tuple(need)):
+                if not t.get("room_id") or t["room_id"] in pub:
+                    extra[t["id"]] = t
+        byid = {r["id"]: r for r in rows}
+        reps = [r for r in reps if r["idea_id"] in extra or r["idea_id"] in byid]
+    allrows = list(rows) + list(extra.values())
+    ids = [r["id"] for r in allrows]
+    liked, reposted = set(), set()
+    if viewer and ids:
+        qs = ",".join("?" * len(ids))
+        liked = {r["idea_id"] for r in db.q(f"SELECT idea_id FROM idea_likes WHERE user_id=? AND idea_id IN ({qs})", (viewer, *ids))}
+        reposted = {r["idea_id"] for r in db.q(f"SELECT idea_id FROM idea_reposts WHERE user_id=? AND idea_id IN ({qs})", (viewer, *ids))}
+    people = profiles([r["user_id"] for r in allrows] + [r["user_id"] for r in reps])
+    out = [{**_public(r, people, liked, reposted), "cursor": r["id"], "_t": r["created_at"]} for r in rows]
+    src = {r["id"]: r for r in allrows}
+    for r in reps:
+        out.append({**_public(src[r["idea_id"]], people, liked, reposted), "_t": r["created_at"],
+                    "repost": {"by": _who(r["user_id"], people), "note": r.get("note"), "at": r["created_at"]}})
+    out.sort(key=lambda x: -x["_t"])
+    pub = set(_public_rooms()) if any(x.get("room_id") for x in out) else set()
+    for x in out:
+        x.pop("_t", None)
+        x["room_public"] = (x["room_id"] in pub) if x.get("room_id") else None
+    return out
+
+
+def one(viewer: dict | None, idea_id: int) -> dict:
+    """A single idea, for a share link (#idea/123)."""
+    from . import social
+    t = db.q1("SELECT * FROM ideas WHERE id=? AND hidden=0 AND status<>'withdrawn'", (idea_id,))
+    if not t or not social.can_see(t, viewer):
+        raise IdeaError("This idea isn't available.")
+    uid = (viewer or {}).get("id")
+    liked = {idea_id} if uid and db.q1("SELECT 1 x FROM idea_likes WHERE idea_id=? AND user_id=?", (idea_id, uid)) else set()
+    rep = {idea_id} if uid and db.q1("SELECT 1 x FROM idea_reposts WHERE idea_id=? AND user_id=?", (idea_id, uid)) else set()
+    out = _public(t, profiles([t["user_id"]]), liked, rep)
+    out["room_public"] = (t["room_id"] in set(_public_rooms())) if t.get("room_id") else None
+    return out
 
 
 def stats(rows: list[dict]) -> dict:

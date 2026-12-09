@@ -1129,6 +1129,54 @@ def ideas_withdraw(idea_id: int, request: Request):
     return {"ok": True}
 
 
+def _social(fn, *a):
+    from . import ideas, social
+    try:
+        return fn(*a)
+    except (social.SocialError, ideas.IdeaError) as e:
+        raise HTTPException(400, str(e))
+
+
+def _me(request: Request) -> dict:
+    _account(request)
+    return request.state.user
+
+
+@app.get("/api/ideas/{idea_id}/one")
+def ideas_one(idea_id: int, request: Request):
+    from . import ideas
+    return _social(ideas.one, getattr(request.state, "user", None), idea_id)
+
+
+@app.get("/api/ideas/{idea_id}/comments")
+def ideas_comments(idea_id: int, request: Request):
+    from . import social
+    return {"comments": _social(social.comments, idea_id, getattr(request.state, "user", None))}
+
+
+@app.post("/api/ideas/{idea_id}/comments")
+async def ideas_comment(idea_id: int, request: Request):
+    from . import social
+    b = await request.json()
+    return _social(social.comment, _me(request), idea_id, b.get("body"))
+
+
+@app.post("/api/ideas/comments/{comment_id}/delete")
+def ideas_comment_delete(comment_id: int, request: Request):
+    from . import social
+    return _social(social.delete_comment, _me(request), comment_id)
+
+
+@app.post("/api/ideas/{idea_id}/repost")
+async def ideas_repost(idea_id: int, request: Request):
+    from . import social
+    try:
+        b = await request.json()
+    except Exception:
+        b = {}
+    return _social(social.repost, _me(request), idea_id, (b or {}).get("note"))
+
+
 @app.post("/api/ideas/{idea_id}/like")
 def ideas_like(idea_id: int, request: Request):
     from . import ideas

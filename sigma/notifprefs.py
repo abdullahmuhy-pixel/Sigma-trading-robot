@@ -13,7 +13,8 @@ from zoneinfo import ZoneInfo
 from . import db, members
 
 KINDS = {"signals": "Sigma's market scan setups", "price": "Your price alerts", "watch": "Plan watch on your trades",
-         "trades": "Your demo trades filling and closing", "groups": "Trade ideas in your groups"}
+         "trades": "Your demo trades filling and closing", "groups": "Trade ideas in your groups",
+         "social": "Comments and reposts on your ideas"}
 DEFAULT = {"kinds": {k: True for k in KINDS}, "quiet": {"on": False, "from": "22:00", "to": "07:00"}, "tz": None}
 QUIET_EXEMPT = {"price"}
 

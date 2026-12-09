@@ -170,6 +170,20 @@ CREATE TABLE IF NOT EXISTS idea_likes (
 );
 
 -- daily usage per member for plan limits (Ask Sigma messages, chart analyses, deep analyses)
+CREATE TABLE IF NOT EXISTS idea_comments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    idea_id INTEGER NOT NULL, user_id TEXT NOT NULL,
+    body TEXT NOT NULL, created_at REAL NOT NULL,
+    deleted INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ix_idea_comments ON idea_comments(idea_id, id);
+CREATE TABLE IF NOT EXISTS idea_reposts (
+    idea_id INTEGER NOT NULL, user_id TEXT NOT NULL,
+    note TEXT, created_at REAL NOT NULL,
+    PRIMARY KEY (idea_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS ix_idea_reposts_time ON idea_reposts(created_at);
+
 CREATE TABLE IF NOT EXISTS price_alerts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT,                   -- NULL = the owner / platform
@@ -294,7 +308,9 @@ MIGRATIONS = [("analyses", "raw_probability", "REAL"), ("trades", "origin", "TEX
               # practice: what the member learned from a closed trade
               ("trades", "reflection", "TEXT"),
               # trade ideas: a chart screenshot in the 'idea-charts' storage bucket (<user id>/<file>)
-              ("ideas", "image_path", "TEXT")]
+              ("ideas", "image_path", "TEXT"),
+              # social: counts shown on each idea
+              ("ideas", "comments", "INTEGER DEFAULT 0"), ("ideas", "reposts", "INTEGER DEFAULT 0")]
 
 
 def _migrate(execute_fn, pg: bool) -> None:
