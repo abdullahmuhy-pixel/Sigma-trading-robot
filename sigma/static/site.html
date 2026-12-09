@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>PipsTribe - market analysis software and trading community</title>
-<meta name="description" content="PipsTribe is where forex, gold and crypto traders meet: live rooms and groups, trade ideas graded against real prices, verified track records, and Sigma - an AI analyst on call. Education, not financial advice.">
+<title>{{title}}</title>
+<meta name="description" content="{{desc}}">
+<link rel="canonical" href="{{url}}">
 <meta name="theme-color" content="#0a0e14">
-<meta property="og:title" content="PipsTribe - market analysis software and trading community">
-<meta property="og:description" content="Live rooms, groups ranked by win rate, trade ideas graded against real prices, and Sigma, an AI analyst on call.">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{desc}}">
+<meta property="og:url" content="{{url}}">
 <meta property="og:image" content="/icon-512.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/brand/favicon-48.png">
@@ -108,18 +110,107 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
 .up{color:var(--up)}.dn{color:var(--down)}
 #rec_curve{width:100%;height:120px;margin-top:14px;display:block}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.reccols{grid-template-columns:1fr}}
+
+/* --- multi-page site: hamburger menu, page headers, sample profile --- */
+.hamb{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;flex:none;padding:0}
+.hamb .ic{width:22px;height:22px}
+nav.top .wrap{gap:14px}
+.links a.on{color:var(--text);font-weight:600}
+body.noscroll{overflow:hidden}
+.scrim{position:fixed;inset:0;background:#000a;opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(340px,88vw);background:var(--panel);border-right:1px solid var(--line);z-index:45;transform:translateX(-102%);transition:transform .28s ease;display:flex;flex-direction:column;overflow-y:auto;padding:14px 14px 24px}
+.drawer.on{transform:none;box-shadow:20px 0 60px #0009}
+.dhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.dlinks{display:flex;flex-direction:column;gap:2px}
+.dlinks a{display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;text-decoration:none}
+.dlinks a .ic{flex:none;width:38px;height:38px;padding:9px;border-radius:10px;background:#f5b83d14;color:var(--gold)}
+.dlinks a span{display:flex;flex-direction:column;font-size:13px;color:var(--dim);line-height:1.35}.dlinks a b{color:var(--text);font-size:15px}
+.dlinks a:hover,.dlinks a.on{background:var(--panel2)}.dlinks a.on b{color:var(--gold)}
+.dcta{display:flex;flex-direction:column;gap:8px;margin-top:16px}.dcta .btn{justify-content:center}
+.dlegal{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:18px;font-size:13px}.dlegal a{color:var(--dim);text-decoration:none}
+@media(min-width:1000px){.links{display:flex}}
+@media(max-width:999px){.links{display:none}}
+.phero{padding:56px 0 18px;position:relative;overflow:hidden}
+.phero:before{content:'';position:absolute;inset:-260px -200px auto auto;width:640px;height:640px;background:radial-gradient(closest-side,#f5b83d17,transparent);pointer-events:none}
+.phero h1{font-size:clamp(32px,4.8vw,52px);max-width:860px}.phero .lead{max-width:720px}
+section.tight{padding:36px 0}
+.explore .card.go{text-decoration:none;display:flex;flex-direction:column;transition:border-color .2s,transform .2s}.explore .card.go:hover{border-color:#f5b83d66;transform:translateY(-2px)}
+.card .more{margin-top:12px;color:var(--gold);font-weight:600;font-size:14px}
+.band{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;background:linear-gradient(135deg,#1a1408,var(--panel));border:1px solid #f5b83d33;border-radius:20px;padding:28px}
+.band h2{margin:0 0 4px}
+.ic.sm{width:16px;height:16px;vertical-align:-3px}
+.seal{width:16px;height:16px;vertical-align:-3px;display:inline-block}.seal.lg{width:22px;height:22px;vertical-align:-4px}
+.idea .rp{display:flex;align-items:center;gap:6px;margin:-2px 0 10px}
+.idea .acts{display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font:600 13px var(--mono);color:var(--dim)}
+.idea .acts span{display:flex;align-items:center;gap:5px}
+.idea .cm{display:flex;gap:10px;margin-top:12px;background:#0d141e;border-radius:10px;padding:10px}.av.s{width:28px;height:28px;font-size:13px;flex:none}
+.mention{color:var(--gold);font-weight:600}
+.chanlist{display:flex;flex-direction:column;gap:8px}
+.chanlist .ch{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}.chanlist .ch b{display:block;font-family:var(--mono);font-size:14px}.chanlist .ch span{font-size:13.5px;color:var(--dim)}
+/* sample profile */
+.pdemo{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:36px;align-items:start}
+.phone{background:#0b1119;border:1px solid var(--line);border-radius:28px;padding:10px;box-shadow:0 30px 80px #0009}
+.pbar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px 10px;color:var(--dim)}.pbar b{color:var(--text)}
+.pbody{background:var(--panel);border-radius:20px;padding:16px}
+.phead{display:flex;gap:14px;align-items:center}.av.lg{width:76px;height:76px;font-size:30px;flex:none;border:2px solid #f5b83d55}
+.pname{font-weight:800;font-size:19px;line-height:1.2}
+.pstats{display:flex;gap:12px;flex-wrap:wrap;font-size:13.5px;margin-top:6px;color:var(--dim)}.pstats b{color:var(--text)}
+.bstrip{font-size:17px;margin-top:4px;letter-spacing:2px}
+.pacts{display:flex;gap:8px;margin:14px 0 6px}.pacts .btn{flex:1;justify-content:center}
+.pbio{font-size:14.5px;margin:8px 0 4px;line-height:1.5}
+.ptabs{display:flex;gap:6px;margin:14px 0 4px;overflow-x:auto}.ptabs span{flex:none;font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:20px;padding:5px 11px;color:var(--dim)}.ptabs span.on{background:var(--gold);color:#141006;border-color:var(--gold)}
+.pbody h4{margin:16px 0 8px;font-size:14px}.pbody .lv{grid-template-columns:repeat(2,1fr)}.pbody .lv.two{margin-top:6px}
+.spark{width:100%;height:90px;display:block}
+.pg{display:flex;gap:10px;align-items:center;background:var(--panel2);border-radius:12px;padding:10px}.pg .gic{font-size:22px}.pg>span:nth-child(2){flex:1;display:flex;flex-direction:column;line-height:1.3}.pg .num{display:flex;flex-direction:column;text-align:right;line-height:1.2}
+.pexp h3{margin:6px 0 10px;font-size:22px}
+.olist{margin:0 0 14px;padding-left:22px;color:var(--dim)}.olist li{margin:10px 0;padding-left:4px}.olist b{color:var(--text)}
+.seals .sname{display:flex;gap:10px;align-items:center;margin-bottom:6px}.seals .sname>span:last-child{display:flex;flex-direction:column;line-height:1.3}
+.seals .card.gold{border-color:#a1620788}.seals .card.plat{border-color:#3b82f688}
+.bgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.bgrid div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:2px}
+.bgrid span{font-size:26px}.bgrid b{font-size:14.5px}.bgrid small{color:var(--dim);font-size:13px;line-height:1.4}
+/* practice ticket */
+.tk{background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 18px 50px #0007}
+.tkh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.tkh b{font-size:20px}
+.tkseg{display:flex;gap:6px;margin-bottom:8px}.tkseg span{flex:1;text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px;font-weight:700;font-size:14px;color:var(--dim)}
+.tkseg span.on{background:#f5b83d1f;border-color:#f5b83d66;color:var(--gold)}.tkseg span.buy.on{background:#123622;border-color:#22c55e66;color:var(--up)}.tkseg.sm span{padding:6px;font-size:13px}
+.tkbtn{margin-top:12px;background:var(--up);color:#06210f;text-align:center;font-weight:700;border-radius:12px;padding:12px}
+@media(max-width:900px){.pdemo{grid-template-columns:1fr}.bgrid{grid-template-columns:repeat(2,1fr)}.phero{padding-top:34px}}
+@media(max-width:420px){.bgrid{grid-template-columns:1fr 1fr}.pacts .btn{padding:9px 8px}}
 </style>
 </head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-sigma" viewBox="0 0 24 24"><path d="M18 7V4H6l6 8-6 8h12v-3"/></symbol><symbol id="i-practice" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/><path d="M16 8h4v4"/></symbol><symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9Z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-verified" viewBox="0 0 24 24"><path d="M12 2.5 14.6 5H18v3.4l2.5 2.6-2.5 2.6V17h-3.4L12 19.5 9.4 17H6v-3.4L3.5 11 6 8.4V5h3.4Z"/><path d="m9 11 2 2 4-4"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol><symbol id="i-candle" viewBox="0 0 24 24"><path d="M8 4v4M8 16v4M16 3v5M16 14v7"/><rect x="5" y="8" width="6" height="8" rx="1"/><rect x="13" y="8" width="6" height="6" rx="1"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></symbol><symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></symbol></svg>
+<body data-page="{{page}}">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-sigma" viewBox="0 0 24 24"><path d="M18 7V4H6l6 8-6 8h12v-3"/></symbol><symbol id="i-practice" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/><path d="M16 8h4v4"/></symbol><symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9Z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-verified" viewBox="0 0 24 24"><path d="M12 2.5 14.6 5H18v3.4l2.5 2.6-2.5 2.6V17h-3.4L12 19.5 9.4 17H6v-3.4L3.5 11 6 8.4V5h3.4Z"/><path d="m9 11 2 2 4-4"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol><symbol id="i-candle" viewBox="0 0 24 24"><path d="M8 4v4M8 16v4M16 3v5M16 14v7"/><rect x="5" y="8" width="6" height="8" rx="1"/><rect x="13" y="8" width="6" height="6" rx="1"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></symbol><symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></symbol><defs><linearGradient id="sg_gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7C948"/><stop offset="1" stop-color="#C98A04"/></linearGradient><linearGradient id="sg_plat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset=".55" stop-color="#3B82F6"/><stop offset="1" stop-color="#7C3AED"/></linearGradient></defs><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol><symbol id="i-repost" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-seal-gold" viewBox="0 0 24 24"><path d="M12.00 1.00L14.41 3.02L17.50 2.47L18.58 5.42L21.53 6.50L20.98 9.59L23.00 12.00L20.98 14.41L21.53 17.50L18.58 18.58L17.50 21.53L14.41 20.98L12.00 23.00L9.59 20.98L6.50 21.53L5.42 18.58L2.47 17.50L3.02 14.41L1.00 12.00L3.02 9.59L2.47 6.50L5.42 5.42L6.50 2.47L9.59 3.02Z" fill="url(#sg_gold)" stroke="url(#sg_gold)" stroke-width="1.6" stroke-linejoin="round"/><path d="m8 12.2 2.7 2.7 5.3-5.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-seal-plat" viewBox="0 0 24 24"><path d="M12.00 1.00L14.41 3.02L17.50 2.47L18.58 5.42L21.53 6.50L20.98 9.59L23.00 12.00L20.98 14.41L21.53 17.50L18.58 18.58L17.50 21.53L14.41 20.98L12.00 23.00L9.59 20.98L6.50 21.53L5.42 18.58L2.47 17.50L3.02 14.41L1.00 12.00L3.02 9.59L2.47 6.50L5.42 5.42L6.50 2.47L9.59 3.02Z" fill="url(#sg_plat)" stroke="url(#sg_plat)" stroke-width="1.6" stroke-linejoin="round"/><path d="m8 12.2 2.7 2.7 5.3-5.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol></svg>
 <nav class="top"><div class="wrap">
+  <button class="hamb" id="menu_btn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg class="ic"><use href="#i-menu"/></svg></button>
   <a class="brand" href="/"><img src="/brand/favicon-48.png" alt=""><span>Pips<b>Tribe</b></span></a>
-  <div class="links"><a href="#analysis">Analysis</a><a href="#record">Track record</a><a href="#features">Community</a><a href="#how">How it works</a><a href="#plans">Plans</a><a href="#faq">FAQ</a></div>
+  <div class="links"><a href="/community" data-nav="community">Community</a><a href="/profiles" data-nav="profiles">Profiles</a><a href="/analysis" data-nav="analysis">Analysis</a><a href="/scorecard" data-nav="scorecard">Scorecard</a><a href="/plans" data-nav="plans">Plans</a></div>
   <span class="sp"></span>
   <a class="btn ghost sm navsign" href="/app/">Open the app</a>
   <button class="btn gold sm" data-install>Install app</button>
 </div></nav>
 
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu" aria-hidden="true">
+  <div class="dhead"><a class="brand" href="/"><img src="/brand/favicon-48.png" alt=""><span>Pips<b>Tribe</b></span></a>
+    <button class="hamb" id="menu_x" aria-label="Close menu"><svg class="ic"><use href="#i-close"/></svg></button></div>
+  <div class="dlinks">
+    <a href="/" data-nav="home"><svg class="ic"><use href="#i-home"/></svg><span><b>Home</b>What PipsTribe is</span></a>
+    <a href="/community" data-nav="community"><svg class="ic"><use href="#i-chat"/></svg><span><b>Community</b>Rooms, groups, ideas, following</span></a>
+    <a href="/profiles" data-nav="profiles"><svg class="ic"><use href="#i-user"/></svg><span><b>Profiles & seals</b>See what your profile looks like</span></a>
+    <a href="/analysis" data-nav="analysis"><svg class="ic"><use href="#i-sigma"/></svg><span><b>Analysis tools</b>Charts, Sigma, plan watch, alerts</span></a>
+    <a href="/practice" data-nav="practice"><svg class="ic"><use href="#i-practice"/></svg><span><b>Practice trading</b>Paper trades with a real record</span></a>
+    <a href="/scorecard" data-nav="scorecard"><svg class="ic"><use href="#i-trophy"/></svg><span><b>Sigma's scorecard</b>Every signal, wins and losses</span></a>
+    <a href="/plans" data-nav="plans"><svg class="ic"><use href="#i-gem"/></svg><span><b>Plans & pricing</b>Free, Gold and Platinum</span></a>
+    <a href="/get-the-app" data-nav="app"><svg class="ic"><use href="#i-download"/></svg><span><b>Get the app</b>Android, iPhone, laptop</span></a>
+    <a href="/faq" data-nav="faq"><svg class="ic"><use href="#i-book"/></svg><span><b>FAQ</b>Questions people ask</span></a>
+    <a href="/about" data-nav="about"><svg class="ic"><use href="#i-shield"/></svg><span><b>About us</b>Who runs PipsTribe</span></a>
+  </div>
+  <div class="dcta"><button class="btn gold" data-install><svg class="ic"><use href="#i-download"/></svg> Install PipsTribe - free</button><a class="btn ghost" href="/app/">Open the app</a></div>
+  <div class="dlegal"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/risk">Risk</a><a href="/guidelines">Guidelines</a><a href="/refunds">Refunds</a></div>
+</aside>
+
+<!--page:home-->
 <header class="hero"><div class="wrap">
   <div>
     <span class="eyebrow">● Trading community · Forex · Gold · Crypto</span>
@@ -159,11 +250,243 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
     <div class="chips"><span class="chip">#share-analysis</span><span class="chip">#share-wins</span><span class="chip">voice notes</span><span class="chip">groups</span></div>
     <div class="small" style="margin-top:10px">Illustrations of the app with example members. Ideas are graded automatically when the stop or target is hit - and Sigma says when it disagrees.</div>
   </div>
+</div></header><section class="tight"><div class="wrap">
+  <h2>Everything in one app</h2>
+  <p class="sub">PipsTribe brings together the community, the analysis and the practice - so you can talk a trade through, check it, practise it and prove your record, all in one place.</p>
+  <div class="grid explore">
+    <a class="card go" href="/community"><div class="i"><svg class="ic"><use href="#i-chat"/></svg></div><h3>Community</h3><p>Live rooms for every market and session, groups ranked by results, and trade ideas people can like, comment on, repost and share.</p><span class="more">Explore the community →</span></a>
+    <a class="card go" href="/profiles"><div class="i"><svg class="ic"><use href="#i-user"/></svg></div><h3>Profiles & seals</h3><p>Followers, a verified track record, badges you earn, and a gold or Platinum seal next to your name. See an example profile.</p><span class="more">See a sample profile →</span></a>
+    <a class="card go" href="/analysis"><div class="i"><svg class="ic"><use href="#i-sigma"/></svg></div><h3>Analysis tools</h3><p>Pro charts with indicators and drawing tools, Sigma's analysis drawn on your chart, price alerts, news warnings and plan watch.</p><span class="more">See the tools →</span></a>
+    <a class="card go" href="/practice"><div class="i"><svg class="ic"><use href="#i-practice"/></svg></div><h3>Practice trading</h3><p>Paper-trade at live prices with market, limit and stop orders. Your record builds on its own and can't be edited.</p><span class="more">How practice works →</span></a>
+    <a class="card go" href="/scorecard"><div class="i"><svg class="ic"><use href="#i-trophy"/></svg></div><h3>Sigma's scorecard</h3><p>Every signal Sigma posts is paper-traded and counted - wins, losses and orders that never filled. Nothing is hand-picked.</p><span class="more">See the live results →</span></a>
+    <a class="card go" href="/plans"><div class="i"><svg class="ic"><use href="#i-gem"/></svg></div><h3>Plans</h3><p>Free forever, or Gold and Platinum for more analysis, plan watch, groups, image cards and a seal next to your name.</p><span class="more">Compare plans →</span></a>
+  </div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>How it works</h2>
+  <p class="sub">Up and running in two minutes.</p>
+  <div class="steps">
+    <div class="step"><b>Install or open</b><span>Tap Install - or use PipsTribe in any browser. No card needed.</span></div>
+    <div class="step"><b>Create your profile</b><span>Pick a username, your country and the markets you trade.</span></div>
+    <div class="step"><b>Follow & join</b><span>Follow traders, join rooms and groups for your markets and sessions.</span></div>
+    <div class="step"><b>Analyse, practise, post</b><span>Chart it, check it with Sigma, paper-trade it, share the idea - and climb the leaderboard.</span></div>
+  </div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <div class="band"><div><h2>Join the tribe</h2><p class="sub" style="margin:0">Free plan forever. Android, iPhone, iPad, laptop and desktop.</p></div>
+    <div class="cta" style="margin:0"><button class="btn gold" data-install><svg class="ic"><use href="#i-download"/></svg> Install PipsTribe</button><a class="btn ghost" href="/app/login?mode=up">Join in your browser</a></div></div>
+  <div class="risk" style="margin-top:20px"><b>Risk warning:</b> Trading forex, metals, CFDs and crypto carries a high risk of losing money rapidly, especially with leverage. Most retail traders lose money. PipsTribe is education and analysis software, not financial advice. <a href="/risk">Read the full risk disclosure</a>.</div>
+</div></section>
+
+<!--/page:home-->
+<!--page:community-->
+<header class="phero"><div class="wrap">
+  <span class="eyebrow">● Community</span>
+  <h1>A trading community that <em>keeps score honestly.</em></h1>
+  <p class="lead">Not another signals channel. PipsTribe is where traders talk markets, share their work, learn from wins <i>and</i> losses - and build a record people can trust.</p>
 </div></header>
 
-<section id="analysis"><div class="wrap">
-  <h2>Analysis tools that keep working after you place the trade</h2>
-  <p class="sub">Chart it, ask Sigma for a second opinion, practise it with paper money - and let Sigma keep an eye on the plan while you get on with your day.</p>
+<section class="tight"><div class="wrap">
+  <div class="spot">
+    <div><h3>Trade ideas work like social posts</h3>
+      <p>Post a trade idea with your entry, stop, target, a note and a chart picture. Then the community gets involved:</p>
+      <ul><li><b>Like</b> ideas you agree with</li>
+        <li><b>Comment</b> to ask questions or add your view - mention someone with <b>@username</b> and they're notified</li>
+        <li><b>Repost</b> an idea to your followers, with your own note if you like</li>
+        <li><b>Share</b> a link to WhatsApp, X or anywhere else - it opens straight on the idea</li></ul>
+      <p style="margin-top:10px">Every idea is paper-traded against real prices and graded automatically when it hits the stop or the target. Sigma adds its own read, and says when it disagrees.</p></div>
+    <div aria-label="Example trade idea with likes, comments and reposts">
+      <div class="idea">
+        <div class="rp small"><svg class="ic sm"><use href="#i-repost"/></svg> <b>@lagos_pips</b> reposted · "Same read here - watching 3,790"</div>
+        <div class="ih"><div class="av">T</div><div><b>Thandi</b> <svg class="seal"><use href="#i-seal-plat"/></svg> <span class="small">🇿🇦</span><div class="small">@gold_hunter · 12m ago</div></div><span class="st live">Live</span></div>
+        <div class="sym">XAUUSD <span class="buy">BUY</span></div>
+        <div class="lv"><div><span>Entry</span><b>3781.30</b></div><div><span>Stop</span><b style="color:var(--down)">3771.30</b></div><div><span>Target</span><b style="color:var(--up)">3801.30</b></div><div><span>R:R</span><b>1:2.0</b></div></div>
+        <p class="small" style="margin:10px 0 0;color:var(--text)">Holding above the London low. Targeting the highs before New York.</p>
+        <div class="read agree"><b>Σ Sigma's read</b> agrees - trend up on H4.</div>
+        <div class="acts"><span><svg class="ic sm"><use href="#i-heart"/></svg> 48</span><span><svg class="ic sm"><use href="#i-chat"/></svg> 12</span><span><svg class="ic sm"><use href="#i-repost"/></svg> 7</span><span><svg class="ic sm"><use href="#i-share"/></svg> Share</span></div>
+        <div class="cm"><div class="av s">K</div><div><b>Kwame</b> <svg class="seal"><use href="#i-seal-gold"/></svg> <span class="small">· 4m</span><div class="small" style="color:var(--text)">Nice level. <span class="mention">@nyc_breakout</span> you were watching this too?</div></div></div>
+      </div>
+      <p class="small" style="margin:10px 2px 0">Illustration with example members.</p></div>
+  </div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>Follow traders whose work you trust</h2>
+  <p class="sub">Like Instagram, but for traders with a verified record. Follow anyone - no approval needed - and build your own following as your results speak for themselves.</p>
+  <div class="grid">
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-users"/></svg></div><h3>Followers & following</h3><p>Every profile shows how many followers a trader has and how many people they follow. Tap either to see the people and follow them too.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-bulb"/></svg></div><h3>A Following feed</h3><p>The Ideas feed has two tabs: <b>For you</b>, with the whole community, and <b>Following</b>, with only the ideas and reposts of the traders you follow.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-bell"/></svg></div><h3>Notified when they post</h3><p>Get a notification when a trader you follow posts a new idea, when someone follows you, comments on your idea or mentions you. Each can be switched off.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-search"/></svg></div><h3>Traders to follow</h3><p>Suggestions start with the leaderboard's best traders and the most-followed members - picked by results, not by who shouts loudest.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-verified"/></svg></div><h3>Seals next to names</h3><p>Gold members get a gold seal and Platinum members a blue Platinum seal next to their name everywhere in the app. <a href="/profiles">See them on a sample profile</a>.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-shield"/></svg></div><h3>Block anyone, any time</h3><p>Blocking works both ways: they can't follow you, comment on or repost your ideas, or message you - and they aren't told.</p></div>
+  </div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>Live rooms & channels</h2>
+  <p class="sub">Lounges for every market and every trading session, each split into channels so the conversation stays on topic.</p>
+  <div class="spot">
+    <div><h3>Talk the market while it moves</h3>
+      <ul><li><b>Official market groups</b> for gold, EUR/USD, GBP/USD, USD/JPY, the other majors, JPY crosses and crypto</li>
+        <li><b>Session rooms</b> for Asia, London and New York, so there's always someone at the open</li>
+        <li>A <b>Beginners</b> lounge for questions with no judgement, the <b>Members lounge</b> for Gold, and the <b>Platinum desk</b> plus the <b>Weekly outlook</b> for Platinum</li>
+        <li><b>Voice notes and pictures</b> - talk a chart through instead of typing it</li>
+        <li><b>Share Sigma's analysis</b> straight into a room or group with one tap</li></ul></div>
+    <div class="chanlist" aria-label="Example channels">
+      <div class="ch"><b># share-analysis</b><span>Your chart work and Sigma's analyses</span></div>
+      <div class="ch"><b># trade-setups</b><span>Trades you're watching before they trigger</span></div>
+      <div class="ch"><b># share-wins</b><span>Closed winners - with the plan that got you there</span></div>
+      <div class="ch"><b># failed-setups</b><span>Losses and what they taught you. Everyone has them.</span></div>
+      <div class="ch"><b># voice-notes</b><span>Quick takes, spoken</span></div>
+      <div class="ch"><b># ask-questions</b><span>No question is too basic</span></div>
+      <div class="ch"><b># introduce-yourself</b><span>Say hello, share your markets</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>Groups, ranked by results</h2>
+  <p class="sub">Start your own group or join one. Groups post trades the same way members post ideas - so every group has a real, graded record.</p>
+  <div class="grid">
+    <div class="card"><h3>Public or private</h3><p>Public groups anyone can find and join. Private groups are invite-only with a link or code, and their trades stay inside the group.</p></div>
+    <div class="card"><h3>Ranked by win rate</h3><p>Public groups are ranked by the win rate of their own graded trades, so people can see a group's results before they join - not just its member count.</p></div>
+    <div class="card"><h3>Your rules, your moderators</h3><p>Write the group rules, appoint admins and moderators, or let PipsTribe's moderation robot remove spam and scam links for you.</p></div>
+    <div class="card"><h3>Group trades in the chat</h3><p>When an admin posts a trade it appears in the group's setups channel, members get a notification, and fills and results are posted as they happen.</p></div>
+    <div class="card"><h3>Official market groups</h3><p>PipsTribe runs official groups for the big markets - Gold, the majors, JPY crosses and crypto - where everyone can trade ideas with the robot keeping things clean.</p></div>
+    <div class="card"><h3>Who can create one</h3><p>Gold members can create a public group. Platinum members can run up to three, public or private.</p></div>
+  </div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>Leaderboards that can't be faked</h2>
+  <p class="sub">Three leaderboards, each built only from results PipsTribe checked itself.</p>
+  <div class="grid">
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-bulb"/></svg></div><h3>Trade ideas</h3><p>Members ranked by total R from their graded ideas over 7, 30 or 90 days or a whole year. At least three graded ideas to qualify.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-practice"/></svg></div><h3>Practice</h3><p>Paper trades placed in PipsTribe, filled at live prices and closed at real stop and target hits.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-verified"/></svg></div><h3>Verified live accounts</h3><p>Platinum members can connect a real MT5 account read-only. Returns are time-weighted, so deposits don't count as profit.</p></div>
+  </div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>Safer by design</h2>
+  <p class="sub">Trading communities attract scammers. PipsTribe is built to keep them out.</p>
+  <div class="grid">
+    <div class="card"><h3>Message requests</h3><p>A direct message starts as a request the other person has to accept. Nobody can flood your inbox.</p></div>
+    <div class="card"><h3>No money talk, no outside links</h3><p>Comments and official groups block phone numbers, WhatsApp and Telegram handles, outside links and "account management" offers. TradingView chart links are fine.</p></div>
+    <div class="card"><h3>No signal selling</h3><p>Nobody may sell signals or manage other people's money through PipsTribe. PipsTribe staff will never ask you for money.</p></div>
+  </div>
+  <p class="small" style="margin-top:14px">Read the <a href="/guidelines">Community Guidelines</a>.</p>
+</div></section>
+
+<!--/page:community-->
+<!--page:profiles-->
+<header class="phero"><div class="wrap">
+  <span class="eyebrow">● Profiles</span>
+  <h1>A profile that <em>proves your trading.</em></h1>
+  <p class="lead">Your PipsTribe profile is your trading CV: followers, a track record PipsTribe grades itself, badges you earn, and a seal that shows your plan. Here's what yours could look like.</p>
+</div></header>
+
+<section class="tight"><div class="wrap">
+  <div class="pdemo">
+    <div class="phone" aria-label="Example PipsTribe profile">
+      <div class="pbar"><span>‹</span><b>@gold_hunter</b><span>⋯</span></div>
+      <div class="pbody">
+        <div class="phead"><div class="av lg">T</div>
+          <div class="who"><div class="pname">Thandi Nkosi <svg class="seal lg"><use href="#i-seal-plat"/></svg> 🇿🇦</div>
+            <div class="small">@gold_hunter · Intermediate · joined Sep 2026</div>
+            <div class="pstats"><span><b>86</b> ideas</span><span><b>1,284</b> followers</span><span><b>87</b> following</span></div>
+            <div class="bstrip">🔥 🎯 🏹 🟢 👑 🏅 💎</div></div></div>
+        <div class="pacts"><span class="btn gold sm">Follow</span><span class="btn ghost sm">Message</span></div>
+        <p class="pbio">Gold and GBP pairs in the London session. Price action, no indicators. Sharing every trade - wins and losses.</p>
+        <div class="chips" style="margin-top:4px"><span class="chip">XAUUSD</span><span class="chip">GBPUSD</span><span class="chip">GBPJPY</span></div>
+        <div class="ptabs"><span class="on">Overview</span><span>Ideas (86)</span><span>Groups (2)</span><span>Badges (9)</span></div>
+        <h4>Last 30 days</h4>
+        <div class="lv"><div><span>Graded</span><b>21</b></div><div><span>Win rate</span><b>57%</b></div><div><span>Total</span><b style="color:var(--up)">+9.40R</b></div><div><span>Average</span><b>+0.45R</b></div></div>
+        <div class="lv two"><div><span>Current win streak</span><b>3 🔥</b></div><div><span>Best win streak</span><b>6</b></div></div>
+        <h4>Verified live account <span class="chip" style="margin-left:4px">REAL</span></h4>
+        <div class="lv"><div><span>Return</span><b style="color:var(--up)">+18.2%</b></div><div><span>Win rate</span><b>54%</b></div><div><span>Max drawdown</span><b>6.1%</b></div><div><span>Trades</span><b>143</b></div></div>
+        <h4>Performance on PipsTribe ideas</h4>
+        <svg class="spark" viewBox="0 0 600 110" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="600" y1="96" y2="96" stroke="var(--line)" stroke-dasharray="4 4"/><polyline fill="none" stroke="var(--up)" stroke-width="2.5" vector-effect="non-scaling-stroke" points="0,96 30,88 60,92 90,78 120,82 150,70 180,74 210,60 240,64 270,52 300,58 330,48 360,40 390,46 420,34 450,38 480,26 510,30 540,18 570,22 600,10"/></svg>
+        <div class="small">Cumulative result in R over 86 graded ideas</div>
+        <h4>Groups</h4>
+        <div class="pg"><span class="gic">🥇</span><span><b>London Gold Desk</b><span class="small">👑 Owner · 412 members</span></span><span class="num"><b>61%</b><span class="small">win rate</span></span></div>
+      </div>
+    </div>
+    <div class="pexp">
+      <h3>What people see on your profile</h3>
+      <ol class="olist">
+        <li><b>Your name, seal and flag.</b> The seal shows your plan; the flag shows your country.</li>
+        <li><b>Ideas, followers and following.</b> Tap followers or following to see the people. "Follows you" shows when someone already follows you.</li>
+        <li><b>Follow and Message.</b> Following is instant. Messages start as a request you accept or decline.</li>
+        <li><b>Your record.</b> Win rate, total R, average and streaks for the last 30 days and all time - worked out by PipsTribe, never typed in.</li>
+        <li><b>Verified live account</b> (Platinum). A real MT5 account connected read-only, with returns that don't count deposits as profit.</li>
+        <li><b>Practice record.</b> Your paper trades placed in PipsTribe, if you choose to make it public.</li>
+        <li><b>Performance curve, groups and badges.</b> Public groups you run or belong to - private groups stay private.</li>
+      </ol>
+      <p class="small">Example profile with made-up numbers. Past results do not guarantee future results.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>Seals next to your name</h2>
+  <p class="sub">Like the tick on big Instagram accounts: your seal appears next to your name everywhere in PipsTribe - on your ideas, comments, profile, chat messages, groups and the leaderboards.</p>
+  <div class="grid seals">
+    <div class="card"><div class="sname"><span class="av">A</span><span><b>Ade</b><span class="small">@ade_fx</span></span></div><h3>Free</h3><p>No seal. Everything that matters - your record, badges and followers - is on your profile from day one.</p></div>
+    <div class="card gold"><div class="sname"><span class="av">K</span><span><b>Kwame <svg class="seal"><use href="#i-seal-gold"/></svg></b><span class="small">@kwame_gh</span></span></div><h3>Gold seal</h3><p>A gold seal with a white tick for Gold members, for as long as the plan is active.</p></div>
+    <div class="card plat"><div class="sname"><span class="av">T</span><span><b>Thandi <svg class="seal"><use href="#i-seal-plat"/></svg></b><span class="small">@gold_hunter</span></span></div><h3>Platinum seal</h3><p>The blue Platinum seal - PipsTribe's top tier - for Platinum members, for as long as the plan is active.</p></div>
+  </div>
+  <p class="small" style="margin-top:12px">A seal shows the member's plan, not that their trading is good - their graded record does that. <a href="/plans">Compare plans</a>.</p>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>Badges you earn</h2>
+  <p class="sub">Every badge is worked out from the verified record, the profile and the groups - nothing is self-declared, so a badge always means the same thing.</p>
+  <div class="bgrid">
+    <div><span>✅</span><b>Verified live account</b><small>A real-money MT5 account connected and verified (Platinum)</small></div>
+    <div><span>🎯</span><b>First call</b><small>Post your first trade idea</small></div>
+    <div><span>📊</span><b>Ten graded</b><small>10 ideas graded</small></div>
+    <div><span>📈</span><b>Fifty graded</b><small>50 ideas graded</small></div>
+    <div><span>💯</span><b>Centurion</b><small>100 ideas graded</small></div>
+    <div><span>🔥</span><b>Hot hand</b><small>3 winning trades in a row</small></div>
+    <div><span>☄️</span><b>On fire</b><small>5 winning trades in a row</small></div>
+    <div><span>⚡</span><b>Unstoppable</b><small>10 winning trades in a row</small></div>
+    <div><span>🏹</span><b>Sharpshooter</b><small>60%+ win rate over at least 20 graded trades</small></div>
+    <div><span>🚀</span><b>Home run</b><small>A single trade of +3R or more</small></div>
+    <div><span>🟢</span><b>Green month</b><small>A month with 5+ graded trades that ended in profit</small></div>
+    <div><span>👑</span><b>Trader of the month</b><small>Best total R of the month (5+ graded trades)</small></div>
+    <div><span>🏅</span><b>Top 10</b><small>In the top 10 of the 30-day leaderboard</small></div>
+    <div><span>🤖</span><b>In sync with Sigma</b><small>10 graded ideas where Sigma's own read agreed</small></div>
+    <div><span>🏗️</span><b>Group founder</b><small>Start a group</small></div>
+    <div><span>🏟️</span><b>Community builder</b><small>Run a group with 100+ members</small></div>
+    <div><span>🌱</span><b>Early member</b><small>Joined PipsTribe before the public launch</small></div>
+    <div><span>🥇</span><b>Gold member</b><small>Gold plan</small></div>
+    <div><span>💎</span><b>Platinum member</b><small>Platinum plan</small></div>
+    <div><span>🛡️</span><b>PipsTribe team</b><small>PipsTribe admin or moderator</small></div>
+  </div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>Why people trust a PipsTribe record</h2>
+  <div class="grid">
+    <div class="card"><h3>Graded by PipsTribe</h3><p>Ideas open at the live price (or only once price really reaches a limit or stop entry) and close at the real stop or target. The spread is charged.</p></div>
+    <div class="card"><h3>No edits, no deletions</h3><p>Once an idea is live it can't be edited or deleted. Losses stay on the record next to the wins.</p></div>
+    <div class="card"><h3>Measured in R</h3><p>Results are counted in R - multiples of the amount risked - so a small account and a big one are compared fairly.</p></div>
+  </div>
+  <div class="cta"><a class="btn gold" href="/app/login?mode=up">Create your profile - free</a><a class="btn ghost" href="/community">See the community</a></div>
+</div></section>
+
+<!--/page:profiles-->
+<!--page:analysis-->
+<header class="phero"><div class="wrap">
+  <span class="eyebrow">● Analysis tools</span>
+  <h1>Analysis tools that <em>keep working after you trade.</em></h1>
+  <p class="lead">Chart it, ask Sigma for a second opinion, practise it with paper money - and let Sigma keep an eye on the plan while you get on with your day.</p>
+</div></header>
+<section class="tight" id="analysis"><div class="wrap">
   <div class="grid">
     <div class="card"><div class="i"><svg class="ic"><use href="#i-candle"/></svg></div><h3>Live charts, properly equipped</h3><p>Candles for forex, gold and crypto with moving averages, Bollinger Bands, RSI, MACD, Stochastic, ATR and Supertrend, plus trend lines, rays, Fibonacci and a measuring tool.</p></div>
     <div class="card"><div class="i"><svg class="ic"><use href="#i-sigma"/></svg></div><h3>Sigma's analysis on your chart</h3><p>Ask for an analysis and Sigma draws its entry, stop and targets on the chart along with the indicators it used - both sides of the trade, with the probability and why.</p></div>
@@ -196,45 +519,129 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
         <span>The trade was up 1.4R and has given most of it back (now +0.2R) - momentum is reversing; consider closing or moving the stop to breakeven.</span></div>
       <p class="small" style="margin:10px 2px 0">Example notifications. Analysis, not advice.</p></div>
   </div>
+</div></section><section class="tight"><div class="wrap">
+  <h2>How Sigma analyses a chart</h2>
+  <p class="sub">Sigma is PipsTribe's AI analyst. It reads the chart the way a careful trader would - and tells you where it could be wrong.</p>
+  <div class="steps">
+    <div class="step"><b>Reads the market</b><span>Trend on several timeframes, structure, support and resistance, momentum and volatility.</span></div>
+    <div class="step"><b>Checks the calendar</b><span>High-impact news for that market is flagged before you act.</span></div>
+    <div class="step"><b>Builds both sides</b><span>An entry, stop and targets for the trade - and the case for the other side.</span></div>
+    <div class="step"><b>Shows its working</b><span>A probability, the reasons, and the levels drawn on your chart.</span></div>
+  </div>
 </div></section>
 
-<section id="record"><div class="wrap">
-  <h2>Sigma's public scorecard</h2>
-  <p class="sub">Every signal Sigma posts is paper-traded at real prices with the spread charged, and every result counts - wins, losses and orders that never filled. Nothing is hand-picked.</p>
+<section class="tight"><div class="wrap">
+  <h2>Ask Sigma anything</h2>
+  <p class="sub">Chat with Sigma like an analyst on call - about a market, a news event, or your own trade.</p>
+  <div class="grid">
+    <div class="card"><h3>"Review my trade"</h3><p>Send your entry, stop and target. Sigma says whether it would take the same plan, the same direction with different levels, or the other side - and why.</p></div>
+    <div class="card"><h3>Chart screenshots <span class="tier">GOLD · PLATINUM</span></h3><p>Send a screenshot of a chart from any platform and Sigma reads it for you.</p></div>
+    <div class="card"><h3>Deep analysis <span class="tier">GOLD · PLATINUM</span></h3><p>A top-down read from the daily chart to the entry timeframe, plus how similar setups played out in the past.</p></div>
+    <div class="card"><h3>Weekly outlook <span class="tier">PLATINUM</span></h3><p>Every Sunday: the week ahead for the big markets, the key levels and the events to watch.</p></div>
+    <div class="card"><h3>Market scan</h3><p>Sigma scans the majors, JPY pairs, gold, silver and crypto around the clock and posts the setups that pass its bar - the same feed for every member.</p></div>
+    <div class="card"><h3>Its own record</h3><p>Sigma's signals are graded publicly, wins and losses. <a href="/scorecard">See the scorecard</a>.</p></div>
+  </div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>Markets and timeframes</h2>
+  <div class="grid">
+    <div class="card"><h3>Forex</h3><p>27 pairs: the USD majors, EUR, GBP and JPY crosses, and a few others like USD/MXN and USD/SEK.</p></div>
+    <div class="card"><h3>Metals</h3><p>Gold (XAU/USD) and silver (XAG/USD).</p></div>
+    <div class="card"><h3>Crypto</h3><p>Bitcoin, Ethereum, Solana and XRP, around the clock.</p></div>
+  </div>
+  <p class="small" style="margin-top:12px">Sigma analyses the M15, H1, H4 and D1 timeframes. Analysis and education - not financial advice.</p>
+  <div class="cta"><a class="btn gold" href="/app/login?mode=up">Try Sigma - 5 free analyses a day</a><a class="btn ghost" href="/plans">Compare plans</a></div>
+</div></section>
+
+<!--/page:analysis-->
+<!--page:practice-->
+<header class="phero"><div class="wrap">
+  <span class="eyebrow">● Practice trading</span>
+  <h1>Practise with paper money. <em>Build a real record.</em></h1>
+  <p class="lead">Place paper trades from a proper trade ticket at live prices. PipsTribe fills them, closes them and grades them itself - so your practice record means something.</p>
+</div></header>
+
+<section class="tight"><div class="wrap">
+  <div class="spot">
+    <div><h3>A trade ticket like a real platform</h3>
+      <ul><li><b>Market, limit and stop orders</b> on forex, gold, silver and crypto</li>
+        <li><b>Stop loss and take profit</b> on every trade, with the R:R worked out as you type</li>
+        <li><b>M5, M15, H1, H4 and D1</b> timeframes</li>
+        <li>Up to <b>20 trades</b> running or waiting at once</li>
+        <li>Trade straight from <b>Sigma's analysis</b> - the levels fill in for you</li>
+        <li>Move your stop or target while the trade runs, or close it by hand at the live price</li></ul></div>
+    <div class="tk" aria-label="Example trade ticket">
+      <div class="tkh"><b>EURUSD</b><span class="small">H1 · live 1.08542</span></div>
+      <div class="tkseg"><span class="buy on">BUY</span><span>SELL</span></div>
+      <div class="tkseg sm"><span>Market</span><span class="on">Limit</span><span>Stop</span></div>
+      <div class="lv"><div><span>Entry</span><b>1.08450</b></div><div><span>Stop</span><b style="color:var(--down)">1.08250</b></div><div><span>Target</span><b style="color:var(--up)">1.08850</b></div><div><span>R:R</span><b>1:2.0</b></div></div>
+      <div class="tkbtn">Place BUY LIMIT</div>
+      <p class="small" style="margin:8px 0 0">Example ticket. Paper trading - no real money.</p></div>
+  </div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>Why a PipsTribe practice record can be trusted</h2>
+  <p class="sub">Most demo accounts prove nothing because anyone can edit them. PipsTribe's practice trades follow strict rules.</p>
+  <div class="grid">
+    <div class="card"><h3>Filled at live prices</h3><p>Market orders fill at PipsTribe's own live price - never a price you type - and the spread is charged. Limit and stop orders fill only when real prices reach them.</p></div>
+    <div class="card"><h3>Closed by real candles</h3><p>Stops and targets are checked against real candles by the same monitor that grades Sigma's own trades.</p></div>
+    <div class="card"><h3>Can't be rewritten</h3><p>A filled trade can't be edited (except to move the stop or target) and can't be deleted. Resetting your demo balance doesn't touch the record.</p></div>
+    <div class="card"><h3>Time limits</h3><p>An order that hasn't filled after 7 days is cancelled. A trade that hasn't hit its stop or target after 30 days is closed at the market price.</p></div>
+    <div class="card"><h3>Counted in R</h3><p>Results are in R - multiples of the amount risked - so a small account and a big one compare fairly.</p></div>
+    <div class="card"><h3>Public, if you want</h3><p>Your practice record shows on your profile and the practice leaderboard (after 10 closed trades). You can hide it any time.</p></div>
+  </div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>Learn from every trade</h2>
+  <div class="grid">
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-book"/></svg></div><h3>Trade notes</h3><p>After a trade closes, write down what it taught you. Your notes stay with the trade so you can look back at them.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-activity"/></svg></div><h3>Where your results come from</h3><p>See your results by market on every plan. Gold and Platinum break them down by session, order type, buys vs sells and Sigma's plans vs your own - with your strengths spelled out.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-download"/></svg></div><h3>PDF reports <span class="tier">GOLD · PLATINUM</span></h3><p>Download a PDF report of your demo trades to keep, print or share.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-bell"/></svg></div><h3>Plan watch <span class="tier">GOLD · PLATINUM</span></h3><p>Sigma keeps watching your paper trades and tells you when it would consider cancelling an order or closing a trade. <a href="/analysis">How plan watch works</a>.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-verified"/></svg></div><h3>Ready for the real thing? <span class="tier">PLATINUM</span></h3><p>Connect a real MT5 account read-only and show your live results on your profile next to your practice record.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-trophy"/></svg></div><h3>Practice leaderboard</h3><p>Ranked by total R from practice trades, so you can see how you compare - and who to follow.</p></div>
+  </div>
+  <div class="cta"><a class="btn gold" href="/app/login?mode=up">Start practising - free</a><a class="btn ghost" href="/plans">Compare plans</a></div>
+</div></section>
+
+<!--/page:practice-->
+<!--page:scorecard-->
+<header class="phero"><div class="wrap">
+  <span class="eyebrow">● Sigma's scorecard</span>
+  <h1>Every signal. <em>Every result.</em></h1>
+  <p class="lead">Every signal Sigma posts is paper-traded at real prices with the spread charged, and every result counts - wins, losses and orders that never filled. Nothing is hand-picked.</p>
+</div></header>
+<section class="tight" id="record"><div class="wrap">
   <div class="rec">
     <div class="rech"><b id="rec_title">Last 90 days</b><div class="per" id="rec_per"><button data-d="30">30 days</button><button data-d="90" class="on">90 days</button><button data-d="0">All time</button></div></div>
     <div id="rec_body"><p class="small" style="margin-top:14px">Loading the latest results…</p></div>
   </div>
   <p class="small" style="margin-top:12px">R = the trade's own risk: +2R means the trade made twice what it risked, -1R is a full stop-loss. Paper results; live trading adds slippage and your broker's own costs. Past results do not guarantee future results.</p>
-</div></section>
-
-<section id="features"><div class="wrap">
-  <h2>A community that keeps score honestly</h2>
-  <p class="sub">Not another signals channel. PipsTribe is a place to talk markets, share your work, learn from wins <i>and</i> losses, and prove your record.</p>
+</div></section><section class="tight"><div class="wrap">
+  <h2>How signals are graded</h2>
+  <p class="sub">The same strict rules PipsTribe uses for every member's ideas.</p>
   <div class="grid">
-    <div class="card"><div class="i"><svg class="ic"><use href="#i-chat"/></svg></div><h3>Live rooms & channels</h3><p>Lounges for every market and session, each with channels to share analysis, setups, wins, failed setups and voice notes.</p></div>
-    <div class="card"><div class="i"><svg class="ic"><use href="#i-users"/></svg></div><h3>Groups, ranked by results</h3><p>Start a public or private group and choose human moderators or PipsTribe's moderation robot. Public groups are ranked by their trades' win rate, so people know before they join.</p></div>
-    <div class="card"><div class="i"><svg class="ic"><use href="#i-bulb"/></svg></div><h3>Trade ideas, graded honestly</h3><p>Post a trade and it is paper-traded against real prices. No editing, no deleting live calls, spread included - wins and losses both count.</p></div>
-    <div class="card"><div class="i"><svg class="ic"><use href="#i-trophy"/></svg></div><h3>Verified profiles & badges</h3><p>Every trader's record is real: win rate, total R, streaks and a performance curve. Unlock badges like Hot hand, Sharpshooter and Trader of the month.</p></div>
-    <div class="card"><div class="i"><svg class="ic"><use href="#i-shield"/></svg></div><h3>Safer by design</h3><p>Direct messages start as a request the other person must accept, a robot removes scam and spam links in the official groups, and every group shows a clear safety notice.</p></div>
-    <div class="card"><div class="i"><svg class="ic"><use href="#i-radar"/></svg></div><h3>Market scan & alerts</h3><p>Sigma scans the majors, JPY pairs, gold, silver and crypto around the clock and posts the setups it finds - the same feed for every member.</p></div>
+    <div class="card"><h3>Real entries</h3><p>A market signal opens at the live price. A limit or stop signal only counts once price really reaches its entry - if it never does, that's recorded too.</p></div>
+    <div class="card"><h3>Real exits</h3><p>Trades close at the stop or the target, checked against real candles. If both are touched inside one candle, it counts as a loss.</p></div>
+    <div class="card"><h3>Costs included</h3><p>The spread is charged on every trade. Live trading adds slippage and your broker's own costs.</p></div>
+    <div class="card"><h3>Nothing removed</h3><p>Signals can't be edited or deleted once posted. Every one counts in the numbers above.</p></div>
+    <div class="card"><h3>Only Sigma's signals</h3><p>The scorecard counts the signals Sigma posts for everyone - not members' own analyses or trades.</p></div>
+    <div class="card"><h3>A bar, not a quota</h3><p>Sigma only posts a signal when its measured odds clear the bar. Quiet weeks mean it found nothing good enough - not that results were hidden.</p></div>
   </div>
+  <p class="small" style="margin-top:14px">Past results do not guarantee future results. Paper results for education, not financial advice.</p>
 </div></section>
 
-<section id="how"><div class="wrap">
-  <h2>How it works</h2>
-  <p class="sub">Up and running in two minutes.</p>
-  <div class="steps">
-    <div class="step"><b>Install or open</b><span>Tap Install - or use PipsTribe in any browser.</span></div>
-    <div class="step"><b>Create your profile</b><span>Username, country, the markets you trade.</span></div>
-    <div class="step"><b>Join the conversation</b><span>Rooms, channels and groups for your markets and sessions.</span></div>
-    <div class="step"><b>Analyse & practise</b><span>Chart it, check it with Sigma, paper-trade it, set alerts - and climb the leaderboard.</span></div>
-  </div>
-</div></section>
-
-<section id="plans"><div class="wrap">
-  <h2>Simple plans</h2>
-  <p class="sub">A subscription to the software. Sigma's market scan is the same for everyone; Gold and Platinum add more analysis, plan watch on your trades, image cards, groups and more room in the community.</p>
+<!--/page:scorecard-->
+<!--page:plans-->
+<header class="phero"><div class="wrap">
+  <span class="eyebrow">● Plans & pricing</span>
+  <h1>Simple plans. <em>Free forever.</em></h1>
+  <p class="lead">A subscription to the software. Sigma's market scan is the same for everyone; Gold and Platinum add more analysis, plan watch on your trades, image cards, groups, more room in the community and a seal next to your name.</p>
+</div></header>
+<section class="tight" id="plans"><div class="wrap">
   <div class="plans" id="plans_box"></div>
   <details style="margin-top:18px"><summary>Compare every feature</summary><div class="cmpw" id="cmp_box"></div></details>
   <div class="paywhat"><b>What you pay for</b>
@@ -242,11 +649,32 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
       <li>PipsTribe <b>does not hold or accept client funds, does not take deposits for trading, does not execute trades for you, does not manage accounts and is not a broker</b>. You trade, if you choose to, with your own broker.</li>
       <li>All charts, metrics, analysis and insights are for <b>informational and educational purposes only</b> and are not financial or investment advice.</li></ul></div>
   <p class="small" style="margin-top:14px"><span id="curnote"></span> Yearly plans: two months free. Cancel any time - you keep your plan until the end of the period you paid for. Payments by Paystack.</p>
+</div></section><section class="tight"><div class="wrap">
+  <h2>Get Gold free by inviting friends</h2>
+  <div class="spot">
+    <div><p>Share your invite link from the app (Me → Invite friends). Each friend who joins with your link, runs a Sigma analysis and places a paper trade gives you <b>7 days of Gold</b> - up to 12 friends a year.</p>
+      <p>If you already pay, the days are added to the end of your current period.</p></div>
+    <div><div class="card" style="text-align:center"><div style="font-size:42px;font-weight:800;color:var(--gold)">7 days</div><p>of Gold for each friend who joins and gets started</p></div></div>
+  </div>
 </div></section>
 
-<section id="install"><div class="wrap">
-  <h2>Get the app</h2>
-  <p class="sub">PipsTribe installs straight from this website - it opens full-screen like any app, sends notifications and stays up to date on its own.</p>
+<section class="tight"><div class="wrap">
+  <h2>Paying and cancelling</h2>
+  <div class="grid">
+    <div class="card"><h3>Secure payments</h3><p>Payments are processed by Paystack with your card or bank. PipsTribe never sees your full card number.</p></div>
+    <div class="card"><h3>Cancel any time</h3><p>Cancel in the app whenever you like. You keep your plan until the end of the period you paid for.</p></div>
+    <div class="card"><h3>Monthly or yearly</h3><p>Pay monthly, or yearly and get two months free. <a href="/refunds">Subscriptions & refunds</a>.</p></div>
+  </div>
+</div></section>
+
+<!--/page:plans-->
+<!--page:app-->
+<header class="phero"><div class="wrap">
+  <span class="eyebrow">● Get the app</span>
+  <h1>PipsTribe on <em>every device.</em></h1>
+  <p class="lead">PipsTribe installs straight from this website - it opens full-screen like any app, sends notifications and stays up to date on its own. No app store needed.</p>
+</div></header>
+<section class="tight" id="install"><div class="wrap">
   <div class="install">
     <div class="box"><h3><svg class="ic"><use href="#i-laptop"/></svg> Android, Windows, Mac & Chromebook</h3>
       <p class="small">In Chrome, Edge or Samsung Internet:</p>
@@ -258,8 +686,14 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
       <div class="stores"><span class="store">App Store - coming soon</span></div></div>
   </div>
 </div></section>
-
-<section id="faq"><div class="wrap">
+<!--/page:app-->
+<!--page:faq-->
+<header class="phero"><div class="wrap">
+  <span class="eyebrow">● FAQ</span>
+  <h1>Questions people <em>ask us.</em></h1>
+  <p class="lead">Straight answers about what PipsTribe is, how grading works, plans and safety. Can't find yours? Email us.</p>
+</div></header>
+<section class="tight" id="faq"><div class="wrap">
   <h2>Questions</h2>
   <details><summary>Is PipsTribe financial advice?</summary><p>No. PipsTribe and Sigma provide market analysis and education. Nothing here is a recommendation to buy or sell, and nothing is tailored to your personal finances. You make your own decisions.</p></details>
   <details><summary>Do you sell signals or manage money?</summary><p>No. PipsTribe is subscription software: plans pay for access to the software - the charts, the analysis tools and the community - never for trade calls. We don't hold client funds, take deposits, execute trades or act as a broker. Nobody on PipsTribe may sell signals or manage other people's money through the platform.</p></details>
@@ -268,22 +702,63 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
   <details><summary>Is it free?</summary><p>Yes - the Free plan includes the live charts with indicators and drawing tools, 5 Sigma analyses a day, practice trading, the public rooms, trade ideas, the leaderboard and Sigma's market scan. Gold and Platinum add more analysis, plan watch, image cards and groups.</p></details>
   <details><summary>What is plan watch?</summary><p>After you paper-trade a plan, Sigma keeps checking it. If a limit or stop order runs toward the target without filling and then turns, breaks through the stop level first, or a running trade gives back its profit or Sigma's read flips, you get a notification suggesting you consider cancelling or closing. It never closes anything for you. Gold covers trades copied from Sigma's analyses; Platinum also covers your own trade plans.</p></details>
   <details><summary>Can Sigma check my own trade idea?</summary><p>Yes. Enter your entry, stop and target and Sigma tells you whether it would take the same plan, the same direction with different levels, or the other side - with its own levels and reasons. It counts as one analysis on your plan's daily allowance and is not financial advice.</p></details>
-  <details><summary>Is Sigma's track record real?</summary><p>Yes. The scorecard above counts every signal Sigma posts for everyone, paper-traded at real prices with the spread charged - including losses and orders that never filled. Members' own analyses and trades aren't included, and nothing is hand-picked.</p></details>
+  <details><summary>Is Sigma's track record real?</summary><p>Yes. The <a href="/scorecard">scorecard</a> counts every signal Sigma posts for everyone, paper-traded at real prices with the spread charged - including losses and orders that never filled. Members' own analyses and trades aren't included, and nothing is hand-picked.</p></details>
   <details><summary>Can I get Gold for free?</summary><p>Invite friends from the app (Me → Invite friends). Each friend who joins with your link, runs a Sigma analysis and places a paper trade gives you 7 days of Gold - up to 12 friends a year. If you already pay, the days are added to your current period.</p></details>
   <details><summary>Who runs PipsTribe?</summary><p>PipsTribe is operated by Webpluse Insights, registered in South Africa and Nigeria. Contact us at <a href="mailto:info.pipdesk@gmail.com">info.pipdesk@gmail.com</a>.</p></details>
   <details><summary>How do I delete my account?</summary><p>In the app: Edit profile → Delete account. Or see <a href="/delete-account">how to delete your account</a>.</p></details>
   <div class="risk" style="margin-top:20px"><b>Risk warning:</b> Trading forex, metals, CFDs and crypto carries a high risk of losing money rapidly, especially with leverage. Most retail traders lose money. Past results - including graded ideas and leaderboards - do not guarantee future results. Only trade with money you can afford to lose. <a href="/risk">Read the full risk disclosure</a>.</div>
 </div></section>
+<!--/page:faq-->
+<!--page:about-->
+<header class="phero"><div class="wrap">
+  <span class="eyebrow">● About us</span>
+  <h1>Built for traders who <em>want the truth.</em></h1>
+  <p class="lead">Trading online is full of screenshots nobody can check, signal sellers and "account managers". PipsTribe exists to be the opposite: a place where every result is checked, and where traders help each other get better.</p>
+</div></header>
 
+<section class="tight"><div class="wrap">
+  <h2>What we believe</h2>
+  <div class="grid">
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-trophy"/></svg></div><h3>Honest scores</h3><p>Every idea, group trade and practice trade is graded by PipsTribe against real prices. Losses count. Nothing is hand-picked - including Sigma's own signals.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-book"/></svg></div><h3>Education, not advice</h3><p>PipsTribe helps you analyse, practise and learn. It never tells you what to do with your money, and nothing on it is financial advice.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-shield"/></svg></div><h3>Safety first</h3><p>No signal selling, no money management, no outside contact pushed on anyone. Message requests, blocking and a moderation robot keep scammers out.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-users"/></svg></div><h3>Community over hype</h3><p>Groups are ranked by results, not followers. Badges are earned, not bought. Failed setups get their own channel, because that's where the learning is.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-sigma"/></svg></div><h3>AI that shows its working</h3><p>Sigma explains why it sees a setup, draws its levels on the chart, gives a probability, and publishes its full record - wins and losses.</p></div>
+    <div class="card"><div class="i"><svg class="ic"><use href="#i-phone"/></svg></div><h3>Made for your phone</h3><p>Most of our members trade from a phone, so PipsTribe is built phone-first - and works just as well on a laptop.</p></div>
+  </div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>What PipsTribe is - and isn't</h2>
+  <div class="paywhat"><ul>
+    <li>PipsTribe is <b>subscription software</b>: the charts and analysis tools, Sigma (the AI analyst) and the community.</li>
+    <li>PipsTribe <b>does not hold or accept client funds, does not take deposits for trading, does not execute trades for you, does not manage accounts and is not a broker</b>. If you trade, you trade with your own broker.</li>
+    <li>All charts, metrics, analysis and insights are for <b>informational and educational purposes only</b>.</li>
+    <li>PipsTribe staff will <b>never</b> ask you for money, your broker password or your trading account details.</li></ul></div>
+</div></section>
+
+<section class="tight"><div class="wrap">
+  <h2>Who runs PipsTribe</h2>
+  <div class="install">
+    <div class="box"><h3>Webpluse Insights</h3><p class="small" style="font-size:15px">PipsTribe is operated by Webpluse Insights, a company registered in South Africa and Nigeria.</p>
+      <p class="small" style="font-size:15px">Payments are processed by Paystack. Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™.</p></div>
+    <div class="box"><h3>Contact us</h3><p class="small" style="font-size:15px">Questions, feedback, partnerships or a problem with your account:</p>
+      <a class="btn ghost" href="mailto:info.pipdesk@gmail.com"><svg class="ic"><use href="#i-mail"/></svg> info.pipdesk@gmail.com</a>
+      <p class="small">To report a member or a message, use the report button in the app - our moderators see it straight away.</p></div>
+  </div>
+  <div class="risk" style="margin-top:20px"><b>Risk warning:</b> Trading forex, metals, CFDs and crypto carries a high risk of losing money rapidly, especially with leverage. Most retail traders lose money. Only trade with money you can afford to lose. <a href="/risk">Read the full risk disclosure</a>.</div>
+</div></section>
+
+<!--/page:about-->
 <footer><div class="wrap">
   <div class="cols">
     <div class="fl" style="max-width:320px"><a class="brand" href="/"><img src="/brand/favicon-48.png" alt=""><span>Pips<b>Tribe</b></span></a>
       <span>The trading community with an AI analyst. Education, not financial advice.</span>
       <span>© <span id="yr">2026</span> Webpluse Insights</span>
       <span class="small">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™ (Apache License 2.0).</span></div>
-    <div class="fl"><b style="color:var(--text)">Product</b><a href="#features">Features</a><a href="#plans">Plans</a><a href="#install">Install</a><a href="/app/">Open the app</a></div>
+    <div class="fl"><b style="color:var(--text)">Product</b><a href="/community">Community</a><a href="/profiles">Profiles</a><a href="/analysis">Analysis tools</a><a href="/practice">Practice trading</a><a href="/scorecard">Scorecard</a><a href="/plans">Plans</a><a href="/get-the-app">Get the app</a><a href="/app/">Open the app</a></div>
     <div class="fl"><b style="color:var(--text)">Legal</b><a href="/terms">Terms of Use</a><a href="/privacy">Privacy Policy</a><a href="/risk">Risk Disclosure</a><a href="/guidelines">Community Guidelines</a><a href="/refunds">Subscriptions & Refunds</a><a href="/delete-account">Delete your account</a></div>
-    <div class="fl"><b style="color:var(--text)">Contact</b><a href="mailto:info.pipdesk@gmail.com">info.pipdesk@gmail.com</a></div>
+    <div class="fl"><b style="color:var(--text)">Company</b><a href="/about">About us</a><a href="/faq">FAQ</a><a href="mailto:info.pipdesk@gmail.com">info.pipdesk@gmail.com</a></div>
   </div>
 </div></footer>
 
@@ -293,6 +768,22 @@ footer .fl{display:flex;flex-direction:column;gap:8px}
   <div class="ios-step"><span class="n">3</span><span>Tap <b>Add</b>, then open PipsTribe from your Home Screen.</span></div>
   <p class="small" id="ios_safari"></p>
   <button class="btn ghost" onclick="document.getElementById('ios').classList.remove('on')">Got it</button></div></div>
+
+<script>
+// --- hamburger menu, active page, and old one-page links (/#plans) forwarded to their own pages
+(function(){
+  const page = document.body.dataset.page, d = document.getElementById('drawer'), sc = document.getElementById('scrim'), b = document.getElementById('menu_btn');
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === page));
+  const open = on => { d.classList.toggle('on', on); sc.classList.toggle('on', on); document.body.classList.toggle('noscroll', on);
+    b.setAttribute('aria-expanded', on); d.setAttribute('aria-hidden', !on); };
+  b.onclick = () => open(true); document.getElementById('menu_x').onclick = () => open(false); sc.onclick = () => open(false);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
+  d.addEventListener('click', e => { if (e.target.closest('a')) open(false); });
+  const OLD = { analysis: '/analysis', record: '/scorecard', features: '/community', plans: '/plans', install: '/get-the-app', faq: '/faq', how: '/' };
+  const h = location.hash.slice(1);
+  if (page === 'home' && OLD[h] && OLD[h] !== '/') location.replace(OLD[h] + location.search);
+})();
+</script>
 
 <script>
 document.getElementById('yr').textContent = new Date().getFullYear();
@@ -314,6 +805,7 @@ document.querySelectorAll('[data-install]').forEach(b => b.addEventListener('cli
     if (!/Safari/.test(ua) || /CriOS|FxiOS|EdgiOS/.test(ua)) document.getElementById('ios_safari').textContent = 'On iPhone, apps install from Safari. Open PipsTribe in Safari first.';
     return document.getElementById('ios').classList.add('on');
   }
+  if (!document.getElementById('install')) { location.href = '/get-the-app'; return; }
   location.hash = '#install';
   document.getElementById('inst_note').innerHTML = 'Your browser didn\'t offer a one-click install. Open the browser menu (⋮ or ⋯) and choose <b>Install app</b> / <b>Add to Home screen</b> - or use Chrome or Edge.';
 }));
@@ -349,7 +841,7 @@ function loadPlans(q) {
       <tbody>${d.features.map(f => `<tr><td>${f.label}</td>${f.values.map(v => `<td>${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   }).catch(() => {});
 }
-loadPlans('currency=USD');
+if (document.getElementById('plans_box')) loadPlans('currency=USD');
 
 </script>
 <script>

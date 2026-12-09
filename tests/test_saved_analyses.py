@@ -26,6 +26,7 @@ def stub_server(monkeypatch):
     fa.FastAPI, fa.HTTPException, fa.Request = App, HTTPException, object
     resp = types.ModuleType("fastapi.responses")
     resp.FileResponse, resp.JSONResponse, resp.RedirectResponse = (lambda p, **k: p), dict, (lambda url: url)
+    resp.HTMLResponse = resp.Response = lambda content, **k: content
     monkeypatch.setitem(sys.modules, "fastapi", fa)
     monkeypatch.setitem(sys.modules, "fastapi.responses", resp)
     sys.modules.pop("sigma.server", None)

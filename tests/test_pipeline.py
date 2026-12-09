@@ -109,6 +109,8 @@ def test_server_routes_with_stub_fastapi(offline, monkeypatch):
     resp.FileResponse = lambda p, **k: p
     resp.JSONResponse = JSONResponse
     resp.RedirectResponse = lambda url: url
+    resp.HTMLResponse = lambda content, **k: content
+    resp.Response = lambda content, **k: content
     monkeypatch.setitem(sys.modules, "fastapi", fa)
     monkeypatch.setitem(sys.modules, "fastapi.responses", resp)
     sys.modules.pop("sigma.server", None)
@@ -511,6 +513,7 @@ def test_auto_bot_real_setups_and_routes(offline, monkeypatch):
     resp.FileResponse = lambda p, **k: p
     resp.JSONResponse = dict
     resp.RedirectResponse = lambda url: url
+    resp.HTMLResponse = resp.Response = lambda content, **k: content
     monkeypatch.setitem(sys.modules, "fastapi", fa)
     monkeypatch.setitem(sys.modules, "fastapi.responses", resp)
     sys.modules.pop("sigma.server", None)

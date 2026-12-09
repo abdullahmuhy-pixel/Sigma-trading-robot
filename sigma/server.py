@@ -9,7 +9,7 @@ import threading
 import time
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
 from . import agent, backtest, config, db, engine, learning, paper, scheduler, watchlist
@@ -32,7 +32,9 @@ def _startup():
 PUBLIC = {"/login", "/api/login", "/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png", "/favicon.ico",
           "/apple-touch-icon.png", "/api/health", "/api/public-config", "/api/me", "/session.js", "/api/logout",
           "/api/billing/webhook", "/api/public/plans", "/api/public/sigma-record", "/offline.html",
-          "/terms", "/privacy", "/risk", "/guidelines", "/refunds", "/delete-account", "/site", "/", "/app/login"}
+          "/terms", "/privacy", "/risk", "/guidelines", "/refunds", "/delete-account", "/site", "/", "/app/login",
+          "/community", "/profiles", "/analysis", "/practice", "/scorecard", "/plans", "/get-the-app", "/faq", "/about",
+          "/sitemap.xml", "/robots.txt"}
 PUBLIC_PREFIXES = ("/brand/", "/.well-known/")
 LEGAL = {"/terms": "terms", "/privacy": "privacy", "/risk": "risk", "/guidelines": "guidelines",
          "/refunds": "refunds", "/delete-account": "delete-account"}
@@ -212,7 +214,34 @@ def website(source: str | None = None):
     doesn't take over links to the website). Old installs and store builds that open /?source=... go to the app."""
     if source in ("pwa", "play", "appstore"):
         return RedirectResponse("/app/" + (f"?source={source}" if source != "pwa" else ""))
-    return FileResponse(STATIC / "site.html", headers={"Cache-Control": "no-cache"})
+    return _site_page("/")
+
+
+def _site_page(path: str):
+    from . import website
+    return HTMLResponse(website.render(path), headers={"Cache-Control": "no-cache"})
+
+
+def _site_route(path: str):
+    def handler():
+        return _site_page(path)
+    handler.__name__ = "site_" + (path.strip("/").replace("-", "_") or "home")
+    return handler
+
+
+for _p in ("/community", "/profiles", "/analysis", "/practice", "/scorecard", "/plans", "/get-the-app", "/faq", "/about"):
+    app.get(_p)(_site_route(_p))
+
+
+@app.get("/robots.txt")
+def robots_txt():
+    return Response(f"User-agent: *\nAllow: /\nDisallow: /app/\nDisallow: /api/\nSitemap: {config.PUBLIC_URL}/sitemap.xml\n", media_type="text/plain")
+
+
+@app.get("/sitemap.xml")
+def sitemap_xml():
+    from . import website
+    return Response(website.sitemap(), media_type="application/xml")
 
 
 @app.get("/site")
