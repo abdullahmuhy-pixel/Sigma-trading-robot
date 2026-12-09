@@ -9,6 +9,7 @@ Honesty rules (they make the track records worth something):
 from __future__ import annotations
 
 import logging
+import re
 import time
 from collections import defaultdict
 
@@ -77,6 +78,19 @@ def validate(d: int, entry: float, sl: float, tp: float, price: float, cost: flo
     return round(rr, 2)
 
 
+_IMG = re.compile(r"^[0-9a-fA-F-]{8,40}/[A-Za-z0-9_.-]{1,80}\.(png|jpe?g|webp)$")
+
+
+def image_path(user_id: str, path) -> str | None:
+    """A chart image the author uploaded to the 'idea-charts' bucket - only from their own folder."""
+    path = str(path or "").strip()
+    if not path:
+        return None
+    if not _IMG.match(path) or path.split("/", 1)[0] != str(user_id):
+        raise IdeaError("That chart image couldn't be attached - try uploading it again.")
+    return path
+
+
 def create(user_id: str, data: dict) -> dict:
     from .engine import cost_in_price, is_closed_now
     if not user_id:
@@ -97,6 +111,7 @@ def create(user_id: str, data: dict) -> dict:
     body = str(data.get("body") or "").strip()
     if len(body) > MAX_BODY:
         raise IdeaError(f"Keep the write-up under {MAX_BODY} characters.")
+    image = image_path(user_id, data.get("image_path"))
     now = time.time()
     from . import members, plans
     room = (data.get("room_id") or "").strip() or None
@@ -145,7 +160,7 @@ def create(user_id: str, data: dict) -> dict:
     hold = config.MAX_HOLD_BARS * tf_seconds(tf)
     row = {"user_id": user_id, "created_at": now, "symbol": inst.name, "timeframe": tf, "direction": d,
            "order_type": order, "entry": entry, "sl": sl, "tp": tp, "ref_price": price, "rr": rr,
-           "body": body or None, "status": status, "fill_by": fill_by,
+           "body": body or None, "image_path": image, "status": status, "fill_by": fill_by,
            "opened_at": now if status == "open" else None, "expires_at": (fill_by or now) + hold, "room_id": room}
     row["id"] = db.insert("ideas", row)
     members.spawn(sigma_read, row["id"])
@@ -408,7 +423,7 @@ def _public(t: dict, people: dict, liked: set) -> dict:
     return {**{k: t[k] for k in ("id", "created_at", "symbol", "timeframe", "order_type", "entry", "sl", "tp",
                                   "rr", "body", "status", "opened_at", "closed_at", "exit_price", "r_multiple",
                                   "sigma_dir", "sigma_prob", "sigma_note", "likes", "ref_price")},
-            "room_id": t.get("room_id"),
+            "room_id": t.get("room_id"), "image_path": t.get("image_path"),
             "direction": "BUY" if t["direction"] > 0 else "SELL", "liked": t["id"] in liked,
             "author": {"id": t["user_id"], "username": p.get("username") or "trader",
                        "display_name": p.get("display_name"), "avatar_url": p.get("avatar_url"),

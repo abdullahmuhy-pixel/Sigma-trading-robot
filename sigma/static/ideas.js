@@ -59,6 +59,7 @@
       <div class="lv"><div><span>Entry</span><b>${fmt(t.entry, t.entry)}</b></div><div><span>Stop</span><b class="short">${fmt(t.sl, t.entry)}</b></div>
         <div><span>Target</span><b class="long">${fmt(t.tp, t.entry)}</b></div><div><span>R:R</span><b>1:${(+t.rr).toFixed(1)}</b></div></div>
       ${t.body ? `<div class="ibody">${esc(t.body).replace(/\n/g, '<br>')}</div>` : ''}
+      ${t.image_path ? `<a class="ichart" data-p="${esc(t.image_path)}" href="#"><div class="muted small" style="padding:14px">Loading chart…</div></a>` : ''}
       ${sig}
       <div class="ifoot"><button class="like ${t.liked ? 'on' : ''}" data-act="like">♥ <span>${t.likes || 0}</span></button>
         ${(mine || I.manage[t.room_id]) && t.status === 'pending' ? `<button data-act="withdraw">${t.room_id ? 'Cancel' : 'Withdraw'}</button>` : ''}
@@ -111,11 +112,83 @@
       .map(x => `<option value="${esc(x.name)}">${esc(x.display || x.name)}</option>`).join('') + '</optgroup>').join('');
     const pref = I.symbol || 'XAUUSD';
     if ([...$('#ic_sym').options].some(o => o.value === pref)) $('#ic_sym').value = pref;
+    I.mk = m.markets; pickSym($('#ic_sym').value); $('#ic_symp').hidden = true; clearImg();
     $('#ic_tf').innerHTML = m.timeframes.map(t => `<button type="button" class="tfb ${t === I.tf ? 'on' : ''}" data-tf="${t}">${t}</button>`).join('');
     ['#ic_entry', '#ic_sl', '#ic_tp', '#ic_body'].forEach(s => { $(s).value = ''; });
     setDir(I.dir); $('#ic_msg').textContent = ''; rr();
     $('#icomp').classList.add('on');
   }
+  // ---- market picker with search (names, codes and everyday words: gold, silver, bitcoin…)
+  const ALIAS = { XAU: 'gold', XAG: 'silver', BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', XRP: 'ripple', LTC: 'litecoin',
+    EUR: 'euro fiber', GBP: 'pound cable sterling', JPY: 'yen', AUD: 'aussie', NZD: 'kiwi', CAD: 'loonie', CHF: 'swissy franc', USD: 'dollar' };
+  const nameOf = x => x.display || x.name;
+  function pickSym(v) {
+    $('#ic_sym').value = v;
+    const x = (I.mk || []).find(m => m.name === v);
+    $('#ic_symt').textContent = x ? nameOf(x) : v;
+  }
+  function drawSyms() {
+    const q = $('#ic_symq').value.trim().toLowerCase().replace(/[\s/]/g, '');
+    const words = x => (x.name + nameOf(x) + x.name.match(/.{3}/g).map(c => ALIAS[c] || '').join(' ')).toLowerCase().replace(/[\s/]/g, '');
+    const L = (I.mk || []).filter(x => !q || words(x).includes(q));
+    const groups = [['forex', 'Forex'], ['metal', 'Metals'], ['crypto', 'Crypto']];
+    $('#ic_syml').innerHTML = L.length ? groups.map(([k, l]) => { const g = L.filter(x => x.class === k); return g.length ? `<div class="g">${l}</div>` +
+      g.map(x => `<button type="button" data-v="${esc(x.name)}" class="${x.name === $('#ic_sym').value ? 'on' : ''}"><span>${esc(nameOf(x))}</span><small>${esc(ALIAS[x.name.slice(0, 3)] && k !== 'forex' ? ALIAS[x.name.slice(0, 3)] : '')}</small></button>`).join('') : ''; }).join('')
+      : '<p class="muted small" style="padding:8px">No market matches that.</p>';
+  }
+  // ---- chart image: shrunk on the phone (max 1600 px, JPEG) and uploaded to your own folder
+  function clearImg() { I.img = null; $('#ic_file').value = ''; $('#ic_prev').hidden = true; $('#ic_pick').hidden = false; }
+  async function shrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const k = Math.min(1, 1600 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+      cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      return await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function pickImg(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type)) return void toast('Choose an image of your chart');
+    try {
+      const blob = await shrink(file);
+      if (blob.size > 5 * 1024 * 1024) return void toast('That image is too large - try a screenshot instead');
+      I.img = blob; $('#ic_prev img').src = URL.createObjectURL(blob); $('#ic_prev').hidden = false; $('#ic_pick').hidden = true;
+    } catch (e) { toast('Couldn\'t read that image'); }
+  }
+  async function uploadImg() {
+    if (!I.img) return null;
+    const { sb, session } = await Sigma.ready;
+    if (!sb || !session) throw new Error('Sign in again to attach a chart.');
+    const path = `${session.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    const { error } = await sb.storage.from('idea-charts').upload(path, I.img, { contentType: 'image/jpeg', upsert: false });
+    if (error) throw new Error(/row-level|policy/i.test(error.message) ? 'You can\'t post images right now.' : 'Image upload failed: ' + error.message);
+    return path;
+  }
+  // signed links for the chart images on screen (private bucket, links last an hour)
+  I.urls = I.urls || {};
+  async function chartLinks(root) {
+    const els = [...(root || document).querySelectorAll('.ichart[data-p]')].filter(e => !e.dataset.done);
+    if (!els.length) return;
+    const need = [...new Set(els.map(e => e.dataset.p).filter(p => !I.urls[p]))];
+    if (need.length) {
+      try {
+        const { sb } = await Sigma.ready;
+        const { data } = await sb.storage.from('idea-charts').createSignedUrls(need, 3600);
+        (data || []).forEach(d => { if (d.signedUrl) I.urls[d.path] = d.signedUrl; });
+      } catch (e) { return; }
+    }
+    els.forEach(e => { const u = I.urls[e.dataset.p]; if (u) { e.dataset.done = 1; e.href = u; e.innerHTML = `<img src="${esc(u)}" alt="Chart for this idea" loading="lazy">`; } });
+  }
+  function viewImg(u) {
+    let v = $('#imgv');
+    if (!v) { document.body.insertAdjacentHTML('beforeend', '<div id="imgv" class="modal"><img alt="Chart"></div>'); v = $('#imgv'); v.onclick = () => v.classList.remove('on'); }
+    v.querySelector('img').src = u; v.classList.add('on');
+  }
+  document.addEventListener('click', e => { const a = e.target.closest('.ichart[href]'); if (a) { e.preventDefault(); viewImg(a.href); } });
+  new MutationObserver(() => { clearTimeout(I.cl); I.cl = setTimeout(() => chartLinks(), 120); }).observe(document.body, { childList: true, subtree: true });
+
   function setDir(d) {
     I.dir = d;
     document.querySelectorAll('#ic_dir button').forEach(b => b.classList.toggle('on', b.dataset.d === d));
@@ -135,10 +208,12 @@
     const body = { symbol: $('#ic_sym').value, timeframe: I.tf, direction: I.dir, entry: num('#ic_entry'),
       sl: num('#ic_sl'), tp: num('#ic_tp'), body: $('#ic_body').value, room_id: I.room ? I.room.id : null };
     if (body.sl == null || body.tp == null) { $('#ic_msg').textContent = 'Set a stop loss and a take profit.'; return; }
-    b.disabled = true; $('#ic_msg').textContent = 'Checking the live price…';
+    b.disabled = true;
     try {
+      if (I.img) { $('#ic_msg').textContent = 'Uploading your chart…'; body.image_path = await uploadImg(); }
+      $('#ic_msg').textContent = 'Checking the live price…';
       const t = await post('/api/ideas', body);
-      $('#icomp').classList.remove('on');
+      $('#icomp').classList.remove('on'); clearImg();
       toast(t.status === 'open' ? `Posted - live at ${fmt(t.entry, t.entry)}. Sigma is adding its read.` : 'Posted - it goes live when price reaches your entry.');
       if (I.room) { I.room = null; if (window.SigmaGroups) SigmaGroups.reload(); return void (b.disabled = false); }
       I.filter = I.filter === 'closed' ? 'all' : I.filter; drawFilters(); load(false);
@@ -227,6 +302,11 @@
     const tf = t.closest('#ic_tf button'); if (tf) { I.tf = tf.dataset.tf; document.querySelectorAll('#ic_tf button').forEach(b => b.classList.toggle('on', b === tf)); return; }
     if (t.id === 'ic_post') return submit();
     if (t.id === 'ic_cancel' || t.id === 'icomp') return $('#icomp').classList.remove('on');
+    if (t.closest('#ic_symb')) { const p = $('#ic_symp'); p.hidden = !p.hidden; if (!p.hidden) { $('#ic_symq').value = ''; drawSyms(); $('#ic_symq').focus(); } return; }
+    const sb = t.closest('#ic_syml button[data-v]'); if (sb) { pickSym(sb.dataset.v); $('#ic_symp').hidden = true; rr(); return; }
+    if (t.closest('#ic_pick')) return $('#ic_file').click();
+    if (t.closest('#ic_rm')) return clearImg();
+    if ($('#ic_symp') && !$('#ic_symp').hidden && !t.closest('.msel')) $('#ic_symp').hidden = true;
     if (t.id === 'trd_close' || t.id === 'trd') return $('#trd').classList.remove('on');
     const ld = t.closest('#ld_days button'); if (ld) { I.days = +ld.dataset.d; if (I.board === 'live') I.board = 'ideas'; drawBoard(); return loadLeaders(); }
     const lk = t.closest('#ld_kind button'); if (lk) { I.board = lk.dataset.k; drawBoard(); return loadLeaders(); }
@@ -244,7 +324,9 @@
     }
   });
   document.addEventListener('change', e => { if (e.target.id === 'id_sym') { I.symbol = e.target.value; load(false); } });
-  document.addEventListener('input', e => { if (['ic_entry', 'ic_sl', 'ic_tp'].includes(e.target.id)) rr(); });
+  document.addEventListener('input', e => { if (['ic_entry', 'ic_sl', 'ic_tp'].includes(e.target.id)) rr(); if (e.target.id === 'ic_symq') drawSyms(); });
+  document.addEventListener('change', e => { if (e.target.id === 'ic_file') pickImg(e.target.files[0]); });
+  document.addEventListener('keydown', e => { if (e.target.id === 'ic_symq' && e.key === 'Enter') { e.preventDefault(); const f = $('#ic_syml button[data-v]'); if (f) f.click(); } });
   // a group's trades, on its group page
   async function groupTrades(g, box) {
     await who();

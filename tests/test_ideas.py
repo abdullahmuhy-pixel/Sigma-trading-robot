@@ -130,3 +130,12 @@ def test_sigma_read_agrees_or_disagrees(env, monkeypatch):
     res.update(direction=1, is_signal=True)
     ideas.sigma_read(row["id"])
     assert db.q1("SELECT sigma_note FROM ideas WHERE id=?", (row["id"],))["sigma_note"].startswith("Sigma agrees")
+
+
+def test_chart_image_only_from_the_authors_folder(env):
+    row = post(image_path=f"{U1}/1796790601111-ab12cd.jpg")
+    assert row["image_path"] == f"{U1}/1796790601111-ab12cd.jpg"
+    assert post()["image_path"] is None
+    for bad in (f"{U2}/x.jpg", f"{U1}/../{U2}/x.jpg", f"{U1}/x.gif", "x.jpg", f"{U1}/" + "a" * 120 + ".png"):
+        with pytest.raises(ideas.IdeaError):
+            post(image_path=bad)
