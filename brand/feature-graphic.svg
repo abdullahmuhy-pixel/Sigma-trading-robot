@@ -18,7 +18,7 @@
   <!-- the pip -->
   <circle cx="352" cy="372" r="22" fill="#22c55e"/>
 </svg></g>
-<text x="380" y="215" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="76" fill="#e8edf4">Pip<tspan fill="#f5b83d">desk</tspan></text>
-<text x="382" y="272" font-family="Inter,Arial,sans-serif" font-weight="600" font-size="30" fill="#e8edf4">The trading desk where traders meet</text>
+<text x="380" y="215" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="76" fill="#e8edf4">Pips<tspan fill="#f5b83d">Tribe</tspan></text>
+<text x="382" y="272" font-family="Inter,Arial,sans-serif" font-weight="600" font-size="30" fill="#e8edf4">Where traders meet as a tribe.</text>
 <text x="382" y="318" font-family="Inter,Arial,sans-serif" font-size="22" fill="#93a1b5">Rooms · Groups · Graded trade ideas · AI analyst</text>
 </svg>

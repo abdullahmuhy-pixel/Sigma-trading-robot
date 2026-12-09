@@ -35,7 +35,7 @@
     if (C.loaded) return openRoom(C.want || (C.room && C.room.id));
     if (C.starting) return; C.starting = true;
     const { sb, session } = await Sigma.ready;
-    if (!sb || !session) { $('#cm_msgs').innerHTML = '<p class="muted pad">Sign in with your Pipdesk account to join the community.</p>'; return; }
+    if (!sb || !session) { $('#cm_msgs').innerHTML = '<p class="muted pad">Sign in with your PipsTribe account to join the community.</p>'; return; }
     C.sb = sb; C.me = session.user.id;
     // everyone is in General from sign-up: show the safety warning the first time they open the community
     // shown once per account (saved on the account, so it isn't asked again on any device)
@@ -43,7 +43,7 @@
     let ok = false; try { ok = !!localStorage.getItem(seen); } catch (e) { }
     if (!ok) { try { ok = (await api('/api/safety')).ack; } catch (e) { } }
     if (!ok) {
-      if (!(await window.safetyGate('the Pipdesk community', 'Enter the community'))) { C.starting = false; location.hash = '#home'; return; }
+      if (!(await window.safetyGate('the PipsTribe community', 'Enter the community'))) { C.starting = false; location.hash = '#home'; return; }
       post('/api/safety', {}).catch(() => {});
     }
     try { localStorage.setItem(seen, '1'); } catch (e) { }
@@ -133,7 +133,7 @@
       return;
     } else {
       const canPost = !r.locked || C.staff;
-      setCompose(canPost, canPost ? `Message #${isChan ? r.name : 'chat'}…` : 'Only the Pipdesk team posts here');
+      setCompose(canPost, canPost ? `Message #${isChan ? r.name : 'chat'}…` : 'Only the PipsTribe team posts here');
     }
     $('#cm_msgs').innerHTML = '<p class="muted pad">Loading…</p>';
     await loadMore(true);
@@ -171,7 +171,7 @@
     if (C.blocked && C.blocked.has(m.user_id)) return `<div class="cm-m del" data-id="${m.id}"><div class="av xs"></div><div class="b"><i class="muted">message from someone you blocked</i></div></div>`;
     const p = C.profiles[m.user_id] || { username: '…' };
     const mine = m.user_id === C.me;
-    if (m.mod_reason) return m.user_id === C.me ? `<div class="cm-m del modded" data-id="${m.id}"><div class="av xs"></div><div class="b"><div class="txt">🛡️ Your message was removed by Pipdesk's moderation robot: ${esc(m.mod_reason)}. Repeated removals suspend posting for 24 hours.</div></div></div>` : '';
+    if (m.mod_reason) return m.user_id === C.me ? `<div class="cm-m del modded" data-id="${m.id}"><div class="av xs"></div><div class="b"><div class="txt">🛡️ Your message was removed by PipsTribe's moderation robot: ${esc(m.mod_reason)}. Repeated removals suspend posting for 24 hours.</div></div></div>` : '';
     if (m.deleted_at) return `<div class="cm-m del" data-id="${m.id}"><div class="av xs"></div><div class="b"><i class="muted">message removed</i></div></div>`;
     const rep = m.reply_to ? C.msgs.find(x => x.id === m.reply_to) : null;
     const rp = rep ? (C.profiles[rep.user_id] || {}) : null;
@@ -465,12 +465,12 @@
     let ack = false; try { ack = (await api('/api/safety')).ack; } catch (e) { }
     if (!ack) {
       m.classList.remove('on');
-      if (!(await window.safetyGate('the Pipdesk community', 'Continue'))) return;
+      if (!(await window.safetyGate('the PipsTribe community', 'Continue'))) return;
       post('/api/safety', {}).catch(() => { }); m.classList.add('on');
     }
     const T = targets(), img = C.rank >= 1 && !!window.PDShare;
     if (!T.length) { $('#csh_b').innerHTML = '<p class="muted small">No rooms you can post in yet. Join a group from Community → Groups.</p>'; return; }
-    $('#csh_b').innerHTML = `<div class="cshprev"><pre>${esc(analysisText(a, ''))}</pre>${img ? '<span class="muted small">+ the Pipdesk image card</span>' : '<span class="muted small">Gold and Platinum also attach the Pipdesk image card.</span>'}</div>
+    $('#csh_b').innerHTML = `<div class="cshprev"><pre>${esc(analysisText(a, ''))}</pre>${img ? '<span class="muted small">+ the PipsTribe image card</span>' : '<span class="muted small">Gold and Platinum also attach the PipsTribe image card.</span>'}</div>
       <label class="small muted" style="display:block;margin-top:10px">Add a comment (optional)<textarea id="csh_note" rows="2" maxlength="300" placeholder="e.g. Watching this into London open"></textarea></label>
       <div class="grp">Post to</div><div class="cshlist">${T.map((t, i) => `<label class="cshrow"><input type="radio" name="csh_t" value="${esc(t.id)}" ${i ? '' : 'checked'}><span><b>${esc(t.name)}</b><small>${esc(t.label)} · ${esc(t.chan)}</small></span></label>`).join('')}</div>
       <p class="muted small" style="margin:8px 0 0">Everyone in that room will see it. Never ask for or send money to anyone.</p>

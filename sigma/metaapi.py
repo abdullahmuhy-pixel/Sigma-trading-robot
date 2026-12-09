@@ -2,10 +2,10 @@
 
 Used for two things:
   1. the owner's bot and copy trading on an MT5 account (master password -> trading allowed)
-  2. members' verified live track records (investor password -> read-only; Pipdesk can never trade)
+  2. members' verified live track records (investor password -> read-only; PipsTribe can never trade)
 
 Secrets: METAAPI_TOKEN lives in Render only. Members' MT5 passwords are passed straight to MetaApi
-when they connect and are never stored by Pipdesk."""
+when they connect and are never stored by PipsTribe."""
 from __future__ import annotations
 
 import logging

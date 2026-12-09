@@ -60,7 +60,7 @@ FEATURES = [
     ("Plan watch: Sigma alerts you to close or cancel when price action turns", False, "Trades from Sigma's analyses", "Sigma's + your own trade plans"),
     ("Price alerts (active at once)", "3", "25", "100"),
     ("High-impact news warnings on the chart, analyses and trade ticket", True, True, True),
-    ("Share analyses as Pipdesk image cards", False, True, True),
+    ("Share analyses as PipsTribe image cards", False, True, True),
     ("Weekly market outlook", False, False, True),
     ("Sigma's market scan feed & alerts (same for everyone)", True, True, True),
     # practice
@@ -90,7 +90,7 @@ CARDS = {
              "60 chart analyses + 5 deep analyses a day",
              "25 price alerts at once",
              "Ask Sigma 25 times a day - send it your chart screenshots",
-             "Share Sigma's analyses as Pipdesk image cards",
+             "Share Sigma's analyses as PipsTribe image cards",
              "Create a public group, and join the Members lounge",
              "Post 10 trade ideas a day, with a Gold badge",
              "Full breakdown of your results: by session, order type, side and Sigma vs your own plans",
@@ -116,7 +116,7 @@ def catalogue(mt5: bool | None = None) -> tuple[dict, list]:
     return cards, feats
 
 
-DISCLAIMER = ("Pipdesk provides market analysis and education, not financial advice. Nothing on Pipdesk is a recommendation "
+DISCLAIMER = ("PipsTribe provides market analysis and education, not financial advice. Nothing on PipsTribe is a recommendation "
               "to buy or sell. Trading forex, metals and crypto carries a high risk of loss - only trade money you can "
               "afford to lose, and make your own decisions.")
 

@@ -1,6 +1,6 @@
-// Pipdesk service worker: lets the app install on phones/desktops and open instantly.
+// PipsTribe service worker: lets the app install on phones/desktops and open instantly.
 // Live data (/api) always comes from the server so every device sees the same state.
-const CACHE = 'pipdesk-v68';
+const CACHE = 'pipstribe-v69';
 const SHELL = ['/offline.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/brand/favicon-48.png'];
 
 self.addEventListener('install', e => {
@@ -28,8 +28,8 @@ self.addEventListener('fetch', e => {
 // a push from the server: show it even when the app is closed
 self.addEventListener('push', e => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (err) { d = {title: 'Pipdesk', body: e.data ? e.data.text() : ''}; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Pipdesk', {
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = {title: 'PipsTribe', body: e.data ? e.data.text() : ''}; }
+  e.waitUntil(self.registration.showNotification(d.title || 'PipsTribe', {
     body: d.body || '', icon: d.icon || '/icon-192.png', badge: '/icon-192.png',
     tag: d.tag || undefined, renotify: true, data: {url: d.url || '/app/#markets'}, vibrate: [120, 60, 120]
   }));

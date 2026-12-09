@@ -4,7 +4,7 @@ _Last updated: {updated}_
 
 ## Plans
 
-Pipdesk has a **Free** plan and two paid plans, **Gold** and **Platinum**, billed monthly or yearly (yearly costs the same as 10 months). What each plan includes is shown on the Plans page. Paid plans pay for community access, posting limits and use of the analysis tools - not for trade recommendations.
+PipsTribe has a **Free** plan and two paid plans, **Gold** and **Platinum**, billed monthly or yearly (yearly costs the same as 10 months). What each plan includes is shown on the Plans page. Paid plans pay for community access, posting limits and use of the analysis tools - not for trade recommendations.
 
 ## Billing and renewal
 
@@ -22,7 +22,7 @@ Cancel any time on the Plans page (**Cancel subscription**). Your plan stays act
 
 - **First 7 days:** if you are not happy with your first paid subscription, email [{email}](mailto:{email}) within 7 days of paying and we will refund it in full - no questions asked. This also covers your cooling-off rights under section 44 of South Africa's Electronic Communications and Transactions Act.
 - **Duplicate or mistaken charges** are always refunded.
-- **After 7 days**, payments are not refunded for partly used periods, except where the law requires it or Pipdesk was unavailable for a significant part of the period.
+- **After 7 days**, payments are not refunded for partly used periods, except where the law requires it or PipsTribe was unavailable for a significant part of the period.
 - Refunds go back to the card or account you paid with, usually within 5-10 working days depending on your bank.
 
 ## Switching plans

@@ -61,10 +61,10 @@ def plan_code(plan: str, period: str, pay: str | None = None, amt: int | None = 
     codes = db.kv_get("paystack_plans") or {}
     if key in codes:
         return codes[key]
-    d = _call("POST", "/plan", {"name": f"Pipdesk {plans.PLANS[plan]['name']} ({period}, {pay})",
+    d = _call("POST", "/plan", {"name": f"PipsTribe {plans.PLANS[plan]['name']} ({period}, {pay})",
                                 "interval": PERIODS[period][0], "amount": amt,
                                 "currency": pay,
-                                "description": f"Pipdesk trading community - {plans.PLANS[plan]['name']} plan, billed {period}"})
+                                "description": f"PipsTribe trading community - {plans.PLANS[plan]['name']} plan, billed {period}"})
     codes[key] = d["plan_code"]
     db.kv_set("paystack_plans", codes)
     return d["plan_code"]
@@ -74,7 +74,7 @@ def checkout(user: dict, plan: str, period: str, currency: str | None = None) ->
     if plan not in ("gold", "platinum") or period not in PERIODS:
         raise BillingError("Choose Gold or Platinum, monthly or yearly.")
     if not user or not user.get("id") or not user.get("email"):
-        raise BillingError("Sign in with your Pipdesk account first.")
+        raise BillingError("Sign in with your PipsTribe account first.")
     cur = plans.effective(user)
     sub = db.q1("SELECT * FROM subscriptions WHERE user_id=?", (user["id"],))
     if sub and sub["status"] == "active" and cur == plan and sub["period"] == period:
@@ -87,7 +87,7 @@ def checkout(user: dict, plan: str, period: str, currency: str | None = None) ->
         "plan": plan_code(plan, period, pay, amt), "callback_url": f"{config.PUBLIC_URL}/billing/return",
         "metadata": {"user_id": user["id"], "plan": plan, "period": period, "currency": pay, "amount": amt,
                      "custom_fields": [{"display_name": "Plan", "variable_name": "plan",
-                                        "value": f"Pipdesk {plans.PLANS[plan]['name']} ({period})"}]}})
+                                        "value": f"PipsTribe {plans.PLANS[plan]['name']} ({period})"}]}})
     return {"url": d["authorization_url"], "reference": d["reference"]}
 
 

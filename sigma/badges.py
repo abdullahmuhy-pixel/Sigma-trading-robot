@@ -29,10 +29,10 @@ CATALOGUE = [
     ("in_sync", "🤖", "In sync with Sigma", "10 graded ideas where Sigma's own read agreed"),
     ("group_founder", "🏗️", "Group founder", "Start a group"),
     ("community_builder", "🏟️", "Community builder", "Run a group with 100+ members"),
-    ("early_member", "🌱", "Early member", "Joined Pipdesk before the public launch"),
+    ("early_member", "🌱", "Early member", "Joined PipsTribe before the public launch"),
     ("gold_member", "🥇", "Gold member", "Gold plan"),
     ("platinum_member", "💎", "Platinum member", "Platinum plan"),
-    ("team", "🛡️", "Pipdesk team", "Pipdesk admin or moderator"),
+    ("team", "🛡️", "PipsTribe team", "PipsTribe admin or moderator"),
 ]
 EARLY_UNTIL = time.mktime((2027, 3, 1, 0, 0, 0, 0, 0, 0))
 

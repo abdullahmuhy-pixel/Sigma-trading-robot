@@ -5,8 +5,8 @@
   const ic = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
   const SAFE = `<div class="notice warnbox"><svg class="i"><use href="#i-shield"/></svg><div><b>Stay safe</b>
     <p>Never send money, pay for "account management" or share your MT5 / broker password with anyone you meet here - not even
-    traders with great win rates or badges. Pipdesk staff will never ask. If you choose to, it's entirely at your own risk and
-    Pipdesk isn't liable for any loss. Report anyone who asks.</p></div></div>`;
+    traders with great win rates or badges. PipsTribe staff will never ask. If you choose to, it's entirely at your own risk and
+    PipsTribe isn't liable for any loss. Report anyone who asks.</p></div></div>`;
   const when = ts => { const d = new Date(ts), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString([], { day: 'numeric', month: 'short' }); };
   const av = p => `<div class="av xs" ${p && p.avatar_url ? `style="background-image:url('${esc(p.avatar_url)}')"` : ''}>${p && p.avatar_url ? '' : esc(((p && (p.display_name || p.username)) || '?').slice(0, 1).toUpperCase())}</div>`;
   const nm = p => esc((p && (p.display_name || p.username)) || 'member');
@@ -14,7 +14,7 @@
   async function ready() {
     if (D.sb) return true;
     const { sb, session } = await Sigma.ready;
-    if (!sb || !session) { toast('Sign in with your Pipdesk account to send messages.'); return false; }
+    if (!sb || !session) { toast('Sign in with your PipsTribe account to send messages.'); return false; }
     D.sb = sb; D.me = session.user.id;
     D.sb.channel('dm:' + D.me)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dm_messages', filter: `recipient=eq.${D.me}` }, ev => onIncoming(ev.new))

@@ -1,4 +1,4 @@
-// "Share as image": draws an analysis as a branded Pipdesk card (PNG) that Gold and Platinum members can share
+// "Share as image": draws an analysis as a branded PipsTribe card (PNG) that Gold and Platinum members can share
 // to WhatsApp, Telegram or other groups. Drawn on a canvas in the browser - nothing is uploaded.
 (function () {
   const W = 1080, H = 1350;
@@ -30,11 +30,11 @@
     rr(ctx, 40, 40, W - 80, H - 80, 28); ctx.fillStyle = C.card; ctx.fill();
     ctx.save(); rr(ctx, 40, 40, W - 80, H - 80, 28); ctx.clip();
 
-    // the Pipdesk trademark in the background: a large faint logo and a repeated diagonal wordmark
+    // the PipsTribe trademark in the background: a large faint logo and a repeated diagonal wordmark
     if (img) { ctx.globalAlpha = 0.06; ctx.drawImage(img, W / 2 - 330, H / 2 - 300, 660, 660); }
     ctx.globalAlpha = 0.045; ctx.fillStyle = C.text; ctx.font = font(800, 46);
     ctx.translate(W / 2, H / 2); ctx.rotate(-Math.PI / 7);
-    for (let y = -1100; y < 1100; y += 150) for (let x = -1300; x < 1300; x += 380) ctx.fillText('PIPDESK', x + (y / 150 % 2 ? 190 : 0), y);
+    for (let y = -1100; y < 1100; y += 150) for (let x = -1300; x < 1300; x += 380) ctx.fillText('PIPSTRIBE', x + (y / 150 % 2 ? 190 : 0), y);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
     ctx.fillStyle = col; ctx.fillRect(40, 40, W - 80, 12);        // top accent: green for buy, red for sell
     ctx.restore();
@@ -42,8 +42,8 @@
     // header: logo + wordmark + time
     let y = 130;
     if (img) ctx.drawImage(img, 96, y - 52, 64, 64);
-    ctx.font = font(800, 44); ctx.fillStyle = C.text; ctx.fillText('Pip', 176, y);
-    const pw = ctx.measureText('Pip').width; ctx.fillStyle = C.gold; ctx.fillText('desk', 176 + pw, y);
+    ctx.font = font(800, 44); ctx.fillStyle = C.text; ctx.fillText('Pips', 176, y);
+    const pw = ctx.measureText('Pips').width; ctx.fillStyle = C.gold; ctx.fillText('Tribe', 176 + pw, y);
     ctx.font = font(600, 26); ctx.fillStyle = C.dim; ctx.textAlign = 'right';
     ctx.fillText('Sigma analysis', W - 96, y - 16); ctx.font = font(500, 24); ctx.fillText(utc(a.created_ms || Date.now()), W - 96, y + 16);
     ctx.textAlign = 'left';
@@ -90,11 +90,11 @@
     // footer
     ctx.fillStyle = C.line; ctx.fillRect(96, H - 210, W - 192, 2);
     ctx.font = font(600, 28); ctx.fillStyle = C.text;
-    ctx.fillText(who ? `Shared by @${who}` : 'Shared from Pipdesk', 96, H - 160);
+    ctx.fillText(who ? `Shared by @${who}` : 'Shared from PipsTribe', 96, H - 160);
     ctx.font = font(600, 28); ctx.fillStyle = C.gold; ctx.textAlign = 'right'; ctx.fillText(location.host.replace(/^www\./, ''), W - 96, H - 160); ctx.textAlign = 'left';
     ctx.font = font(500, 23); ctx.fillStyle = C.dim;
     ctx.fillText('Analysis and education only, not financial advice. Trading carries a high risk of loss.', 96, H - 112);
-    ctx.fillText('Pipdesk\u2122 - market analysis software and trading community.', 96, H - 78);
+    ctx.fillText('PipsTribe\u2122 - market analysis software and trading community.', 96, H - 78);
     return cv;
   }
 
@@ -103,7 +103,7 @@
     if (!document.getElementById('shm')) {
       document.body.insertAdjacentHTML('beforeend', `<div id="shm" class="modal"><div class="card shc">
         <div class="tkh"><b style="font-size:17px">Share as image</b><button class="ghost" id="sh_x" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
-        <img id="sh_img" alt="Analysis card"><p class="muted small" style="margin:0">The image carries the Pipdesk trademark and the not-financial-advice note.</p>
+        <img id="sh_img" alt="Analysis card"><p class="muted small" style="margin:0">The image carries the PipsTribe trademark and the not-financial-advice note.</p>
         <div class="row" style="margin:0"><button class="ghost" id="sh_dl">Download</button><button id="sh_go">Share</button></div></div></div>`);
       const m = document.getElementById('shm');
       m.onclick = e => { if (e.target === m) m.classList.remove('on'); };
@@ -114,7 +114,7 @@
   async function open(a, who) {
     const cv = await draw(a, who);
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-    const name = `pipdesk-${String(a.symbol || 'analysis').replace(/[^A-Za-z0-9]/g, '')}-${a.timeframe || ''}.png`;
+    const name = `pipstribe-${String(a.symbol || 'analysis').replace(/[^A-Za-z0-9]/g, '')}-${a.timeframe || ''}.png`;
     const url = URL.createObjectURL(blob);
     modal();
     document.getElementById('sh_img').src = url;
@@ -122,7 +122,7 @@
     const canShare = navigator.canShare && navigator.canShare({ files: [file] });
     document.getElementById('sh_go').style.display = canShare ? '' : 'none';
     document.getElementById('sh_go').onclick = async () => {
-      try { await navigator.share({ files: [file], title: `${a.symbol} ${a.order_type} - Pipdesk`, text: 'Analysis from Pipdesk - not financial advice.' }); }
+      try { await navigator.share({ files: [file], title: `${a.symbol} ${a.order_type} - PipsTribe`, text: 'Analysis from PipsTribe - not financial advice.' }); }
       catch (e) { if (e && e.name !== 'AbortError') window.toast && toast("Couldn't open sharing - use Download"); }
     };
     document.getElementById('sh_dl').onclick = () => { const l = document.createElement('a'); l.href = url; l.download = name; l.click(); };

@@ -1,4 +1,4 @@
-// App tour: a short guided walk through Pipdesk on a member's first sign-in (and any time from Me > Take the tour).
+// App tour: a short guided walk through PipsTribe on a member's first sign-in (and any time from Me > Take the tour).
 // Each step highlights one part of the app; steps that point at a page switch to it first.
 (function () {
   const $ = s => document.querySelector(s);
@@ -6,7 +6,7 @@
   const nav = p => [`#tabbar a[data-p="${p}"]`, `#nav a[data-p="${p}"]`];
 
   const STEPS = [
-    { title: 'Welcome to Pipdesk', text: "A one-minute tour of where everything is. You can skip it now and take it again any time from <b>Me</b>." },
+    { title: 'Welcome to PipsTribe', text: "A one-minute tour of where everything is. You can skip it now and take it again any time from <b>Me</b>." },
     { page: 'home', at: nav('home'), title: 'Home', text: 'Your starting point: a live chart, today\'s markets, your demo account, Sigma\'s latest setups and your getting-started checklist.' },
     { page: 'chart', at: nav('chart'), title: 'Chart', text: 'Live charts for forex, gold and crypto. Pick a market at the top and the timeframe next to it.' },
     { page: 'chart', at: ['#ctools'], title: 'Chart tools', text: '<b>Indicators</b> (EMA, RSI, MACD, Bollinger…), drawing tools (lines, rays, Fibonacci, measure) and the <b>bell</b> for price alerts - tap the bell, then tap a level on the chart.' },
@@ -17,7 +17,7 @@
     { page: 'chat', at: nav('chat'), title: 'Sigma', text: 'Chat with Sigma, your AI analyst - ask about any market or send a chart screenshot. <b>Setups</b> has Sigma\'s market scan and its public track record.' },
     { at: ['#bell'], title: 'Alerts', text: 'Sigma\'s setups, your price alerts and plan-watch warnings land here and as phone notifications.' },
     { page: 'me', at: nav('me'), title: 'Me', text: 'Your profile, plan, <b>notifications</b> (choose what you get and quiet hours), <b>invite friends</b> for free Gold days, light/dark mode - and this tour again.' },
-    { title: "You're set", text: 'Start with the checklist on Home: open the chart, ask Sigma for an analysis and place your first paper trade. Pipdesk is for analysis and education - not financial advice.', last: true },
+    { title: "You're set", text: 'Start with the checklist on Home: open the chart, ask Sigma for an analysis and place your first paper trade. PipsTribe is for analysis and education - not financial advice.', last: true },
   ];
 
   let i = 0, box, hole, card, mask, onResize;

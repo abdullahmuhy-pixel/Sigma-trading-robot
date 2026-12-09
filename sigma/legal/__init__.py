@@ -1,4 +1,4 @@
-"""Pipdesk's public legal pages (Terms, Privacy, Risk, Guidelines, Refunds, Account deletion).
+"""PipsTribe's public legal pages (Terms, Privacy, Risk, Guidelines, Refunds, Account deletion).
 
 The text lives in the .md files next to this one; company details come from settings so the pages never show
 blank placeholders (an empty setting reads "available on request")."""
@@ -19,7 +19,7 @@ TITLES = {"terms": "Terms of Use", "privacy": "Privacy Policy", "risk": "Risk Di
 
 def _company_block() -> str:
     e = config.CONTACT_EMAIL
-    lines = [f"**{config.COMPANY_NAME}**, trading as Pipdesk"]
+    lines = [f"**{config.COMPANY_NAME}**, trading as PipsTribe"]
     regs = []
     if config.COMPANY_REG_ZA:
         regs.append(f"South Africa (CIPC) registration number {config.COMPANY_REG_ZA}")
@@ -50,7 +50,7 @@ def page(name: str) -> str:
     body = markdown.markdown(fill((HERE / f"{name}.md").read_text()), extensions=["tables"])
     nav = " · ".join(f'<a href="/{k}"{" class=on" if k == name else ""}>{html.escape(t)}</a>' for k, t in TITLES.items())
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(TITLES[name])} · Pipdesk</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(TITLES[name])} · PipsTribe</title>
 <meta name="theme-color" content="#0a0e14"><link rel="icon" type="image/png" href="/brand/favicon-48.png">
 <style>
 body{{margin:0;background:#0a0e14;color:#e8edf4;font:16px/1.7 Inter,system-ui,-apple-system,Segoe UI,sans-serif}}
@@ -64,7 +64,7 @@ th{{background:#111823}}.legalnav{{font-size:13.5px;line-height:2;color:#93a1b5;
 .legalnav a{{color:#93a1b5;text-decoration:none}}.legalnav a.on,.legalnav a:hover{{color:#f5b83d}}
 .sp{{flex:1}}.btn{{background:#f5b83d;color:#141006;text-decoration:none;font-weight:600;padding:8px 14px;border-radius:10px;font-size:14px}}
 </style></head><body>
-<header><div class="w"><a class="brand" href="/"><img src="/brand/favicon-48.png" alt=""><span>Pip<b>desk</b></span></a><span class="sp"></span>
+<header><div class="w"><a class="brand" href="/"><img src="/brand/favicon-48.png" alt=""><span>Pips<b>Tribe</b></span></a><span class="sp"></span>
 <a class="btn" href="/">Get the app</a></div></header>
 <main class="w">{body}</main>
 <div class="w legalnav">{nav}<br>© {config.COMPANY_NAME} · <a href="mailto:{config.CONTACT_EMAIL}">{config.CONTACT_EMAIL}</a></div>

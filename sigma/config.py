@@ -93,7 +93,7 @@ COMPANY_REG_NG = (_get("COMPANY_REG_NG") or "").strip()        # CAC registratio
 COMPANY_ADDRESS = (_get("COMPANY_ADDRESS") or "").strip()      # physical address for legal notices
 INFO_OFFICER = (_get("INFO_OFFICER") or "").strip()            # POPIA Information Officer's name
 CONTACT_EMAIL = (_get("CONTACT_EMAIL", "info.pipdesk@gmail.com") or "info.pipdesk@gmail.com").strip()
-ANDROID_PACKAGE = (_get("ANDROID_PACKAGE", "com.pipdesk.app") or "com.pipdesk.app").strip()
+ANDROID_PACKAGE = (_get("ANDROID_PACKAGE", "com.pipstribe.app") or "com.pipstribe.app").strip()
 ANDROID_SHA256 = (_get("ANDROID_SHA256") or "").strip()      # from Play Console > App integrity > App signing
 PUBLIC_URL = (_get("PUBLIC_URL", "https://pipdesk.onrender.com") or "").rstrip("/")
 # moving servers: the old service forwards everything here (and never scans); a new one can start with scanning off

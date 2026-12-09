@@ -1,8 +1,8 @@
 """Practice trading: members place their own paper trades from a trade ticket, and the closed ones build a
-track record Pipdesk can vouch for.
+track record PipsTribe can vouch for.
 
 Why it can be trusted
-  - market orders fill at Pipdesk's live price (never a price the member types), the spread is charged;
+  - market orders fill at PipsTribe's live price (never a price the member types), the spread is charged;
   - limit / stop orders fill only when real prices reach them;
   - stops and targets are resolved against real candles by the same monitor as Sigma's own trades;
   - a trade can't be edited after it fills except to move the stop or target, can't be deleted,

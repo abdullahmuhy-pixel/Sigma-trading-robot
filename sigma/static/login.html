@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/brand/favicon-48.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>Pipdesk · Sign in</title>
+<title>PipsTribe · Sign in</title>
 <script>(function(){var t;try{t=localStorage.getItem('pd_theme')}catch(e){}
 if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t})()</script>
 <style>
@@ -40,7 +40,7 @@ input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-m
 </head>
 <body>
 <div class="card">
-  <h1><img src="/brand/favicon-48.png" alt="" class="lgimg"> <span>Pip<b>desk</b></span></h1>
+  <h1><img src="/brand/favicon-48.png" alt="" class="lgimg"> <span>Pips<b>Tribe</b></span></h1>
   <p class="sub" id="sub">The trading community with an AI analyst built in.</p>
 
   <div class="tabs" id="tabs"><button data-m="in" class="on" type="button">Sign in</button><button data-m="up" type="button">Create account</button></div>
@@ -58,7 +58,7 @@ input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-m
       <div class="hint" id="pwhint" hidden>At least 8 characters.</div></div>
     <label class="keep" id="f_keep"><input type="checkbox" id="keep"> Keep me signed in on this device</label>
     <label class="consent" id="f_ok" hidden><input type="checkbox" id="ok18">
-      I'm 18 or older, I agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>, and I understand Pipdesk gives market analysis and education - <b>not financial advice</b>. I make my own
+      I'm 18 or older, I agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>, and I understand PipsTribe gives market analysis and education - <b>not financial advice</b>. I make my own
       trading decisions and know trading carries a high risk of loss.</label>
     <button class="go" id="go">Sign in</button>
   </form>
@@ -69,7 +69,7 @@ input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-m
     <button class="go">Sign in with device password</button></form>
   <button class="link" id="uselegacy" type="button" hidden>Owner: use the old device password</button>
 
-  <p class="legal"><a href="/">← pipdesk home</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/risk">Risk</a><br>Pipdesk is a community and analysis tool for education. Nothing here is financial advice;
+  <p class="legal"><a href="/">← PipsTribe home</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/risk">Risk</a><br>PipsTribe is a community and analysis tool for education. Nothing here is financial advice;
     trading carries a high risk of losing money.</p>
 </div>
 <script>
@@ -125,7 +125,7 @@ async function enter() {
       if (mode === 'up') {
         const username = $('#user').value.trim();
         if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) throw new Error('Username: 3-20 letters, numbers or _.');
-        if (!$('#ok18').checked) throw new Error('Please confirm you are 18+ and understand Pipdesk is not financial advice.');
+        if (!$('#ok18').checked) throw new Error('Please confirm you are 18+ and understand PipsTribe is not financial advice.');
         const { data, error } = await sb.auth.signUp({ email, password: pw,
           options: { data: { username, accepted_disclaimer_at: new Date().toISOString() }, emailRedirectTo: location.origin + '/login' } });
         if (error) throw error;

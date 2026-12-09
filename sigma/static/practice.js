@@ -20,7 +20,7 @@
     box.innerHTML = `
       <div class="box" id="pr_box">
         <div class="prhead"><div><h4 style="margin:0">Your practice trades</h4>
-          <p class="muted small" style="margin:2px 0 0">Place your own trades with paper money. Pipdesk fills them at live prices and grades
+          <p class="muted small" style="margin:2px 0 0">Place your own trades with paper money. PipsTribe fills them at live prices and grades
           them against real stop and target hits - your record goes on your profile and the practice leaderboard.</p></div>
           <div class="prbtns"><button id="pr_new">${ic('practice')} New trade</button><button id="pr_check" class="ghost">${ic('sigma')} Check a plan with Sigma</button></div></div>
         <div id="pr_rec"></div>

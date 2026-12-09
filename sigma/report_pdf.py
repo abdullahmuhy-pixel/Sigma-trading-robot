@@ -94,8 +94,8 @@ def build(days: int | None = None) -> bytes:
     cur = s.get("currency", "USD")
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=landscape(A4), leftMargin=12 * mm, rightMargin=12 * mm,
-                            topMargin=12 * mm, bottomMargin=12 * mm, title="Pipdesk paper trades report",
-                            author="Pipdesk")
+                            topMargin=12 * mm, bottomMargin=12 * mm, title="PipsTribe paper trades report",
+                            author="PipsTribe")
     ss = getSampleStyleSheet()
     H1 = ParagraphStyle("h1", parent=ss["Heading1"], fontSize=17, spaceAfter=4)
     H2 = ParagraphStyle("h2", parent=ss["Heading2"], fontSize=13, spaceBefore=10, spaceAfter=4)
@@ -117,12 +117,12 @@ def build(days: int | None = None) -> bytes:
     def r2(v):
         return "-" if v is None else f"{v:+.2f}"
 
-    out = [Paragraph("Pipdesk - closed paper trades report", H1),
+    out = [Paragraph("PipsTribe - closed paper trades report", H1),
            Paragraph(clean(f"Demo account, {'last ' + str(days) + ' days' if days else 'all trades since the account started'}. "
                            f"Generated {datetime.now(ZoneInfo(members.tz())).strftime('%d %b %Y %H:%M')} "
                            f"({members.tz()}). R = the trade's stop distance: -1R is a full stop-loss, "
                            f"+{config.REWARD_R:g}R the take profit."), M),
-           Paragraph(clean("Demo (paper) trades for education. Pipdesk provides market analysis, not financial advice; "
+           Paragraph(clean("Demo (paper) trades for education. PipsTribe provides market analysis, not financial advice; "
                            "past results do not guarantee future results and trading carries a high risk of loss."), M),
            Spacer(1, 6)]
 
@@ -253,7 +253,7 @@ def build(days: int | None = None) -> bytes:
         canvas.saveState()
         canvas.setFont("Helvetica", 7)
         canvas.setFillColor(colors.grey)
-        canvas.drawRightString(landscape(A4)[0] - 12 * mm, 7 * mm, f"Pipdesk paper trades report - page {d.page}")
+        canvas.drawRightString(landscape(A4)[0] - 12 * mm, 7 * mm, f"PipsTribe paper trades report - page {d.page}")
         canvas.restoreState()
 
     doc.build(out, onFirstPage=footer, onLaterPages=footer)

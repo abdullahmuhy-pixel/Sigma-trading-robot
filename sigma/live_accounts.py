@@ -1,9 +1,9 @@
 """Verified live MT5 accounts (Platinum): a member connects an MT5 account with its INVESTOR (read-only)
-password and Pipdesk shows the real, closed trades on their profile - like Myfxbook.
+password and PipsTribe shows the real, closed trades on their profile - like Myfxbook.
 
 Rules that keep this safe and honest:
 - read-only only: if the connection turns out to allow trading (master password), it is refused and removed;
-  Pipdesk can never place a trade on a member's account. The password goes straight to MetaApi, never stored.
+  PipsTribe can never place a trade on a member's account. The password goes straight to MetaApi, never stored.
 - returns are shown in % (time-weighted, deposits and withdrawals don't count as profit), never money amounts;
 - the account type (real / demo) comes from the broker, and is always shown;
 - the account is only switched on while syncing (once a day) to keep the MetaApi cost low."""
@@ -192,10 +192,10 @@ def sync(uid: str) -> dict:
         meta = metaapi.wait_connected(acc_id)
         region = meta.get("region")
         info = metaapi.account_information(acc_id, region)
-        if info.get("tradeAllowed") is True:      # a master password: Pipdesk must never hold trading access
+        if info.get("tradeAllowed") is True:      # a master password: PipsTribe must never hold trading access
             disconnect(uid)
             raise LiveError("That's the master (trading) password. Please reconnect with the INVESTOR "
-                            "(read-only) password - Pipdesk never accepts trading access.")
+                            "(read-only) password - PipsTribe never accepts trading access.")
         now = time.time()
         deals = metaapi.deals_between(acc_id, now - HISTORY_DAYS * 86400, now, region)
         trades = trades_from_deals(deals)

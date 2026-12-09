@@ -2,15 +2,15 @@
 
 _Last updated: {updated}_
 
-Please read this before using any analysis, idea or alert on Pipdesk.
+Please read this before using any analysis, idea or alert on PipsTribe.
 
 ## Trading is high risk
 
 Trading foreign exchange (forex), precious metals, contracts for difference (CFDs), synthetic indices and cryptocurrencies carries a **high level of risk** and is not suitable for everyone. Prices can move very fast. With leveraged products a small price move can cause a large loss, and with some products you can lose more than you deposited. **Most retail traders lose money.** Only trade with money you can afford to lose completely.
 
-## Pipdesk is education and analysis, not advice
+## PipsTribe is education and analysis, not advice
 
-Pipdesk, Sigma (our AI analyst), the market scan, alerts, the weekly outlook, members' trade ideas and group trades are **general information and education**. They are not personal recommendations and do not consider your objectives, financial situation or needs. Pipdesk and {company} are not authorised financial services providers, brokers or investment advisers. If you need advice, speak to an adviser authorised in your country.
+PipsTribe, Sigma (our AI analyst), the market scan, alerts, the weekly outlook, members' trade ideas and group trades are **general information and education**. They are not personal recommendations and do not consider your objectives, financial situation or needs. PipsTribe and {company} are not authorised financial services providers, brokers or investment advisers. If you need advice, speak to an adviser authorised in your country.
 
 ## Analysis can be wrong
 

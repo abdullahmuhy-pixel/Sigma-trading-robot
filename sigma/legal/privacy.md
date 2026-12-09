@@ -2,11 +2,11 @@
 
 _Last updated: {updated}_
 
-This policy explains how **{company}** ("we", "us") collects and uses personal information when you use Pipdesk. We process personal information in line with South Africa's **Protection of Personal Information Act, 2013 (POPIA)**, Nigeria's **Nigeria Data Protection Act, 2023 (NDPA)**, and, where they apply to you, other data protection laws such as the EU/UK GDPR.
+This policy explains how **{company}** ("we", "us") collects and uses personal information when you use PipsTribe. We process personal information in line with South Africa's **Protection of Personal Information Act, 2013 (POPIA)**, Nigeria's **Nigeria Data Protection Act, 2023 (NDPA)**, and, where they apply to you, other data protection laws such as the EU/UK GDPR.
 
 ## 1. Who is responsible
 
-{company} is the responsible party (data controller) for Pipdesk. {officer_line} Contact: [{email}](mailto:{email}).
+{company} is the responsible party (data controller) for PipsTribe. {officer_line} Contact: [{email}](mailto:{email}).
 
 ## 2. What we collect
 
@@ -28,8 +28,8 @@ worked out from them (shown on your profile as percentages, never money amounts)
 | Answer your questions with Sigma (AI analysis of your messages and chart images) | Contract |
 | Take payments, manage subscriptions, prevent fraud | Contract; legal obligations (tax and accounting records) |
 | Send alerts and notifications you switched on | Your consent (you can switch them off any time) |
-| Keep Pipdesk safe: moderation, reports, bans, security logs | Legitimate interests; legal obligations |
-| Improve Pipdesk (aggregated, non-identifying statistics) | Legitimate interests |
+| Keep PipsTribe safe: moderation, reports, bans, security logs | Legitimate interests; legal obligations |
+| Improve PipsTribe (aggregated, non-identifying statistics) | Legitimate interests |
 
 We do not sell your personal information, and we do not use it for automated decisions that have legal or similarly significant effects on you. Plan limits and grading are applied automatically by rules described in the app.
 
@@ -38,7 +38,7 @@ We do not sell your personal information, and we do not use it for automated dec
 - **Other members**, as described in the app: your public profile, public ideas, public group membership and messages in rooms you post in. Private group content is visible only to that group's members and admins.
 - **Service providers** that process data for us under contract: Supabase (database, sign-in and file storage, hosted in the European Union - Ireland), Render (application hosting), Anthropic (AI processing of what you send to Sigma; not used to train their models under their commercial terms), MetaApi (reading the trade history of MT5 accounts you choose to connect, read-only), Paystack (payments), and Google, Apple or Mozilla push services (delivering notifications). The website uses Google Fonts, which receives your IP address when it loads.
 - **Authorities**, where the law requires it, or to protect the rights and safety of members and others.
-- A buyer or successor if Pipdesk is sold or restructured, subject to this policy.
+- A buyer or successor if PipsTribe is sold or restructured, subject to this policy.
 
 ## 5. International transfers
 
@@ -58,7 +58,7 @@ We use encryption in transit, access controls enforced in the database (members 
 
 ## 9. Children
 
-Pipdesk is for adults. We do not knowingly collect information from anyone under 18; if we learn we have, we delete it.
+PipsTribe is for adults. We do not knowingly collect information from anyone under 18; if we learn we have, we delete it.
 
 ## 10. Changes
 

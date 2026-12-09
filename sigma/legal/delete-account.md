@@ -1,12 +1,12 @@
-# Delete your Pipdesk account
+# Delete your PipsTribe account
 
 _Last updated: {updated}_
 
-You can delete your Pipdesk account and personal data at any time.
+You can delete your PipsTribe account and personal data at any time.
 
 ## In the app (fastest)
 
-1. Open Pipdesk and sign in.
+1. Open PipsTribe and sign in.
 2. Open your profile (tap your name at the top of the menu) and choose **Edit profile**.
 3. Tap **Delete my account**, type **DELETE** to confirm.
 

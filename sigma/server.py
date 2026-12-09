@@ -17,7 +17,7 @@ from .data import market, news
 from .symbols import resolve
 
 log = logging.getLogger("sigma")
-app = FastAPI(title="Pipdesk")
+app = FastAPI(title="PipsTribe")
 STATIC = __import__("pathlib").Path(__file__).parent / "static"
 
 
@@ -813,7 +813,7 @@ def push_unsubscribe(body: PushUnsubIn):
 def push_test():
     from . import push
     try:
-        return push.send_all("🔔 Pipdesk notifications are on",
+        return push.send_all("🔔 PipsTribe notifications are on",
                              "You'll get opportunity alerts here even when the app is closed.", url="/app/#markets",
                              tag="sigma-test")
     except Exception as e:
@@ -1052,7 +1052,7 @@ def status():
 def _account(request: Request) -> str:
     u = getattr(request.state, "user", None)
     if not u or not u.get("id"):
-        raise HTTPException(403, "Sign in with your Pipdesk account to do this.")
+        raise HTTPException(403, "Sign in with your PipsTribe account to do this.")
     return u["id"]
 
 
@@ -1281,7 +1281,7 @@ def admin_outlook():
 def _user(request: Request) -> dict:
     u = getattr(request.state, "user", None)
     if not u or not u.get("id"):
-        raise HTTPException(403, "Sign in with your Pipdesk account to do this.")
+        raise HTTPException(403, "Sign in with your PipsTribe account to do this.")
     return u
 
 
@@ -1303,7 +1303,7 @@ class GroupIn(BaseModel):
     rules: str | None = None
     icon: str | None = None
     channels: list[str] | None = None   # channel templates to create with the group
-    mod_bot: bool | None = None         # Pipdesk's moderation robot (always on in official groups)
+    mod_bot: bool | None = None         # PipsTribe's moderation robot (always on in official groups)
     allow_links: bool | None = None
 
 
@@ -1503,7 +1503,7 @@ def account_delete(body: DeleteIn, request: Request):
 
 @app.get("/.well-known/assetlinks.json")
 def assetlinks():
-    """Lets the Play Store app (a Trusted Web Activity) open Pipdesk full-screen, without a browser bar.
+    """Lets the Play Store app (a Trusted Web Activity) open PipsTribe full-screen, without a browser bar.
     ANDROID_SHA256 = the app-signing certificate fingerprint(s) from Play Console, comma-separated."""
     fps = [f.strip() for f in (config.ANDROID_SHA256 or "").split(",") if f.strip()]
     return JSONResponse([{"relation": ["delegate_permission/common.handle_all_urls"],

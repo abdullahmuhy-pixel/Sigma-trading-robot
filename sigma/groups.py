@@ -110,7 +110,7 @@ def create(user: dict, name: str, description: str = "", visibility: str = "publ
            rules: str = "", icon: str = "", channels: list[str] | None = None) -> dict:
     uid = user.get("id")
     if not uid:
-        raise GroupError("Sign in with your Pipdesk account to create a group.")
+        raise GroupError("Sign in with your PipsTribe account to create a group.")
     name = (name or "").strip()
     if not 3 <= len(name) <= 40:
         raise GroupError("Give the group a name of 3-40 characters.")
@@ -211,7 +211,7 @@ def update(user: dict, room: str, **f) -> dict:
         upd["locked"] = bool(f["locked"])
     if f.get("mod_bot") is not None:
         if g.get("official") and not f["mod_bot"]:
-            raise GroupError("Pipdesk's moderation robot always runs in the official groups.")
+            raise GroupError("PipsTribe's moderation robot always runs in the official groups.")
         upd["mod_bot"] = bool(f["mod_bot"])
     if f.get("allow_links") is not None:
         upd["allow_links"] = bool(f["allow_links"])
@@ -287,7 +287,7 @@ def join_code(user: dict, code: str) -> dict:
 def leave(user: dict, room: str) -> None:
     r = role(room, user.get("id"))
     if r == "owner":
-        raise GroupError("You own this group - delete it, or make someone else an admin and ask the Pipdesk team to transfer it.")
+        raise GroupError("You own this group - delete it, or make someone else an admin and ask the PipsTribe team to transfer it.")
     db.execute(f"DELETE FROM {T('group_members')} WHERE room_id=? AND user_id={U()}", (room, user["id"]))
 
 
@@ -384,7 +384,7 @@ def directory(uid: str | None, sort: str = "rank", q: str = "") -> list[dict]:
 
 
 def official(uid: str | None) -> list[dict]:
-    """Pipdesk's own groups (General, gold and the main pairs), in their fixed order."""
+    """PipsTribe's own groups (General, gold and the main pairs), in their fixed order."""
     my = _mine(uid)
     rows = db.q(f"SELECT * FROM {T('rooms')} WHERE kind='group' AND official ORDER BY sort, id")
     return [_card(g, uid, my) for g in rows]

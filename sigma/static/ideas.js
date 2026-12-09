@@ -103,7 +103,7 @@
   // ---------------- composer
   async function openComposer(room) {
     await who();
-    if (!I.me) return toast('Sign in with your Pipdesk account to post ideas.');
+    if (!I.me) return toast('Sign in with your PipsTribe account to post ideas.');
     I.room = room || null;
     $('#ic_title').textContent = room ? `Post a trade to ${room.name}` : 'Share a trade idea';
     const m = await marketsList();
@@ -274,7 +274,7 @@
         <div class="muted small">@${esc(p.username)}${p.experience ? ' · ' + esc(p.experience) : ''}</div></div></div>
       ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
       <h4>Last 30 days</h4>${row(m)}<h4>All time</h4>${row(s)}
-      <p class="muted small">Verified by Pipdesk: every idea is graded against real prices, can't be edited, and live ideas can't be deleted.</p>
+      <p class="muted small">Verified by PipsTribe: every idea is graded against real prices, can't be edited, and live ideas can't be deleted.</p>
       <h4>Ideas</h4>${d.ideas.length ? d.ideas.map(card).join('') : '<p class="muted">No ideas yet.</p>'}`;
   }
 
@@ -284,7 +284,7 @@
     const n = $('#ld_note');
     if (n) { n.dataset.ideas = n.dataset.ideas || n.textContent;
       n.textContent = I.board === 'live' ? 'Real-money MT5 accounts connected read-only, ranked by time-weighted return (deposits don\'t count). Past results don\'t guarantee future ones.'
-        : I.board === 'practice' ? 'Practice trades placed in Pipdesk: filled at live prices, closed at real stop and target hits, ranked by total R. Paper money - results don\'t guarantee future ones.'
+        : I.board === 'practice' ? 'Practice trades placed in PipsTribe: filled at live prices, closed at real stop and target hits, ranked by total R. Paper money - results don\'t guarantee future ones.'
         : n.dataset.ideas; }
   }
   // ---------------- events
@@ -396,11 +396,11 @@
     const st = (k, v, c = '') => `<div><span>${k}</span><b class="${c}">${v}</b></div>`;
     const months = Object.entries(p.monthly || {}).slice(-6);
     return `<div class="box practicebox"><h4 style="display:flex;gap:6px;align-items:center"><svg class="i" style="color:var(--accent-ink)"><use href="#i-practice"/></svg>Practice record</h4>
-      <div class="muted small">${p.trades} trades placed in Pipdesk at live prices${p.since ? ' since ' + new Date(p.since * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' }) : ''}${p.top_symbols && p.top_symbols.length ? ' · mostly ' + p.top_symbols.slice(0, 3).map(esc).join(', ') : ''}</div>
+      <div class="muted small">${p.trades} trades placed in PipsTribe at live prices${p.since ? ' since ' + new Date(p.since * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' }) : ''}${p.top_symbols && p.top_symbols.length ? ' · mostly ' + p.top_symbols.slice(0, 3).map(esc).join(', ') : ''}</div>
       <div class="lv" style="margin-top:8px">${st('Total', r(p.total_r) || '0R', p.total_r >= 0 ? 'long' : 'short')}${st('Win rate', p.win_rate == null ? '-' : Math.round(p.win_rate * 100) + '%')}
         ${st('Profit factor', p.profit_factor == null ? '-' : p.profit_factor)}${st('Max drawdown', p.max_drawdown_r + 'R')}</div>
       ${months.length ? `<div class="chips" style="margin-top:8px">${months.map(([m, v]) => `<span class="pill ${v >= 0 ? 'off' : ''}">${m}: ${r(v)}</span>`).join('')}</div>` : ''}
-      <div class="muted small" style="margin-top:6px">Paper trades: Pipdesk fills them at its own live prices and closes them at real stop and target hits, so they can't be edited or back-filled.</div></div>`;
+      <div class="muted small" style="margin-top:6px">Paper trades: PipsTribe fills them at its own live prices and closes them at real stop and target hits, so they can't be edited or back-filled.</div></div>`;
   }
   function profTab(t) {
     P.tab = t;
@@ -412,8 +412,8 @@
     if (t === 'overview') box.innerHTML = `<h4>Last 30 days</h4>${row(d.last_30d)}<h4>All time</h4>${row(d.all_time)}
       <div class="lv two">${stat('Current win streak', d.streak.current + (d.streak.current >= 3 ? ' 🔥' : ''))}${stat('Best win streak', d.streak.best)}</div>
       ${practiceHTML(d.practice)}${d.live ? liveHTML(d.live) : ''}
-      <h4>Performance on Pipdesk ideas</h4>${sparkline(d.curve)}
-      <p class="muted small">Verified by Pipdesk: every idea and group trade is graded against real prices and can't be edited or deleted once live.
+      <h4>Performance on PipsTribe ideas</h4>${sparkline(d.curve)}
+      <p class="muted small">Verified by PipsTribe: every idea and group trade is graded against real prices and can't be edited or deleted once live.
       Analysis and education, not financial advice.</p>`;
     if (t === 'ideas') { P.viewing = true; box.innerHTML = d.ideas.length ? d.ideas.map(card).join('') : '<p class="muted">No public ideas yet.</p>'; P.viewing = false; }
     if (t === 'groups') box.innerHTML = d.groups.length ? d.groups.map(g => `<a href="#" class="gcard pgroup" data-g="${esc(g.id)}"><span class="gic">${esc(g.icon)}</span>

@@ -69,7 +69,7 @@ def test_open_mark_close(b):
     o = b.open("EURUSD", 1, size, 1.1041, 1.0991)
     sent = b.api.trades[0]
     assert sent == {"actionType": "ORDER_TYPE_BUY", "symbol": "EURUSDm", "volume": 0.1, "stopLoss": 1.0991,
-                    "takeProfit": 1.1041, "comment": "Pipdesk"}            # ask 1.1001 -> 10 pips = $100/lot -> $10 at 0.10
+                    "takeProfit": 1.1041, "comment": "PipsTribe"}            # ask 1.1001 -> 10 pips = $100/lot -> $10 at 0.10
     assert o == {"ref": "777", "entry": 1.10012, "volume": 0.1, "risk": 10.0}
     m = b.mark({"broker_ref": "777"})
     assert m["closed"] is False and round(m["pnl"], 2) == 3.1

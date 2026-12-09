@@ -2,7 +2,7 @@
 
 _Last updated: {updated}_
 
-Pipdesk works because traders can be honest here - about wins **and** losses. These guidelines apply everywhere on Pipdesk: rooms, channels, groups, ideas, profiles, photos and voice notes.
+PipsTribe works because traders can be honest here - about wins **and** losses. These guidelines apply everywhere on PipsTribe: rooms, channels, groups, ideas, profiles, photos and voice notes.
 
 ## Be a good trader to be around
 
@@ -15,18 +15,18 @@ Pipdesk works because traders can be honest here - about wins **and** losses. Th
 - **Selling or soliciting:** selling signals, courses, "VIP" access or account management; asking members to send money; "guaranteed" or "risk-free" returns; investment, pyramid or recruitment schemes; referral spam.
 - **Offering to manage money or trade for others.** This is illegal without a licence in South Africa, Nigeria and most countries.
 - **Financial advice for a fee**, or telling a member what they personally should do with their money as if you were their adviser.
-- **Scams and impersonation:** pretending to be Pipdesk staff, a broker, or another trader; fake giveaways; phishing links.
+- **Scams and impersonation:** pretending to be PipsTribe staff, a broker, or another trader; fake giveaways; phishing links.
 - **Illegal, sexual or violent content**, or content involving minors.
 - **Other people's private information** (phone numbers, addresses, account details) without permission.
 - **Spam and malware.**
 
 ## Groups
 
-Group owners and admins set their own rules on top of these, moderate their channels, and must keep their group within these guidelines. Groups may not charge members through Pipdesk or advertise paid access elsewhere. Group trades are paper trades for education.
+Group owners and admins set their own rules on top of these, moderate their channels, and must keep their group within these guidelines. Groups may not charge members through PipsTribe or advertise paid access elsewhere. Group trades are paper trades for education.
 
 ## Protect yourself
 
-Pipdesk and its staff will never ask you for money or for your passwords. Never send money to another member, and never share your MT5 or broker login. A good win rate, badge or ranking on Pipdesk is a record of paper trades and ideas - not a licence or a promise. If you choose to let someone trade for you, that's your own decision and Pipdesk isn't liable for the result. Report anyone who asks for money or account access.
+PipsTribe and its staff will never ask you for money or for your passwords. Never send money to another member, and never share your MT5 or broker login. A good win rate, badge or ranking on PipsTribe is a record of paper trades and ideas - not a licence or a promise. If you choose to let someone trade for you, that's your own decision and PipsTribe isn't liable for the result. Report anyone who asks for money or account access.
 
 ## Direct messages
 

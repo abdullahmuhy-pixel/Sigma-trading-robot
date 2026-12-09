@@ -104,7 +104,7 @@
     if (t === 'mod') {
       const admin = g.my_role === 'owner' || g.my_role === 'admin' || G.staff;
       box.innerHTML = `<div class="box gset"><h4 style="margin-top:0">Who keeps ${esc(g.name)} safe</h4>
-        <label class="chk"><input type="checkbox" id="gm_bot" ${g.mod_bot ? 'checked' : ''} ${!admin || g.official ? 'disabled' : ''}> Pipdesk's moderation robot</label>
+        <label class="chk"><input type="checkbox" id="gm_bot" ${g.mod_bot ? 'checked' : ''} ${!admin || g.official ? 'disabled' : ''}> PipsTribe's moderation robot</label>
         <p class="muted small">${g.official ? 'Always on in the official groups. ' : ''}Instantly removes links, phone numbers, WhatsApp/Telegram contacts, crypto wallet addresses,
           "account management" and guaranteed-profit offers and repeated spam. The sender is told why; three removals in a day suspend them from posting for 24 hours.</p>
         <label class="chk"><input type="checkbox" id="gm_links" ${g.allow_links ? 'checked' : ''} ${!admin ? 'disabled' : ''}> Allow members to post links</label>

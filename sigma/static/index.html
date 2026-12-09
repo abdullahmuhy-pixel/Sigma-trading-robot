@@ -9,11 +9,11 @@ if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches
 document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#ffffff':'#13161b'})()</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Pipdesk">
+<meta name="apple-mobile-web-app-title" content="PipsTribe">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/brand/favicon-48.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>Pipdesk</title>
+<title>PipsTribe</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -584,7 +584,7 @@ body.chfull .chgo{display:none}
   <label class="chk"><input type="checkbox" id="gc_locked"> Only admins can post in the main chat</label>
   <label>Channels (you can change these later)</label><div id="gc_chans" class="chgrid"></div>
   <label>Who keeps the group safe?</label>
-  <div class="modpick"><label class="chk"><input type="radio" name="gc_mod" value="bot" checked> <span><b>Pipdesk's moderation robot + moderators you appoint</b>
+  <div class="modpick"><label class="chk"><input type="radio" name="gc_mod" value="bot" checked> <span><b>PipsTribe's moderation robot + moderators you appoint</b>
     <span class="muted small">The robot instantly removes links, phone numbers, WhatsApp/Telegram contacts, wallet addresses, scam offers and spam, and suspends repeat offenders. Recommended.</span></span></label>
     <label class="chk"><input type="radio" name="gc_mod" value="human"> <span><b>Only moderators you appoint</b>
     <span class="muted small">You and the members you make moderators remove messages yourselves. You can switch the robot on any time.</span></span></label></div>
@@ -595,7 +595,7 @@ body.chfull .chgo{display:none}
     each trade, the wins and losses, the win rate and the total R. Public groups are ranked against all other groups on
     the Groups page once they have 5 graded trades - private groups show their record to their members. Trades can't be
     edited or deleted once they're live, so post the ones you'd stand behind.</p></div></div>
-  <p class="muted small">Group trades are education, not financial advice. You may not charge members or manage their money through Pipdesk.</p>
+  <p class="muted small">Group trades are education, not financial advice. You may not charge members or manage their money through PipsTribe.</p>
   <label class="chk"><input type="checkbox" id="gc_ok"> I understand my group's trades and win/loss record will be shown and ranked</label>
   <p class="warn small" id="gc_msg"></p>
   <div class="row"><button class="ghost" id="gc_cancel">Cancel</button><button id="gc_go">Create group</button></div>
@@ -604,12 +604,12 @@ body.chfull .chgo{display:none}
   <div class="tkh"><b style="font-size:17px" id="sf_title">Before you join</b></div>
   <div class="notice warnbox"><svg class="i"><use href="#i-shield"/></svg><div><b>Protect your money</b>
     <ul class="sflist">
-      <li>Pipdesk is for analysis and education. Nothing posted in groups, ideas or messages is financial advice.</li>
+      <li>PipsTribe is for analysis and education. Nothing posted in groups, ideas or messages is financial advice.</li>
       <li><b>Never send money</b> to anyone to trade for you, or pay for "signals", "account management", "recovery" or "guaranteed profits".</li>
       <li><b>Never share your MT5 or broker login and password.</b> Some members hand their accounts to traders with good win rates,
         analysis or badges - if you choose to, that's entirely your own decision and at your own risk. A good record here is not a promise.</li>
-      <li>Pipdesk and its staff will never ask you for money or passwords - not in groups and not in direct messages.</li>
-      <li>Pipdesk isn't responsible or liable for any loss that comes from dealing with other members. Report anyone who asks.</li>
+      <li>PipsTribe and its staff will never ask you for money or passwords - not in groups and not in direct messages.</li>
+      <li>PipsTribe isn't responsible or liable for any loss that comes from dealing with other members. Report anyone who asks.</li>
     </ul></div></div>
   <label class="chk"><input type="checkbox" id="sf_ok"> I understand and I'll protect my money and accounts</label>
   <div class="row"><button class="ghost" id="sf_no">Cancel</button><button id="sf_go">Join</button></div>
@@ -618,7 +618,7 @@ body.chfull .chgo{display:none}
 <div id="livem" class="modal"><div class="card">
   <h2 style="margin:0 0 4px;display:flex;gap:8px;align-items:center"><svg class="i" style="color:var(--up);width:24px;height:24px"><use href="#i-verified"/></svg>Verified MT5 account</h2>
   <p class="muted small" style="margin:0">Connect your MT5 account <b>read-only</b> and your real closed trades become a verified record on your
-    profile - win rate and returns in %, never your balance. Pipdesk can't place trades on it.</p>
+    profile - win rate and returns in %, never your balance. PipsTribe can't place trades on it.</p>
   <div id="lv_body"></div>
   <div class="row"><button class="ghost" id="lv_close">Close</button></div>
 </div></div>
@@ -640,8 +640,8 @@ body.chfull .chgo{display:none}
 </div></div>
 <div id="backdrop"></div>
 <aside id="side">
-  <div class="sidehead"><div class="logo"><img src="/brand/favicon-48.png" alt="" class="lgimg"> <span>Pip<b>desk</b></span></div><button class="ghost" id="sideclose" title="Close menu">✕</button></div>
-  <div class="me" id="sideme"><div class="av sm" id="side_av"></div><div><b id="side_name">Pipdesk</b><div class="muted small" id="side_sub">Trading community</div><a href="#plans" class="planb free" id="side_plan">Free · Upgrade</a></div></div>
+  <div class="sidehead"><div class="logo"><img src="/brand/favicon-48.png" alt="" class="lgimg"> <span>Pips<b>Tribe</b></span></div><button class="ghost" id="sideclose" title="Close menu">✕</button></div>
+  <div class="me" id="sideme"><div class="av sm" id="side_av"></div><div><b id="side_name">PipsTribe</b><div class="muted small" id="side_sub">Trading community</div><a href="#plans" class="planb free" id="side_plan">Free · Upgrade</a></div></div>
   <nav id="nav">
     <a href="#home" data-p="home"><span><svg class="i"><use href="#i-home"/></svg></span><em>Home</em></a>
     <a href="#chart" data-p="chart"><span><svg class="i"><use href="#i-candle"/></svg></span><em>Chart</em></a>
@@ -660,7 +660,7 @@ body.chfull .chgo{display:none}
 </aside>
 <header>
   <button class="ghost" id="burger" title="Menu" aria-label="Open menu"><svg class="i"><use href="#i-menu"/></svg></button>
-  <div class="logo hlogo"><img src="/brand/favicon-48.png" alt="" class="lgimg"> <span>Pip<b>desk</b></span></div>
+  <div class="logo hlogo"><img src="/brand/favicon-48.png" alt="" class="lgimg"> <span>Pips<b>Tribe</b></span></div>
   <div class="ptitle" id="ptitle"></div>
   <div class="spacer"></div>
   <span id="clock" class="pill hide-sm"></span>
@@ -680,7 +680,7 @@ body.chfull .chgo{display:none}
 </nav>
 <main>
   <section class="page" id="page-home"><div class="wrap home">
-    <div class="hero"><div class="av" id="h_av"></div><div><div class="hi" id="h_hi">Welcome to Pipdesk</div>
+    <div class="hero"><div class="av" id="h_av"></div><div><div class="hi" id="h_hi">Welcome to PipsTribe</div>
       <div class="muted" id="h_sub">Your trading community with an AI analyst built in.</div></div>
       <span class="spacer"></span><button class="ghost" id="h_edit">Edit profile</button></div>
     <div class="box obox member-only" id="h_start" hidden></div>
@@ -702,7 +702,7 @@ body.chfull .chgo{display:none}
       <div class="box"><h4>Sigma's latest setups</h4><div id="h_sig" class="muted">…</div><a class="lnk" href="#markets">All setups →</a></div>
       <div class="box"><h4>Trending ideas</h4><div id="h_ideas" class="muted">…</div><a class="lnk" href="#ideas">All ideas →</a></div>
     </div>
-    <p class="muted small">Pipdesk is a community and analysis tool for education, not financial advice. Trading carries a high risk of loss.</p>
+    <p class="muted small">PipsTribe is a community and analysis tool for education, not financial advice. Trading carries a high risk of loss.</p>
   </div></section>
 
   <section class="page" id="page-ideas"><div class="wrap ideas">
@@ -781,7 +781,7 @@ body.chfull .chgo{display:none}
         <button id="chtrade" class="ghost chact"><svg class="i"><use href="#i-practice"/></svg><span>Trade</span></button>
         <button id="analyze" class="chact"><svg class="i"><use href="#i-sigma"/></svg><span>Analyse</span></button>
       </div>
-      <div id="chartbox"><div id="chq"><div class="q1"><b id="chq_name">EUR/USD</b><span id="chq_meta">· 1h · Pipdesk</span><span id="livebadge" class="pill off" title="connecting…">···</span></div>
+      <div id="chartbox"><div id="chq"><div class="q1"><b id="chq_name">EUR/USD</b><span id="chq_meta">· 1h · PipsTribe</span><span id="livebadge" class="pill off" title="connecting…">···</span></div>
         <div class="q2"><span id="chq_px"></span><span id="chq_chg"></span></div><div class="q3" id="status"></div></div>
         <button id="chgo" class="chgo" hidden>Sigma's analysis <svg class="i"><use href="#i-chev"/></svg></button></div>
     </div>
@@ -905,7 +905,7 @@ body.chfull .chgo{display:none}
       <a href="mailto:info.pipdesk@gmail.com"><span><svg class="i"><use href="#i-mail"/></svg></span><b>Contact support</b><em>info.pipdesk@gmail.com</em></a>
     </div>
     <div class="melist"><a href="#" id="me_out"><span><svg class="i"><use href="#i-logout"/></svg></span><b>Sign out</b></a><a href="#" id="me_delete" class="danger"><span><svg class="i"><use href="#i-trash"/></svg></span><b>Delete my account</b></a></div>
-    <p class="muted small">Pipdesk is a community and analysis tool for education, not financial advice. Trading carries a high risk of loss.</p>
+    <p class="muted small">PipsTribe is a community and analysis tool for education, not financial advice. Trading carries a high risk of loss.</p>
   </div></section>
 
   <section class="page" id="page-admin"><div class="wrap ideas">
@@ -1043,9 +1043,9 @@ function avatarHTML(el,p){if(p&&p.avatar_url){el.style.backgroundImage=`url("${p
 const HC={sym:'frxEURUSD',name:'EUR/USD',tf:'H1',chart:null,series:null,timer:null,last:null};
 try{const v=JSON.parse(localStorage.getItem('pd_homechart')||'null');if(v)Object.assign(HC,{sym:v.sym,name:v.name,tf:v.tf})}catch(e){}
 const HC_SYMS=[['frxEURUSD','EUR/USD'],['frxXAUUSD','Gold'],['frxGBPUSD','GBP/USD'],['frxUSDJPY','USD/JPY'],['cryBTCUSD','Bitcoin']];
-// Pipdesk's mark where the chart library would put its own logo (TradingView is credited under Me and on the website)
-function brandMark(el){if(!el||el.querySelector('.chmark'))return;const m=document.createElement('a');m.className='chmark';m.href='/';m.target='_blank';m.rel='noopener';m.title='Pipdesk';m.setAttribute('aria-label','Pipdesk');
-  m.innerHTML='<img src="/brand/favicon-48.png" alt=""><span>Pip<b>desk</b></span>';el.appendChild(m)}
+// PipsTribe's mark where the chart library would put its own logo (TradingView is credited under Me and on the website)
+function brandMark(el){if(!el||el.querySelector('.chmark'))return;const m=document.createElement('a');m.className='chmark';m.href='/';m.target='_blank';m.rel='noopener';m.title='PipsTribe';m.setAttribute('aria-label','PipsTribe');
+  m.innerHTML='<img src="/brand/favicon-48.png" alt=""><span>Pips<b>Tribe</b></span>';el.appendChild(m)}
 function hcMake(){if(HC.chart)return;const el=$('#h_chart');if(!el||!window.LightweightCharts)return;
   HC.chart=LightweightCharts.createChart(el,{...chartTheme(),timeScale:{timeVisible:true,borderColor:cssv('--line')},rightPriceScale:{borderColor:cssv('--line')},
     handleScroll:false,handleScale:false,crosshair:{mode:0},localization:{timeFormatter:t=>fmtT(t)}});
@@ -1154,8 +1154,8 @@ async function myProfile(force){if(PROF&&!force)return PROF;if(!window.Sigma)ret
 function drawPfMk(sel){$('#pf_mk').innerHTML=PF_MK.map(([k,l])=>`<button type="button" class="tfb ${sel.includes(k)?'on':''}" data-k="${k}">${l}</button>`).join('')}
 $('#pf_mk').onclick=e=>{const b=e.target.closest('[data-k]');if(b)b.classList.toggle('on')};
 async function openProfile(welcome){const p=await myProfile(true);
-  if(!p){toast('Sign in with your Pipdesk account to set up a profile.');return}
-  $('#pf_title').textContent=welcome?'Welcome to Pipdesk 👋':'Your profile';
+  if(!p){toast('Sign in with your PipsTribe account to set up a profile.');return}
+  $('#pf_title').textContent=welcome?'Welcome to PipsTribe 👋':'Your profile';
   $('#pf_sub').textContent=welcome?'Set up your trader profile - it takes a minute. Other traders see this.':'This is how other traders see you.';
   $('#pf_user').value=p.username||'';$('#pf_name').value=p.display_name||'';$('#pf_bio').value=p.bio||'';
   $('#pf_country').value=p.country||'';$('#pf_exp').value=p.experience||'';drawPfMk(p.markets||[]);avatarHTML($('#pf_av'),p);
@@ -1207,8 +1207,8 @@ $('#me_tour').onclick=e=>{e.preventDefault();if(window.PDTour)PDTour.start()};
 $('#me_invite').onclick=async e=>{e.preventDefault();let m=$('#invm');
   if(!m){document.body.insertAdjacentHTML('beforeend',`<div id="invm" class="modal"><div class="card indc"><div class="tkh"><b style="font-size:17px">Invite friends</b><button class="ghost" id="inv_x" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div><div id="inv_b"></div></div></div>`);m=$('#invm');
     m.onclick=async e=>{if(e.target===m||e.target.closest('#inv_x')){m.classList.remove('on');return}
-      if(e.target.closest('#inv_share')){const url=$('#inv_link').value,text='Join me on Pipdesk - live charts, an AI analyst and paper trading for forex, gold and crypto.';
-        try{if(navigator.share){await navigator.share({title:'Pipdesk',text,url});return}}catch(err){return}
+      if(e.target.closest('#inv_share')){const url=$('#inv_link').value,text='Join me on PipsTribe - live charts, an AI analyst and paper trading for forex, gold and crypto.';
+        try{if(navigator.share){await navigator.share({title:'PipsTribe',text,url});return}}catch(err){return}
         try{await navigator.clipboard.writeText(url);toast('Invite link copied')}catch(err){$('#inv_link').select()}}}}
   m.classList.add('on');$('#inv_b').innerHTML='<p class="muted small">Loading…</p>';
   try{const r=await api('/api/referrals'),url=location.origin+'/app/login?mode=up&ref='+r.code;
@@ -1290,7 +1290,7 @@ async function liveDraw(){const box=$('#lv_body');box.innerHTML='<p class="muted
       <label>Investor password (read-only)</label><input id="lv_pw" type="password" autocomplete="off">
       <label>Server</label><input id="lv_srv" placeholder="e.g. Exness-MT5Real8">
       <p class="muted small">Use the <b>investor</b> password, not your main one. In your broker's portal (Exness: Personal Area → your account → ⚙ → Change investor password)
-      set one; the server name is shown there and in the MT5 app (☰ → your account). Your password goes straight to MetaApi, our MT5 connector - Pipdesk never stores it.
+      set one; the server name is shown there and in the MT5 app (☰ → your account). Your password goes straight to MetaApi, our MT5 connector - PipsTribe never stores it.
       If it turns out to allow trading, we refuse it.</p>
       <p class="warn small" id="lv_msg"></p><button id="lv_go">Connect read-only</button>`;
     $('#lv_go').onclick=async()=>{$('#lv_go').disabled=true;$('#lv_msg').textContent='Connecting to your broker - this can take a minute…';
@@ -1310,7 +1310,7 @@ async function liveDraw(){const box=$('#lv_body');box.innerHTML='<p class="muted
 $('#me_out').onclick=e=>{e.preventDefault();$('#signout').onclick()};
 $('#me_delete').onclick=e=>{e.preventDefault();$('#pf_delete').click()};
 $('#pf_delete').onclick=async e=>{e.preventDefault();
-  const t=prompt('This permanently deletes your Pipdesk account: your profile, messages, photos, voice notes, ideas and groups you own. Trades you posted in other people\'s groups stay there anonymously. An active subscription is cancelled.\n\nType DELETE to confirm.');
+  const t=prompt('This permanently deletes your PipsTribe account: your profile, messages, photos, voice notes, ideas and groups you own. Trades you posted in other people\'s groups stay there anonymously. An active subscription is cancelled.\n\nType DELETE to confirm.');
   if(!t||t.trim().toUpperCase()!=='DELETE')return;
   try{const {sb,session}=await Sigma.ready;
     if(sb&&session){const uid=session.user.id;   // photos and voice notes first (the app may delete its own files)
@@ -1318,7 +1318,7 @@ $('#pf_delete').onclick=async e=>{e.preventDefault();
       const paths=(ms||[]).map(m=>m.attachment_path);for(let i=0;i<paths.length;i+=100)await sb.storage.from('chat-media').remove(paths.slice(i,i+100));
       const {data:av}=await sb.storage.from('avatars').list(uid);if(av&&av.length)await sb.storage.from('avatars').remove(av.map(f=>uid+'/'+f.name));}
     await post('/api/account/delete',{confirm:'DELETE'});
-    alert('Your account has been deleted. Thank you for being part of Pipdesk.');
+    alert('Your account has been deleted. Thank you for being part of PipsTribe.');
     try{localStorage.clear()}catch(err){}
     if(window.Sigma)await Sigma.signOut().catch(()=>{});location.href='/';
   }catch(err){toast(esc(err.message))}};
@@ -1504,7 +1504,7 @@ const fit=()=>{const el=$('#chartbox');if(el.clientWidth)chart.applyOptions({wid
 new ResizeObserver(fit).observe($('#chartbox'));
 const TFN={M1:'1m',M5:'5m',M15:'15m',M30:'30m',H1:'1h',H4:'4h',D1:'1D'};let PREVC=null;
 function syncTf(){const tf=$('#tf').value;document.querySelectorAll('#chtfs button').forEach(b=>b.classList.toggle('on',b.dataset.tf===tf));
-  $('#chq_name').textContent=$('#symname').textContent;$('#chq_meta').textContent='· '+(TFN[tf]||tf)+' · Pipdesk'}
+  $('#chq_name').textContent=$('#symname').textContent;$('#chq_meta').textContent='· '+(TFN[tf]||tf)+' · PipsTribe'}
 function prevClose(c,tf){if(!c.length)return null;if(tf==='D1')return c.length>1?c[c.length-2].close:c[0].open;
   const d0=new Date();d0.setUTCHours(0,0,0,0);const t0=d0.getTime()/1000;let p=null;for(const b of c){if(b.time<t0)p=b.close;else break}return p??c[0].open}
 function chq(px){const el=$('#chq_px'),ch=$('#chq_chg');if(px==null){el.textContent='';ch.textContent='';return}
@@ -1622,7 +1622,7 @@ function showCard(a){SHARE_A={...a,created_ms:a.created_ms||Date.now()};const ex
   ${a.live_price?`<p class="muted">Live price when the analysis finished: <b>${fx(a.live_price)}</b>${a.live_adjustment?` · order ${esc(a.live_adjustment)} to match it`:''}</p>`:''}
   <div class="grid4">${kv('Entry',fx(a.entry))}${kv('Stop loss',fx(a.stop_loss),'short')}${kv('P(win) at main TP',pct(a.p_win_calibrated))}${kv('Expected R',fx(a.expected_R_after_costs,2),cls(a.expected_R_after_costs))}</div>
   <div class="sharebar"><button id="sh_comm" class="member-only"><svg class="i"><use href="#i-users"/></svg> Share to community</button><button class="ghost" id="sh_open"><svg class="i"><use href="#i-download"/></svg> Share as image</button>
-    <span class="muted small">${['gold','platinum'].includes(document.body.dataset.plan)?'Post it to a room or one of your groups, or save the Pipdesk card for other apps.':'Post it to a room or one of your groups. Gold and Platinum add the Pipdesk image card.'}</span></div>
+    <span class="muted small">${['gold','platinum'].includes(document.body.dataset.plan)?'Post it to a room or one of your groups, or save the PipsTribe card for other apps.':'Post it to a room or one of your groups. Gold and Platinum add the PipsTribe image card.'}</span></div>
   ${newsHTML(a.upcoming_events,true)}
   ${paperAskHTML(a)}
   <div class="box"><h4>Take profits - choose where to close</h4><div class="scroll">${table([['TP',t=>`<b>${t.name}</b>${t.main?' <span class="muted">(main)</span>':''}`],['Price',t=>`<span class="long">${fx(t.price)}</span>`],['Reward',t=>t.r+'R'],
@@ -1717,7 +1717,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelect
   document.querySelectorAll('.sub').forEach(x=>x.classList.toggle('on',x.id==='s-'+t.dataset.s));loadMarkets()});
 async function loadMarkets(){const on=document.querySelector('.tab.on').dataset.s;try{
  if(on==='opps'){const al=await api('/api/alerts');
-   const ns=!PUSH_OK?(isIOS&&!standalone?'Add Pipdesk to your Home Screen to get notifications.':'This browser cannot receive push notifications.')
+   const ns=!PUSH_OK?(isIOS&&!standalone?'Add PipsTribe to your Home Screen to get notifications.':'This browser cannot receive push notifications.')
      :Notification.permission==='granted'?(pushOn?'🔔 Notifications are on for this device.':'🔔 Allowed, connecting…'):Notification.permission==='denied'?'🔕 Blocked in browser settings.':'🔕 Off for this device.';
    const head=`<div class="box" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>${ns}</span>${PUSH_OK&&Notification.permission==='granted'?'<button class="ghost" id="pushtest">Send test notification</button>':PUSH_OK&&Notification.permission==='default'?'<button id="pushask">Turn on notifications</button>':''}</div>`;
    $('#s-opps').innerHTML=head+(al.length?al.slice().reverse().map(x=>`<div class="box"><div class="muted">${fmtT(x.created_at)} · ${x.kind==='session'?esc(x.session)+' open · fast scan':x.kind==='price'?'Your price alert':x.kind==='referral'?'Invite reward':x.kind==='watch'?'Plan watch · your trade':x.kind==='update'?"Plan watch · Sigma's signal":'deep-confirmed'}</div>${DOMPurify.sanitize(marked.parse(x.body))}
@@ -1767,7 +1767,7 @@ async function loadMarkets(){const on=document.querySelector('.tab.on').dataset.
    $('#s-src').innerHTML='<div class="scroll">'+table([['Source',x=>esc(names[x.k]||x.k)],['Status',x=>x.ok===true?'<span class="long">working</span>':x.ok===false?'<span class="short">not reachable</span>':'<span class="muted">not set up</span>'],
      ['Time',x=>x.ms!=null?x.ms+' ms':''],['Details',x=>`<div style="white-space:normal;min-width:220px;word-break:break-word">${esc(x.error||x.note||(x.markets?x.markets+' markets':''))}</div>`]],rows)+'</div><p class="muted">Sources that fail are skipped automatically; Sigma uses whatever works.</p>'+
      `<div class="box"><h4>Backup &amp; restore</h4><p class="muted">A backup holds everything Sigma has stored: what it learned, settings, paper trades,
-       analyses, journal, alerts and chat. Use it to move Pipdesk to a new database.</p>
+       analyses, journal, alerts and chat. Use it to move PipsTribe to a new database.</p>
        <div class="form"><a class="btn" href="/api/admin/backup" download id="bk_dl">⬇ Download backup</a>
        <label class="ghost btn" style="cursor:pointer">⬆ Restore from file<input type="file" id="bk_up" accept=".gz,.json,application/gzip" style="display:none"></label></div>
        <p class="muted" id="bk_msg"></p></div>`;
@@ -1873,12 +1873,12 @@ async function ensurePush(){if(!PUSH_OK||Notification.permission!=='granted')ret
     await post('/api/push/subscribe',{subscription:sub.toJSON(),device:navigator.userAgent});pushOn=true;return true}catch(e){console.warn('push',e);return false}}
 function askNotifications(){
   if(isIOS&&!standalone){ // iPhone/iPad: push only works for apps added to the Home Screen
-    $('#notiftext').innerHTML='On iPhone and iPad, notifications work once Pipdesk is on your Home Screen: tap <b>Share</b> → <b>Add to Home Screen</b>, then open Pipdesk from the Home Screen and allow notifications.';
+    $('#notiftext').innerHTML='On iPhone and iPad, notifications work once PipsTribe is on your Home Screen: tap <b>Share</b> → <b>Add to Home Screen</b>, then open PipsTribe from the Home Screen and allow notifications.';
     $('#notifallow').style.display='none';$('#notiflater').textContent='OK';$('#notif').classList.add('on');return}
   if(!PUSH_OK)return;
   if(Notification.permission==='granted'){ensurePush();return}
   if(Notification.permission==='denied'){if(!sessionStorage.getItem('sigma_denied_note')){sessionStorage.setItem('sigma_denied_note','1');
-    toast('🔕 Notifications are blocked for Pipdesk. To get alerts, allow them in your browser\'s site settings (lock icon next to the address).')}return}
+    toast('🔕 Notifications are blocked for PipsTribe. To get alerts, allow them in your browser\'s site settings (lock icon next to the address).')}return}
   if(!sessionStorage.getItem('sigma_notif_later'))$('#notif').classList.add('on')}
 $('#notiflater').onclick=()=>{sessionStorage.setItem('sigma_notif_later','1');$('#notif').classList.remove('on')};
 $('#notifallow').onclick=async()=>{$('#notif').classList.remove('on');

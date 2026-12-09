@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Pipdesk - trading community",
-  "short_name": "Pipdesk",
+  "name": "PipsTribe - trading community",
+  "short_name": "PipsTribe",
   "description": "A trading community with an AI analyst: rooms, groups, trade ideas graded against real prices, and Sigma's market analysis. Education, not financial advice.",
   "start_url": "/app/?source=pwa",
   "scope": "/app/",

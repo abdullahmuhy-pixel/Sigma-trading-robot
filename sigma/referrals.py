@@ -126,7 +126,7 @@ def run_once(now: float | None = None) -> int:
 
 def _tell(uid: str) -> None:
     from . import members, push
-    title, body = "A friend joined Pipdesk", f"Thanks for inviting them - you've got {DAYS} more days of Gold."
+    title, body = "A friend joined PipsTribe", f"Thanks for inviting them - you've got {DAYS} more days of Gold."
     db.insert("alerts", {"created_at": time.time(), "title": title, "body": body, "kind": "referral", "user_id": uid})
     with members.run_as({"id": uid, "owner": False}):
         push.notify(title, body, "/app/#me", tag="referral")

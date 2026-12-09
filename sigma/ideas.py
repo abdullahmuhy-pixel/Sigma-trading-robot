@@ -94,7 +94,7 @@ def image_path(user_id: str, path) -> str | None:
 def create(user_id: str, data: dict) -> dict:
     from .engine import cost_in_price, is_closed_now
     if not user_id:
-        raise IdeaError("Sign in with your Pipdesk account to post ideas.")
+        raise IdeaError("Sign in with your PipsTribe account to post ideas.")
     try:
         inst = resolve(str(data.get("symbol") or ""))
     except Exception:

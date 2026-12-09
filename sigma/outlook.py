@@ -23,7 +23,7 @@ def due(now: float | None = None) -> bool:
 
 
 def prompt() -> str:
-    return (f"Write the Pipdesk Weekly Outlook for the week starting {time.strftime('%d %B %Y', time.gmtime(time.time() + 86400))}. "
+    return (f"Write the PipsTribe Weekly Outlook for the week starting {time.strftime('%d %B %Y', time.gmtime(time.time() + 86400))}. "
             f"Use your tools: analyse {MARKETS} on D1 and H4, and check the economic calendar for this week's high-impact events. "
             "For each market give: the bias (bullish / bearish / range) and why in one line, the key support and resistance "
             "levels, and what would change your mind. Then list the week's high-impact events with day and time (UTC). "

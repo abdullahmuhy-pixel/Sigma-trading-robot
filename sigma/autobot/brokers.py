@@ -241,7 +241,7 @@ class MT5Broker:
 
     Sizing: the bot works out the money it may lose at the stop (size.sl_usd); here that becomes lots,
     using the broker's own tick value: lots = money_at_risk / (stop_distance / tick_size x loss_per_tick).
-    Stop loss and take profit are placed on MT5's side, so they work even if Pipdesk is offline."""
+    Stop loss and take profit are placed on MT5's side, so they work even if PipsTribe is offline."""
     name = "mt5"
     live = True
 
@@ -264,7 +264,7 @@ class MT5Broker:
 
     # ---- symbols ---------------------------------------------------------------------------
     def symbol(self, symbol: str) -> str:
-        """Pipdesk's name (XAUUSD) -> this broker's name (XAUUSD, XAUUSDm, XAUUSD.raw, GOLD...)."""
+        """PipsTribe's name (XAUUSD) -> this broker's name (XAUUSD, XAUUSDm, XAUUSD.raw, GOLD...)."""
         base = resolve(symbol).name
         if base in self._map:
             return self._map[base]
@@ -346,7 +346,7 @@ class MT5Broker:
         digits = int(self.spec(sym).get("digits") or 5)
         r = self._do(self.api.trade, {"actionType": "ORDER_TYPE_BUY" if direction > 0 else "ORDER_TYPE_SELL",
                                       "symbol": sym, "volume": lots, "stopLoss": round(sl_price, digits),
-                                      "takeProfit": round(tp_price, digits), "comment": "Pipdesk"})
+                                      "takeProfit": round(tp_price, digits), "comment": "PipsTribe"})
         pid = str(r.get("positionId") or r.get("orderId"))
         fill = entry
         for _ in range(3):              # read the real fill price
@@ -379,7 +379,7 @@ class MT5Broker:
         return {"exit": c["exit"], "pnl": c["pnl"]}
 
     def modify_sl(self, ref: str, sl_price: float, tp_price: float | None = None, symbol: str | None = None) -> None:
-        """Moves the stop on MT5's side (trailing / breakeven), so it holds even if Pipdesk is offline."""
+        """Moves the stop on MT5's side (trailing / breakeven), so it holds even if PipsTribe is offline."""
         digits = int(self.spec(self.symbol(symbol)).get("digits") or 5) if symbol else 5
         body = {"actionType": "POSITION_MODIFY", "positionId": str(ref), "stopLoss": round(sl_price, digits)}
         if tp_price:
