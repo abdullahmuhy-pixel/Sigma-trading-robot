@@ -149,7 +149,7 @@ def community_js():
 
 
 # the app's other scripts (one route for all of them; only these names are served)
-APP_SCRIPTS = {"practice.js", "chart-tools.js", "indicators.js", "share-card.js", "dm.js", "tour.js"}
+APP_SCRIPTS = {"practice.js", "chart-tools.js", "indicators.js", "share-card.js", "dm.js", "tour.js", "calendar.js"}
 
 
 @app.get("/js/{name}")
