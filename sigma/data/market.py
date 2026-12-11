@@ -242,8 +242,24 @@ _FETCH = {"deriv": deriv_candles, "twelvedata": twelvedata_candles, "binance": b
           "cross": cross_candles}
 
 
+_SIZES = (5, 60, 120, 300, 500, 1000, 2000, 3000, 5000)
+
+
+def _bucket(count: int) -> int:
+    """Round a request up to a few fixed sizes so repeated checks share one download and one cache entry
+    (trade monitors ask for 'every candle since the trade opened', which grows by one each minute)."""
+    count = max(1, int(count))
+    return next((b for b in _SIZES if b >= count), count)
+
+
 def candles(name: str, tf: str, count: int = 500) -> pd.DataFrame:
     """Most recent `count` candles (the last one may still be forming)."""
+    b = _bucket(count)
+    df = _candles(name, tf, b)
+    return df if b == count else df.iloc[-count:]
+
+
+def _candles(name: str, tf: str, count: int) -> pd.DataFrame:
     inst = resolve(name)
     ttl = max(10, min(tf_seconds(tf) / 6, 300))
 

@@ -11,8 +11,23 @@ UA = {"User-Agent": "Mozilla/5.0 (SigmaTradingRobot; personal research)"}
 _session = requests.Session()
 _session.headers.update(UA)
 
-_cache: dict[str, tuple[float, Any]] = {}
+_cache: dict[str, tuple[float, float, Any]] = {}   # key -> (stored at, ttl, value)
 _cache_lock = threading.Lock()
+_last_sweep = [0.0]
+MAX_ENTRIES = 600          # hard cap - oldest entries go first if it's ever reached
+SWEEP_EVERY = 60           # seconds between removals of expired entries
+
+
+def _sweep(now: float) -> None:
+    """Drop expired entries (called with the lock held). Without this, every key ever used stayed in
+    memory forever - candle requests whose size grew each minute leaked ~90 MB an hour."""
+    if now - _last_sweep[0] >= SWEEP_EVERY:
+        _last_sweep[0] = now
+        for k in [k for k, (t, ttl, _) in _cache.items() if now - t >= ttl]:
+            del _cache[k]
+    if len(_cache) > MAX_ENTRIES:
+        for k in sorted(_cache, key=lambda k: _cache[k][0])[:len(_cache) - MAX_ENTRIES]:
+            del _cache[k]
 
 
 def cached(key: str, ttl: float, fn: Callable[[], Any]) -> Any:
@@ -20,11 +35,16 @@ def cached(key: str, ttl: float, fn: Callable[[], Any]) -> Any:
     with _cache_lock:
         hit = _cache.get(key)
         if hit and now - hit[0] < ttl:
-            return hit[1]
+            return hit[2]
     val = fn()
     with _cache_lock:
-        _cache[key] = (now, val)
+        _cache[key] = (now, ttl, val)
+        _sweep(now)
     return val
+
+
+def cache_size() -> int:
+    return len(_cache)
 
 
 class RateLimiter:
