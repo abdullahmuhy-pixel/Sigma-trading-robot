@@ -634,6 +634,15 @@ a.box.hwk.on{border-color:var(--accent);background:linear-gradient(135deg,var(--
 .wkscen{margin:6px 0 10px;padding-left:18px;font-size:13.5px}.wkscen li{margin:4px 0}
 .wkmore{border-style:dashed}
 .wkev{display:grid;grid-template-columns:92px 40px 1fr;gap:6px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line)}.wkev span:first-child{font-family:var(--mono);color:var(--dim)}
+
+/* Community > Chats (direct messages) */
+.cmseg a{position:relative}.cmseg .cmun{position:absolute;top:2px;right:2px;min-width:16px;height:16px;border-radius:8px;background:var(--down);color:#fff;font-size:10px;line-height:16px;text-align:center;padding:0 4px}
+@media(max-width:520px){.cmseg a:not(.cms) svg.i{display:none}.cmseg a{padding-left:6px;padding-right:6px;font-size:13.5px}}
+.dmpage{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.dmpage .tkh{display:flex;align-items:center;gap:8px;margin:0}.dmpage .tkh .spacer{flex:1}
+.dmpage .dmth{flex:none;max-height:none;height:calc(100dvh - 365px);min-height:260px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px}
+.dmpage .dmlist{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 12px}.dmpage .dmlist:has(.box.empty){background:none;border:0;padding:0}
+.dmpage #dm_find{width:100%}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>(function(){var q=new URLSearchParams(location.search).get('source');try{if(q==='play'||q==='appstore')localStorage.setItem('pipdesk_store',q);
@@ -741,7 +750,7 @@ a.box.hwk.on{border-color:var(--accent);background:linear-gradient(135deg,var(--
   <nav id="nav">
     <a href="#home" data-p="home"><span><svg class="i"><use href="#i-home"/></svg></span><em>Home</em></a>
     <a href="#chart" data-p="chart"><span><svg class="i"><use href="#i-candle"/></svg></span><em>Chart</em></a>
-    <a href="#community" data-p="community" data-g="community ideas groups leaders search"><span><svg class="i"><use href="#i-users"/></svg></span><em>Community</em></a>
+    <a href="#community" data-p="community" data-g="community chats ideas groups leaders search"><span><svg class="i"><use href="#i-users"/></svg></span><em>Community</em></a>
     <a href="#chat" data-p="chat" data-g="chat markets weekend"><span><svg class="i"><use href="#i-sigma"/></svg></span><em>Sigma</em></a>
     <a href="#paper" data-p="paper"><span><svg class="i"><use href="#i-practice"/></svg></span><em>Practice</em></a>
     <a href="#me" data-p="me" data-g="me plans profile"><span><svg class="i"><use href="#i-user"/></svg></span><em>Me</em></a>
@@ -770,7 +779,7 @@ a.box.hwk.on{border-color:var(--accent);background:linear-gradient(135deg,var(--
 <nav id="tabbar">
   <a href="#home" data-p="home"><span><svg class="i"><use href="#i-home"/></svg></span>Home</a>
   <a href="#chart" data-p="chart"><span><svg class="i"><use href="#i-candle"/></svg></span>Chart</a>
-  <a href="#community" data-p="community" data-g="community ideas groups leaders search"><span><svg class="i"><use href="#i-users"/></svg></span>Community</a>
+  <a href="#community" data-p="community" data-g="community chats ideas groups leaders search"><span><svg class="i"><use href="#i-users"/></svg></span>Community</a>
   <a href="#chat" data-p="chat" data-g="chat markets weekend"><span><svg class="i"><use href="#i-sigma"/></svg></span>Sigma</a>
   <a href="#paper" data-p="paper"><span><svg class="i"><use href="#i-practice"/></svg></span>Practice</a>
   <a href="#me" data-p="me" data-g="me plans profile admin bot"><span><svg class="i"><use href="#i-user"/></svg></span>Me</a>
@@ -816,22 +825,27 @@ a.box.hwk.on{border-color:var(--accent);background:linear-gradient(135deg,var(--
   </div></section>
 
   <section class="page" id="page-ideas"><div class="wrap ideas">
-    <div class="seg cmseg"><a href="#community" data-p="community"><svg class="i"><use href="#i-chat"/></svg>Rooms</a><a href="#ideas" data-p="ideas"><svg class="i"><use href="#i-bulb"/></svg>Ideas</a><a href="#groups" data-p="groups"><svg class="i"><use href="#i-users"/></svg>Groups</a><a href="#leaders" data-p="leaders"><svg class="i"><use href="#i-trophy"/></svg>Leaders</a><a href="#search" data-p="search" class="cms" aria-label="Search people and groups" title="Search"><svg class="i"><use href="#i-search"/></svg></a></div>
+    <div class="seg cmseg"><a href="#community" data-p="community"><svg class="i"><use href="#i-chat"/></svg>Rooms</a><a href="#chats" data-p="chats"><svg class="i"><use href="#i-send"/></svg>Chats</a><a href="#ideas" data-p="ideas"><svg class="i"><use href="#i-bulb"/></svg>Ideas</a><a href="#groups" data-p="groups"><svg class="i"><use href="#i-users"/></svg>Groups</a><a href="#leaders" data-p="leaders"><svg class="i"><use href="#i-trophy"/></svg>Leaders</a><a href="#search" data-p="search" class="cms" aria-label="Search people and groups" title="Search"><svg class="i"><use href="#i-search"/></svg></a></div>
     <div class="idbar"><div class="chips" id="id_filters"><button class="tfb on" data-f="all">For you</button><button class="tfb" data-f="following">Following</button><button class="tfb" data-f="live">Live</button>
       <button class="tfb" data-f="closed">Graded</button><button class="tfb" data-f="mine">Mine</button></div>
       <select id="id_sym"><option value="">All markets</option></select><span class="spacer"></span><button id="id_new">+ Post idea</button></div>
     <div id="id_list"><p class="muted">Loading…</p></div>
   </div></section>
 
+  <section class="page" id="page-chats"><div class="wrap ideas">
+    <div class="seg cmseg"><a href="#community" data-p="community"><svg class="i"><use href="#i-chat"/></svg>Rooms</a><a href="#chats" data-p="chats"><svg class="i"><use href="#i-send"/></svg>Chats</a><a href="#ideas" data-p="ideas"><svg class="i"><use href="#i-bulb"/></svg>Ideas</a><a href="#groups" data-p="groups"><svg class="i"><use href="#i-users"/></svg>Groups</a><a href="#leaders" data-p="leaders"><svg class="i"><use href="#i-trophy"/></svg>Leaders</a><a href="#search" data-p="search" class="cms" aria-label="Search people and groups" title="Search"><svg class="i"><use href="#i-search"/></svg></a></div>
+    <div id="dmp_body" class="dmpage"><p class="muted">Loading…</p></div>
+  </div></section>
+
   <section class="page" id="page-search"><div class="wrap ideas">
-    <div class="seg cmseg"><a href="#community" data-p="community"><svg class="i"><use href="#i-chat"/></svg>Rooms</a><a href="#ideas" data-p="ideas"><svg class="i"><use href="#i-bulb"/></svg>Ideas</a><a href="#groups" data-p="groups"><svg class="i"><use href="#i-users"/></svg>Groups</a><a href="#leaders" data-p="leaders"><svg class="i"><use href="#i-trophy"/></svg>Leaders</a><a href="#search" data-p="search" class="cms" aria-label="Search people and groups" title="Search"><svg class="i"><use href="#i-search"/></svg></a></div>
+    <div class="seg cmseg"><a href="#community" data-p="community"><svg class="i"><use href="#i-chat"/></svg>Rooms</a><a href="#chats" data-p="chats"><svg class="i"><use href="#i-send"/></svg>Chats</a><a href="#ideas" data-p="ideas"><svg class="i"><use href="#i-bulb"/></svg>Ideas</a><a href="#groups" data-p="groups"><svg class="i"><use href="#i-users"/></svg>Groups</a><a href="#leaders" data-p="leaders"><svg class="i"><use href="#i-trophy"/></svg>Leaders</a><a href="#search" data-p="search" class="cms" aria-label="Search people and groups" title="Search"><svg class="i"><use href="#i-search"/></svg></a></div>
     <div class="srbox"><svg class="i"><use href="#i-search"/></svg><input id="sr_q" type="search" placeholder="Search traders and groups" autocomplete="off" enterkeyhint="search" aria-label="Search traders and groups"><button class="ghost" id="sr_x" aria-label="Clear">✕</button></div>
     <div class="chips" id="sr_kind"><button class="tfb on" data-k="all">All</button><button class="tfb" data-k="people">People</button><button class="tfb" data-k="groups">Groups</button></div>
     <div id="sr_res"></div>
   </div></section>
 
   <section class="page" id="page-groups"><div class="wrap ideas">
-    <div class="seg cmseg"><a href="#community" data-p="community"><svg class="i"><use href="#i-chat"/></svg>Rooms</a><a href="#ideas" data-p="ideas"><svg class="i"><use href="#i-bulb"/></svg>Ideas</a><a href="#groups" data-p="groups"><svg class="i"><use href="#i-users"/></svg>Groups</a><a href="#leaders" data-p="leaders"><svg class="i"><use href="#i-trophy"/></svg>Leaders</a><a href="#search" data-p="search" class="cms" aria-label="Search people and groups" title="Search"><svg class="i"><use href="#i-search"/></svg></a></div>
+    <div class="seg cmseg"><a href="#community" data-p="community"><svg class="i"><use href="#i-chat"/></svg>Rooms</a><a href="#chats" data-p="chats"><svg class="i"><use href="#i-send"/></svg>Chats</a><a href="#ideas" data-p="ideas"><svg class="i"><use href="#i-bulb"/></svg>Ideas</a><a href="#groups" data-p="groups"><svg class="i"><use href="#i-users"/></svg>Groups</a><a href="#leaders" data-p="leaders"><svg class="i"><use href="#i-trophy"/></svg>Leaders</a><a href="#search" data-p="search" class="cms" aria-label="Search people and groups" title="Search"><svg class="i"><use href="#i-search"/></svg></a></div>
     <div class="idbar"><input id="gr_q" placeholder="Search groups…" style="flex:1;min-width:140px"><button id="gr_new">+ Create a group</button></div>
     <div class="idbar"><input id="gr_code" placeholder="Got an invite link or code? Paste it here" style="flex:1;min-width:140px"><button class="ghost" id="gr_join">Join</button></div>
     <div id="gr_official"></div>
@@ -842,7 +856,7 @@ a.box.hwk.on{border-color:var(--accent);background:linear-gradient(135deg,var(--
   </div></section>
 
   <section class="page" id="page-leaders"><div class="wrap ideas">
-    <div class="seg cmseg"><a href="#community" data-p="community"><svg class="i"><use href="#i-chat"/></svg>Rooms</a><a href="#ideas" data-p="ideas"><svg class="i"><use href="#i-bulb"/></svg>Ideas</a><a href="#groups" data-p="groups"><svg class="i"><use href="#i-users"/></svg>Groups</a><a href="#leaders" data-p="leaders"><svg class="i"><use href="#i-trophy"/></svg>Leaders</a><a href="#search" data-p="search" class="cms" aria-label="Search people and groups" title="Search"><svg class="i"><use href="#i-search"/></svg></a></div>
+    <div class="seg cmseg"><a href="#community" data-p="community"><svg class="i"><use href="#i-chat"/></svg>Rooms</a><a href="#chats" data-p="chats"><svg class="i"><use href="#i-send"/></svg>Chats</a><a href="#ideas" data-p="ideas"><svg class="i"><use href="#i-bulb"/></svg>Ideas</a><a href="#groups" data-p="groups"><svg class="i"><use href="#i-users"/></svg>Groups</a><a href="#leaders" data-p="leaders"><svg class="i"><use href="#i-trophy"/></svg>Leaders</a><a href="#search" data-p="search" class="cms" aria-label="Search people and groups" title="Search"><svg class="i"><use href="#i-search"/></svg></a></div>
     <div class="idbar"><div class="chips" id="ld_kind"><button class="tfb on" data-k="ideas">Ideas</button><button class="tfb" data-k="practice">Practice</button><button class="tfb live-only" data-k="live">Verified live</button></div>
       <span class="spacer"></span><div class="chips" id="ld_days">
       <button class="tfb" data-d="7">7 days</button><button class="tfb on" data-d="30">30 days</button><button class="tfb" data-d="90">90 days</button><button class="tfb" data-d="365">1 year</button></div></div>
@@ -853,7 +867,7 @@ a.box.hwk.on{border-color:var(--accent);background:linear-gradient(135deg,var(--
   <section class="page" id="page-community"><div class="cm">
     <aside class="cm-rooms" id="cm_rooms"></aside>
     <div class="cm-main">
-      <div class="cmseg-wrap"><div class="seg cmseg"><a href="#community" data-p="community"><svg class="i"><use href="#i-chat"/></svg>Rooms</a><a href="#ideas" data-p="ideas"><svg class="i"><use href="#i-bulb"/></svg>Ideas</a><a href="#groups" data-p="groups"><svg class="i"><use href="#i-users"/></svg>Groups</a><a href="#leaders" data-p="leaders"><svg class="i"><use href="#i-trophy"/></svg>Leaders</a><a href="#search" data-p="search" class="cms" aria-label="Search people and groups" title="Search"><svg class="i"><use href="#i-search"/></svg></a></div></div>
+      <div class="cmseg-wrap"><div class="seg cmseg"><a href="#community" data-p="community"><svg class="i"><use href="#i-chat"/></svg>Rooms</a><a href="#chats" data-p="chats"><svg class="i"><use href="#i-send"/></svg>Chats</a><a href="#ideas" data-p="ideas"><svg class="i"><use href="#i-bulb"/></svg>Ideas</a><a href="#groups" data-p="groups"><svg class="i"><use href="#i-users"/></svg>Groups</a><a href="#leaders" data-p="leaders"><svg class="i"><use href="#i-trophy"/></svg>Leaders</a><a href="#search" data-p="search" class="cms" aria-label="Search people and groups" title="Search"><svg class="i"><use href="#i-search"/></svg></a></div></div>
       <div class="cm-head"><button class="ghost" id="cm_pick" title="Rooms"><svg class="i"><use href="#i-menu"/></svg> Rooms</button>
         <div><div class="cm-title" id="cm_title">Community</div><div class="muted small" id="cm_desc"></div></div></div>
       <div class="cm-staff" id="cm_staff"></div>
@@ -1120,13 +1134,13 @@ const dirTxt=(d,o)=>`<span class="${d>0?'long':'short'}">${esc(o||(d>0?'BUY':'SE
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString([],{timeZone:TZ})+' '+TZN,1000);
 
 // ---------------- pages (each has its own address: #chat, #chart, #paper, #markets)
-const PAGES=['weekend','search','calendar','home','me','admin','profile','community','ideas','groups','leaders','plans','chat','chart','paper','markets','bot'];
+const PAGES=['chats','weekend','search','calendar','home','me','admin','profile','community','ideas','groups','leaders','plans','chat','chart','paper','markets','bot'];
 function show(){if(/^#idea\/\d+$/.test(location.hash)){const id=+location.hash.split('/')[1];history.replaceState(null,'','#ideas');show();setTimeout(()=>{if(window.SigmaIdeas&&SigmaIdeas.thread)SigmaIdeas.thread(id)},300);return}if(/^#saved\/\d+$/.test(location.hash)){const id=+location.hash.split('/')[1];history.replaceState(null,'','#chart');show();setTimeout(()=>openSaved(id),50);return}const h=location.hash.slice(1);const p=h.startsWith('@')?'profile':PAGES.includes(h)?h:'home';
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
   document.querySelectorAll('#nav a,#tabbar a,.cmseg a').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(a.dataset.g||'').split(' ').includes(p)));
   document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`)||[...document.querySelectorAll('#nav a')].find(a=>(a.dataset.g||'').split(' ').includes(p))?.querySelector('em');$('#ptitle').textContent=nl?nl.textContent:(p==='profile'?'@'+decodeURIComponent(h.slice(1)):'');
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
-  if(p==='admin'&&!document.body.classList.contains('member')){loadMeta();loadModlog()}if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='weekend'){if(window.SigmaWeekend)SigmaWeekend.page();$('#ptitle').textContent='Weekend Review'}if(p==='search'){if(window.SigmaSearch)SigmaSearch.page();$('#ptitle').textContent='Search'}if(p==='calendar'){if(window.SigmaCal)SigmaCal.page();$('#ptitle').textContent='Economic calendar'}if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='me')loadMe();if(p==='admin'&&window.SigmaPlans)SigmaPlans.ownerTools('#ad_owner');if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
+  if(p==='admin'&&!document.body.classList.contains('member')){loadMeta();loadModlog()}if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='chats'){if(window.PDDM)PDDM.page();$('#ptitle').textContent='Chats'}if(p==='weekend'){if(window.SigmaWeekend)SigmaWeekend.page();$('#ptitle').textContent='Weekend Review'}if(p==='search'){if(window.SigmaSearch)SigmaSearch.page();$('#ptitle').textContent='Search'}if(p==='calendar'){if(window.SigmaCal)SigmaCal.page();$('#ptitle').textContent='Economic calendar'}if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='me')loadMe();if(p==='admin'&&window.SigmaPlans)SigmaPlans.ownerTools('#ad_owner');if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
 window.addEventListener('hashchange',show);
 // ---------------- demo account markets
 const MK=[['forex','Forex'],['metal','Gold & metals'],['crypto','Crypto'],['index','Stock indices'],['commodity','Oil & commodities'],['synthetic','Synthetic indices']];
