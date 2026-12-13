@@ -189,6 +189,21 @@ CREATE TABLE IF NOT EXISTS follows (
     PRIMARY KEY (follower, followee)
 );
 CREATE INDEX IF NOT EXISTS ix_follows_followee ON follows(followee, created_at);
+-- Help and support chat: a bot answers first, then the PipsTribe team takes over when needed
+CREATE TABLE IF NOT EXISTS support_threads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT, token_hash TEXT, name TEXT, email TEXT, source TEXT NOT NULL DEFAULT 'app',
+    status TEXT NOT NULL DEFAULT 'bot', created_at REAL NOT NULL, updated_at REAL NOT NULL,
+    user_seen_at REAL NOT NULL DEFAULT 0, staff_seen_at REAL NOT NULL DEFAULT 0, handoff_at REAL, ip TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_support_threads_user ON support_threads(user_id);
+CREATE INDEX IF NOT EXISTS ix_support_threads_token ON support_threads(token_hash);
+CREATE INDEX IF NOT EXISTS ix_support_threads_status ON support_threads(status, updated_at);
+CREATE TABLE IF NOT EXISTS support_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    thread_id INTEGER NOT NULL, sender TEXT NOT NULL, staff_id TEXT, body TEXT NOT NULL, created_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_support_messages_thread ON support_messages(thread_id, id);
 -- Weekend Review: each member's own review, made once per weekend and kept
 CREATE TABLE IF NOT EXISTS weekend_reviews (
     user_id TEXT NOT NULL, week TEXT NOT NULL, created_at REAL NOT NULL, body TEXT NOT NULL,

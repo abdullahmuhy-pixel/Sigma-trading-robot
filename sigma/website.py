@@ -34,6 +34,8 @@ PAGES = {
                      "Install PipsTribe straight from the website on Android, iPhone, iPad, Windows, Mac and Chromebook."),
     "/faq": ("faq", "Frequently asked questions | PipsTribe",
              "Is PipsTribe financial advice? How are trade ideas graded? Which markets are covered? Straight answers about PipsTribe."),
+    "/contact": ("contact", "Contact us - chat with PipsTribe",
+                 "Chat with PipsTribe: our assistant answers questions about plans, the app, Sigma and the community instantly, and connects you with a person when it can't."),
     "/about": ("about", "About PipsTribe - who we are",
                "PipsTribe is a trading community built on honest, checked results - operated by Webpluse Insights, registered in South Africa and Nigeria."),
 }

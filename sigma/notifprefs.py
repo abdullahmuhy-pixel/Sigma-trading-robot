@@ -16,7 +16,8 @@ KINDS = {"signals": "Sigma's market scan setups", "price": "Your price alerts", 
          "trades": "Your demo trades filling and closing", "groups": "Trade ideas in your groups",
          "social": "Comments, reposts, mentions and new followers",
          "following": "New ideas from traders you follow",
-         "weekend": "Weekend Review is open (Saturday morning)"}
+         "weekend": "Weekend Review is open (Saturday morning)",
+         "support": "Replies in your Help & support chat"}
 DEFAULT = {"kinds": {k: True for k in KINDS}, "quiet": {"on": False, "from": "22:00", "to": "07:00"}, "tz": None}
 QUIET_EXEMPT = {"price"}
 

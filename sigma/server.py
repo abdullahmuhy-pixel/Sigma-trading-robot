@@ -34,7 +34,7 @@ PUBLIC = {"/login", "/api/login", "/manifest.webmanifest", "/sw.js", "/icon-192.
           "/api/billing/webhook", "/api/public/plans", "/api/public/sigma-record", "/offline.html",
           "/terms", "/privacy", "/risk", "/guidelines", "/refunds", "/delete-account", "/site", "/", "/app/login",
           "/community", "/profiles", "/analysis", "/weekend-review", "/practice", "/scorecard", "/plans", "/get-the-app", "/faq", "/about",
-          "/sitemap.xml", "/robots.txt"}
+          "/sitemap.xml", "/robots.txt", "/contact", "/api/public/support"}
 PUBLIC_PREFIXES = ("/brand/", "/.well-known/")
 LEGAL = {"/terms": "terms", "/privacy": "privacy", "/risk": "risk", "/guidelines": "guidelines",
          "/refunds": "refunds", "/delete-account": "delete-account"}
@@ -149,7 +149,7 @@ def community_js():
 
 
 # the app's other scripts (one route for all of them; only these names are served)
-APP_SCRIPTS = {"practice.js", "chart-tools.js", "indicators.js", "share-card.js", "dm.js", "tour.js", "calendar.js", "search.js", "weekend.js"}
+APP_SCRIPTS = {"practice.js", "chart-tools.js", "indicators.js", "share-card.js", "dm.js", "tour.js", "calendar.js", "search.js", "weekend.js", "support.js"}
 
 
 @app.get("/js/{name}")
@@ -229,7 +229,7 @@ def _site_route(path: str):
     return handler
 
 
-for _p in ("/community", "/profiles", "/analysis", "/weekend-review", "/practice", "/scorecard", "/plans", "/get-the-app", "/faq", "/about"):
+for _p in ("/community", "/profiles", "/analysis", "/weekend-review", "/practice", "/scorecard", "/plans", "/get-the-app", "/faq", "/about", "/contact"):
     app.get(_p)(_site_route(_p))
 
 
@@ -1256,6 +1256,63 @@ def trader_followers(username: str, request: Request, before: float | None = Non
 def trader_following(username: str, request: Request, before: float | None = None):
     from . import follows
     return _follow(follows.people, username, "following", _viewer(request), before)
+
+
+def _ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    return (fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "")) or ""
+
+
+def _support(fn, *a, **k):
+    from . import support
+    try:
+        return fn(*a, **k)
+    except support.SupportError as e:
+        raise HTTPException(400, str(e))
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+
+
+@app.get("/api/public/support")
+def support_view(request: Request, after: int = 0):
+    """Your Help & support chat (members by sign-in; website visitors by the token in X-Support-Token)."""
+    from . import support
+    return _support(support.view, request.state.user, request.headers.get("x-support-token"), after)
+
+
+@app.post("/api/public/support")
+async def support_send(request: Request):
+    from . import support
+    b = await request.json()
+    from starlette.concurrency import run_in_threadpool
+    return await run_in_threadpool(_support, support.send, request.state.user, b.get("body", ""), request.headers.get("x-support-token"),
+                                   {"name": b.get("name", ""), "email": b.get("email", "")}, _ip(request), bool(b.get("human")))
+
+
+@app.get("/api/support/inbox")
+def support_inbox(request: Request, status: str = "open"):
+    from . import support
+    return _support(support.inbox, request.state.user, status)
+
+
+@app.get("/api/support/thread/{tid}")
+def support_thread(request: Request, tid: int):
+    from . import support
+    return _support(support.staff_thread, request.state.user, tid)
+
+
+@app.post("/api/support/thread/{tid}/reply")
+async def support_reply(request: Request, tid: int):
+    from . import support
+    b = await request.json()
+    return _support(support.staff_reply, request.state.user, tid, b.get("body", ""))
+
+
+@app.post("/api/support/thread/{tid}/status")
+async def support_status(request: Request, tid: int):
+    from . import support
+    b = await request.json()
+    return _support(support.set_status, request.state.user, tid, b.get("status", ""))
 
 
 @app.get("/api/weekend")

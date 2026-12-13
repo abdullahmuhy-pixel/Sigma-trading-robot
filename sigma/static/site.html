@@ -177,6 +177,15 @@ section.tight{padding:36px 0}
 .tkbtn{margin-top:12px;background:var(--up);color:#06210f;text-align:center;font-weight:700;border-radius:12px;padding:12px}
 @media(max-width:900px){.pdemo{grid-template-columns:1fr}.bgrid{grid-template-columns:repeat(2,1fr)}.phero{padding-top:34px}}
 @media(max-width:420px){.bgrid{grid-template-columns:1fr 1fr}.pacts .btn{padding:9px 8px}}
+
+/* contact page chat */
+.schat{display:flex;flex-direction:column}.schead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.schead .on{color:var(--up)}
+.scjoin{display:flex;flex-direction:column;gap:8px}.scjoin input,.scjoin textarea,.scbar textarea{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;resize:vertical}
+.scth{height:380px;overflow:auto;display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.scm{max-width:86%;padding:8px 12px;border-radius:12px;background:var(--panel2);align-self:flex-start;font-size:14.5px;line-height:1.45}.scm b{display:block;font-size:11.5px;color:var(--dim);margin-bottom:2px}
+.scm.mine{align-self:flex-end;background:#f5b83d26}.scm.staff{border:1px solid var(--up)}.scm.staff b{color:var(--up)}
+.scsys{align-self:center;font-size:12px;color:var(--dim)}
+.scbar{display:flex;gap:8px;align-items:flex-end}.scbar textarea{flex:1;resize:none}.scfoot{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
 </head>
 <body data-page="{{page}}">
@@ -205,6 +214,7 @@ section.tight{padding:36px 0}
     <a href="/plans" data-nav="plans"><svg class="ic"><use href="#i-gem"/></svg><span><b>Plans & pricing</b>Free, Gold and Platinum</span></a>
     <a href="/get-the-app" data-nav="app"><svg class="ic"><use href="#i-download"/></svg><span><b>Get the app</b>Android, iPhone, laptop</span></a>
     <a href="/faq" data-nav="faq"><svg class="ic"><use href="#i-book"/></svg><span><b>FAQ</b>Questions people ask</span></a>
+    <a href="/contact" data-nav="contact"><svg class="ic"><use href="#i-chat"/></svg><span><b>Contact us</b>Chat with us - answers in seconds</span></a>
     <a href="/about" data-nav="about"><svg class="ic"><use href="#i-shield"/></svg><span><b>About us</b>Who runs PipsTribe</span></a>
   </div>
   <div class="dcta"><button class="btn gold" data-install><svg class="ic"><use href="#i-download"/></svg> Install PipsTribe - free</button><a class="btn ghost" href="/app/">Open the app</a></div>
@@ -746,6 +756,81 @@ section.tight{padding:36px 0}
   <div class="risk" style="margin-top:20px"><b>Risk warning:</b> Trading forex, metals, CFDs and crypto carries a high risk of losing money rapidly, especially with leverage. Most retail traders lose money. Past results - including graded ideas and leaderboards - do not guarantee future results. Only trade with money you can afford to lose. <a href="/risk">Read the full risk disclosure</a>.</div>
 </div></section>
 <!--/page:faq-->
+<!--page:contact-->
+<header class="phero"><div class="wrap">
+  <span class="eyebrow">● Contact us</span>
+  <h1>Questions? <em>Chat with us.</em></h1>
+  <p class="lead">Our assistant answers most questions instantly - plans, the app, Sigma, practice trading, the community. If it can't help, it connects you with a person from the PipsTribe team.</p>
+</div></header>
+<section class="tight"><div class="wrap">
+  <div class="install">
+    <div class="box schat">
+      <div class="schead"><b>Chat with PipsTribe</b><span id="sc_state" class="small"></span></div>
+      <form id="sc_join" class="scjoin">
+        <p class="small" style="margin:0 0 4px">Tell us who you are so the team can reply if the assistant can't help.</p>
+        <input id="sc_name" placeholder="Your name" maxlength="60" required autocomplete="name">
+        <input id="sc_email" type="email" placeholder="Your email" maxlength="200" required autocomplete="email">
+        <textarea id="sc_first" rows="3" maxlength="1000" placeholder="Your question" required></textarea>
+        <button class="btn gold" type="submit">Start chat</button>
+        <p class="small" style="margin:0">Already a member? Chat from the app: <b>Me → Help &amp; support</b>.</p>
+      </form>
+      <div id="sc_chat" hidden>
+        <div id="sc_th" class="scth"></div>
+        <div class="scbar"><textarea id="sc_in" rows="1" maxlength="1000" placeholder="Type a message…"></textarea><button class="btn gold sm" id="sc_send">Send</button></div>
+        <div class="scfoot"><button class="btn ghost sm" id="sc_human">🙋 Talk to a person</button><button class="btn ghost sm" id="sc_new">New chat</button></div>
+      </div>
+      <p class="small" style="margin:10px 0 0">The assistant is a bot and can make mistakes. It never gives financial advice. Never share passwords here.</p>
+    </div>
+    <div class="box"><h3>Other ways to reach us</h3>
+      <p class="small" style="font-size:15px">Email: <a href="mailto:info.pipdesk@gmail.com">info.pipdesk@gmail.com</a></p>
+      <p class="small" style="font-size:15px">To report a member or a message, use the report button in the app - our moderators see it straight away.</p>
+      <p class="small" style="font-size:15px">PipsTribe is operated by Webpluse Insights, registered in South Africa and Nigeria.</p>
+      <p class="small" style="font-size:15px">Quick answers: <a href="/faq">FAQ</a> · <a href="/plans">Plans</a> · <a href="/refunds">Refunds</a> · <a href="/delete-account">Delete your account</a></p></div>
+  </div>
+</div></section>
+<script>
+(function(){
+  const $=s=>document.querySelector(s), KEY='pt_support_token';
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const WHO={bot:'🤖 PipsTribe assistant',staff:'🛡️ PipsTribe team'};
+  let tok=null,msgs=[],status='bot',busy=false,timer=null;
+  try{tok=localStorage.getItem(KEY)}catch(e){}
+  const hdr=()=>Object.assign({'Content-Type':'application/json'},tok?{'X-Support-Token':tok}:{});
+  function draw(){
+    $('#sc_state').innerHTML=status==='human'?'● with the PipsTribe team':'● assistant (bot)';
+    $('#sc_state').className='small '+(status==='human'?'on':'');
+    $('#sc_human').hidden=status==='human';
+    $('#sc_th').innerHTML=msgs.map(m=>m.from==='system'?`<div class="scsys">${esc(m.body)}</div>`:
+      `<div class="scm ${m.from==='user'?'mine':m.from}">${m.from!=='user'?`<b>${WHO[m.from]||''}</b>`:''}<div>${esc(m.body).replace(/\n/g,'<br>')}</div></div>`).join('')+(busy?'<div class="scm bot"><b>🤖 PipsTribe assistant</b><div>…</div></div>':'');
+    const th=$('#sc_th');th.scrollTop=th.scrollHeight;
+  }
+  function chatMode(on){$('#sc_join').hidden=on;$('#sc_chat').hidden=!on}
+  async function load(after){
+    const r=await fetch('/api/public/support'+(after?'?after='+after:''),{headers:hdr()});const d=await r.json();
+    if(!d.thread){if(!after){tok=null;try{localStorage.removeItem(KEY)}catch(e){}chatMode(false)}return}
+    status=d.thread.status;msgs=after?msgs.concat(d.messages.filter(m=>!msgs.some(x=>x.id===m.id))):d.messages;chatMode(true);draw();
+  }
+  async function send(body,extra){
+    busy=!!body;if(body)msgs.push({id:'tmp',from:'user',body});draw();
+    try{
+      const r=await fetch('/api/public/support',{method:'POST',headers:hdr(),body:JSON.stringify(Object.assign({body},extra||{}))});
+      const d=await r.json();if(!r.ok)throw new Error(d.detail||'Something went wrong');
+      if(d.token){tok=d.token;try{localStorage.setItem(KEY,tok)}catch(e){}}
+      status=d.thread.status;msgs=msgs.filter(m=>m.id!=='tmp').concat(d.messages.filter(m=>!msgs.some(x=>x.id===m.id)));chatMode(true);
+    }catch(e){msgs=msgs.filter(m=>m.id!=='tmp');alert(e.message);busy=false;draw();return false}
+    busy=false;draw();return true;
+  }
+  $('#sc_join').onsubmit=async e=>{e.preventDefault();const b=$('#sc_join button');b.disabled=true;
+    const ok=await send($('#sc_first').value.trim(),{name:$('#sc_name').value.trim(),email:$('#sc_email').value.trim()});b.disabled=false;if(ok)$('#sc_first').value=''};
+  const go=()=>{const v=$('#sc_in').value.trim();if(!v)return;$('#sc_in').value='';send(v)};
+  $('#sc_send').onclick=go;$('#sc_in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go()}};
+  $('#sc_human').onclick=()=>{if(confirm('Connect with a person from the PipsTribe team? They\'ll reply here and may email you.'))send('',{human:true})};
+  $('#sc_new').onclick=()=>{if(!confirm('Start a new chat? This one stays with the team.'))return;tok=null;try{localStorage.removeItem(KEY)}catch(e){}msgs=[];chatMode(false)};
+  if(tok)load().catch(()=>{});
+  timer=setInterval(()=>{if(tok&&!document.hidden&&!busy)load(msgs.length?Math.max(0,...msgs.map(m=>+m.id||0)):0).catch(()=>{})},10000);
+})();
+</script>
+<!--/page:contact-->
 <!--page:about-->
 <header class="phero"><div class="wrap">
   <span class="eyebrow">● About us</span>
@@ -780,6 +865,7 @@ section.tight{padding:36px 0}
     <div class="box"><h3>Webpluse Insights</h3><p class="small" style="font-size:15px">PipsTribe is operated by Webpluse Insights, a company registered in South Africa and Nigeria.</p>
       <p class="small" style="font-size:15px">Payments are processed by Paystack. Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™.</p></div>
     <div class="box"><h3>Contact us</h3><p class="small" style="font-size:15px">Questions, feedback, partnerships or a problem with your account:</p>
+      <a class="btn gold" href="/contact"><svg class="ic"><use href="#i-chat"/></svg> Chat with us</a>
       <a class="btn ghost" href="mailto:info.pipdesk@gmail.com"><svg class="ic"><use href="#i-mail"/></svg> info.pipdesk@gmail.com</a>
       <p class="small">To report a member or a message, use the report button in the app - our moderators see it straight away.</p></div>
   </div>
@@ -795,7 +881,7 @@ section.tight{padding:36px 0}
       <span class="small">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™ (Apache License 2.0).</span></div>
     <div class="fl"><b style="color:var(--text)">Product</b><a href="/community">Community</a><a href="/profiles">Profiles</a><a href="/analysis">Analysis tools</a><a href="/practice">Practice trading</a><a href="/weekend-review">Weekend Review</a><a href="/scorecard">Scorecard</a><a href="/plans">Plans</a><a href="/get-the-app">Get the app</a><a href="/app/">Open the app</a></div>
     <div class="fl"><b style="color:var(--text)">Legal</b><a href="/terms">Terms of Use</a><a href="/privacy">Privacy Policy</a><a href="/risk">Risk Disclosure</a><a href="/guidelines">Community Guidelines</a><a href="/refunds">Subscriptions & Refunds</a><a href="/delete-account">Delete your account</a></div>
-    <div class="fl"><b style="color:var(--text)">Company</b><a href="/about">About us</a><a href="/faq">FAQ</a><a href="mailto:info.pipdesk@gmail.com">info.pipdesk@gmail.com</a></div>
+    <div class="fl"><b style="color:var(--text)">Company</b><a href="/about">About us</a><a href="/contact">Contact us</a><a href="/faq">FAQ</a><a href="mailto:info.pipdesk@gmail.com">info.pipdesk@gmail.com</a></div>
   </div>
 </div></footer>
 
