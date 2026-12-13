@@ -24,6 +24,8 @@ PAGES = {
                   "Pro charts with indicators and drawing tools, Sigma's analysis drawn on your chart, a check of your own trade plan, plan watch, price alerts and news warnings."),
     "/practice": ("practice", "Practice trading with a real record | PipsTribe",
                   "Paper-trade forex, gold and crypto at live prices with market, limit and stop orders. PipsTribe grades every trade, so your practice record means something."),
+    "/weekend-review": ("weekend", "Weekend Review - review your week, plan the next | PipsTribe",
+                        "Every Saturday and Sunday: last week's markets, Sigma's calls graded, your own trades reviewed with two rules for next week, and the plan for the week ahead."),
     "/scorecard": ("scorecard", "Sigma's public scorecard - every signal, every result | PipsTribe",
                    "Every signal Sigma posts is paper-traded at real prices with the spread charged. Wins, losses and orders that never filled all count."),
     "/plans": ("plans", "Plans & pricing - Free, Gold and Platinum | PipsTribe",

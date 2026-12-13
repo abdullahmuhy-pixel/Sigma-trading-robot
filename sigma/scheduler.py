@@ -131,6 +131,11 @@ def _monitor() -> None:
                 outlook.check()
             except Exception as e:
                 _err(f"outlook: {e}")
+            try:
+                from . import weekend
+                weekend.check()
+            except Exception as e:
+                _err(f"weekend: {e}")
             if time.time() - state.get("last_prune", 0) > 6 * 3600:
                 from . import db
                 state["last_prune"] = time.time()

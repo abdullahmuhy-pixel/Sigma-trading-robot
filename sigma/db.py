@@ -189,6 +189,11 @@ CREATE TABLE IF NOT EXISTS follows (
     PRIMARY KEY (follower, followee)
 );
 CREATE INDEX IF NOT EXISTS ix_follows_followee ON follows(followee, created_at);
+-- Weekend Review: each member's own review, made once per weekend and kept
+CREATE TABLE IF NOT EXISTS weekend_reviews (
+    user_id TEXT NOT NULL, week TEXT NOT NULL, created_at REAL NOT NULL, body TEXT NOT NULL,
+    PRIMARY KEY (user_id, week)
+);
 
 CREATE TABLE IF NOT EXISTS price_alerts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

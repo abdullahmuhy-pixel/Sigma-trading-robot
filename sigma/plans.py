@@ -75,6 +75,8 @@ FEATURES = [
     ("Sigma grades your ideas + verified track record", True, True, True),
     ("Create your own groups", False, "1 public", "Up to 3, public or private"),
     ("Follow traders, build followers, Following feed, comments and reposts", True, True, True),
+    ("Weekend Review: last week's markets, Sigma's week and next week's plan (Sat & Sun)", "2 markets", "All 7 markets", "All 7 markets"),
+    ("Weekend Review: your own week reviewed, with 2 rules for next week", False, True, True),
     ("Verified seal next to your name everywhere", False, "Gold seal", "Platinum seal"),
 ]
 

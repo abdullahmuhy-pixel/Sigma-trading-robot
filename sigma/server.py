@@ -33,7 +33,7 @@ PUBLIC = {"/login", "/api/login", "/manifest.webmanifest", "/sw.js", "/icon-192.
           "/apple-touch-icon.png", "/api/health", "/api/public-config", "/api/me", "/session.js", "/api/logout",
           "/api/billing/webhook", "/api/public/plans", "/api/public/sigma-record", "/offline.html",
           "/terms", "/privacy", "/risk", "/guidelines", "/refunds", "/delete-account", "/site", "/", "/app/login",
-          "/community", "/profiles", "/analysis", "/practice", "/scorecard", "/plans", "/get-the-app", "/faq", "/about",
+          "/community", "/profiles", "/analysis", "/weekend-review", "/practice", "/scorecard", "/plans", "/get-the-app", "/faq", "/about",
           "/sitemap.xml", "/robots.txt"}
 PUBLIC_PREFIXES = ("/brand/", "/.well-known/")
 LEGAL = {"/terms": "terms", "/privacy": "privacy", "/risk": "risk", "/guidelines": "guidelines",
@@ -149,7 +149,7 @@ def community_js():
 
 
 # the app's other scripts (one route for all of them; only these names are served)
-APP_SCRIPTS = {"practice.js", "chart-tools.js", "indicators.js", "share-card.js", "dm.js", "tour.js", "calendar.js", "search.js"}
+APP_SCRIPTS = {"practice.js", "chart-tools.js", "indicators.js", "share-card.js", "dm.js", "tour.js", "calendar.js", "search.js", "weekend.js"}
 
 
 @app.get("/js/{name}")
@@ -229,7 +229,7 @@ def _site_route(path: str):
     return handler
 
 
-for _p in ("/community", "/profiles", "/analysis", "/practice", "/scorecard", "/plans", "/get-the-app", "/faq", "/about"):
+for _p in ("/community", "/profiles", "/analysis", "/weekend-review", "/practice", "/scorecard", "/plans", "/get-the-app", "/faq", "/about"):
     app.get(_p)(_site_route(_p))
 
 
@@ -1256,6 +1256,25 @@ def trader_followers(username: str, request: Request, before: float | None = Non
 def trader_following(username: str, request: Request, before: float | None = None):
     from . import follows
     return _follow(follows.people, username, "following", _viewer(request), before)
+
+
+@app.get("/api/weekend")
+def weekend_page(request: Request):
+    """The Weekend Review: open Saturday and Sunday only; on weekdays just says when it opens."""
+    from . import weekend
+    return weekend.page(getattr(request.state, "user", None))
+
+
+@app.post("/api/weekend/mine")
+def weekend_mine(request: Request):
+    """Your own week (Gold/Platinum). Made once per weekend and saved."""
+    from . import weekend
+    try:
+        return weekend.mine(_me(request))
+    except weekend.Locked as e:
+        raise HTTPException(423, str(e))
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
 
 
 @app.get("/api/search")
