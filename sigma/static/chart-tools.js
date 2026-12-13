@@ -354,20 +354,42 @@
         const x = xOf(d.a.t), y = yOf(d.a.p); if (x == null || y == null || x < -100 || x > W) return;
         lab.push(`<div class="ovtext${sel ? ' sel' : ''}" style="left:${x}px;top:${y}px">${esc(d.text)}</div>`);
       }
-      if (d.type === 'pos') {
-        const x1 = xOf(d.a.t), x2 = xOf(d.end), ye = yOf(d.a.p), ys = yOf(d.sl), yt = yOf(d.tp);
-        if (x1 == null || x2 == null || ye == null || ys == null || yt == null) return;
-        const L = clampX(x1), R = clampX(x2), w = Math.max(2, R - L), inf = posInfo(d);
-        svg.push(`<rect x="${L}" y="${Math.min(ye, yt)}" width="${w}" height="${Math.abs(yt - ye)}" fill="${up}" fill-opacity=".18"/>`,
-          `<rect x="${L}" y="${Math.min(ye, ys)}" width="${w}" height="${Math.abs(ys - ye)}" fill="${dn}" fill-opacity=".18"/>`,
-          `<line x1="${L}" x2="${L + w}" y1="${ye}" y2="${ye}" stroke="${cssv('--text')}" stroke-width="1.2"/>`);
-        if (sel) svg.push(`<rect x="${L}" y="${Math.min(yt, ys)}" width="${w}" height="${Math.abs(yt - ys)}" fill="none" stroke="${ac}" stroke-width="2"/>`);
-        const lx = Math.max(4, Math.min(L + 4, W - 150));
-        lab.push(`<div class="ovpl tp" style="left:${lx}px;top:${yt}px;transform:translateY(${inf.long ? '0' : '-100%'})">Target ${fmtPx(d.tp)} · ${inf.reward}</div>`,
-          `<div class="ovpl sl" style="left:${lx}px;top:${ys}px;transform:translateY(${inf.long ? '-100%' : '0'})">Stop ${fmtPx(d.sl)} · ${inf.risk}</div>`,
-          `<div class="ovpl en" style="left:${lx}px;top:${ye}px">${inf.long ? 'LONG' : 'SHORT'} ${fmtPx(d.a.p)} · R:R ${inf.rr.toFixed(2)}</div>`);
-      }
+      if (d.type === 'pos') posBox({ t1: d.a.t, t2: d.end, entry: d.a.p, sl: d.sl, tps: [{ price: d.tp, name: 'Target' }], sel, title: (posInfo(d).long ? 'Long' : 'Short') });
     });
+    // Sigma's analysis as a position: starts at the analysed candle, runs ~30 candles ahead
+    const sg = T.sigma;
+    if (sg && sg.entry && sg.sl && sg.tps.length && T.bars.length) {
+      const last = T.bars[T.bars.length - 1].time, t1 = Math.min(last, Math.max(T.bars[0].time, sg.start || last));
+      posBox({ t1, t2: last + 30 * step(), entry: sg.entry, sl: sg.sl, tps: sg.tps, sel: T.picked === 'sigma',
+        title: `Σ ${sg.order}`, p: sg.p });
+    }
+    // TradingView-style position: green target zone, red stop zone, centred labels with distance and R:R
+    function posBox(o) {
+      const x1 = xOf(o.t1), x2 = xOf(o.t2), ye = yOf(o.entry), ys = yOf(o.sl), far = o.tps[o.tps.length - 1], yt = yOf(far.price);
+      if (x1 == null || x2 == null || ye == null || ys == null || yt == null) return;
+      const L = clampX(x1), R = clampX(x2), w = Math.max(2, R - L), long = o.sl < o.entry;
+      const risk = Math.abs(o.entry - o.sl), pip = pipOf(o.entry);
+      const dist = x => (pip ? (x / pip).toFixed(1) + ' pips' : fmtPx(x)) + ' (' + (x / o.entry * 100).toFixed(2) + '%)';
+      svg.push(`<rect x="${L}" y="${Math.min(ye, yt)}" width="${w}" height="${Math.abs(yt - ye)}" fill="#089981" fill-opacity=".2"/>`,
+        `<rect x="${L}" y="${Math.min(ye, ys)}" width="${w}" height="${Math.abs(ys - ye)}" fill="#f23645" fill-opacity=".2"/>`,
+        `<line x1="${L}" x2="${L + w}" y1="${ye}" y2="${ye}" stroke="#787b86" stroke-width="1"/>`);
+      o.tps.slice(0, -1).forEach(t => { const y = yOf(t.price); if (y != null) svg.push(`<line x1="${L}" x2="${L + w}" y1="${y}" y2="${y}" stroke="#089981" stroke-width="1" stroke-dasharray="4 3"/>`); });
+      if (o.sel) svg.push(`<rect x="${L}" y="${Math.min(yt, ys)}" width="${w}" height="${Math.abs(yt - ys)}" fill="none" stroke="${ac}" stroke-width="2"/>`);
+      const rr = risk ? Math.abs(far.price - o.entry) / risk : 0, ax = Math.min(L + w, W) - 6;   // labels hug the box's right edge, on screen
+      const short = x => pip ? (x / pip).toFixed(1) + ' pips' : (x / o.entry * 100).toFixed(2) + '%';
+      const tag = (cls, y, txt, dy) => lab.push(`<div class="ovpl ${cls}" style="left:${ax}px;top:${y}px;transform:translate(-100%,${dy})">${txt}</div>`);
+      let lastY = null;
+      o.tps.slice().sort((a, b) => Math.abs(b.price - o.entry) - Math.abs(a.price - o.entry)).forEach(t => {   // farthest target first
+        const y = yOf(t.price); if (y == null) return;
+        const name = o.tps.length > 1 ? esc(t.name || 'TP') : 'Target', r = risk ? Math.abs(t.price - o.entry) / risk : 0;
+        if (lastY != null && Math.abs(y - lastY) < 22) {        // too close to the label above: a small tag on the line instead
+          lab.push(`<div class="ovpl tp mini" style="left:${Math.max(2, L + 4)}px;top:${y}px;transform:translateY(-50%)">${name}</div>`); return; }
+        tag('tp', y, `${name} ${fmtPx(t.price)} · ${short(Math.abs(t.price - o.entry))} · ${r.toFixed(1)}R${t.p != null ? ' · ' + Math.round(t.p * 100) + '%' : ''}`, long ? '-115%' : '15%');
+        lastY = y;
+      });
+      tag('sl', ys, `Stop ${fmtPx(o.sl)} · ${short(risk)}`, long ? '15%' : '-115%');
+      tag('en', ye, `${esc(o.title)} ${fmtPx(o.entry)} · R:R ${rr.toFixed(1)}${o.p != null ? ' · ' + Math.round(o.p * 100) + '%' : ''}`, '-50%');
+    }
     $('#chov_svg').setAttribute('viewBox', `0 0 ${W} ${H}`);
     $('#chov_svg').innerHTML = svg.join('');
     $('#chov_lab').innerHTML = lab.join('');
@@ -384,10 +406,26 @@
       if (d.type === 'text') { const x = xOf(d.a.t), y = yOf(d.a.p);
         if (x != null && pt.x >= x - 6 && pt.x <= x + 8 + 7 * d.text.length && Math.abs(pt.y - y) < 18) hit = i; }
     }
+    if (hit < 0 && T.sigma && T.sigma.entry && T.sigma.tps.length) {
+      const sg = T.sigma, last = T.bars[T.bars.length - 1].time, x1 = xOf(Math.min(last, Math.max(T.bars[0].time, sg.start || last))), x2 = xOf(last + 30 * step());
+      const ys = [yOf(sg.sl), yOf(sg.tps[sg.tps.length - 1].price)];
+      if (x1 != null && pt.x >= x1 && pt.x <= x2 && pt.y >= Math.min(...ys) && pt.y <= Math.max(...ys)) return showPick('sigma');
+    }
     if (hit < 0) return hidePick();
     showPick(hit);
   }
   function showPick(i) {
+    if (i === 'sigma') {
+      const sg = T.sigma; T.picked = 'sigma'; ovDraw();
+      let m = $('#chpick'); if (!m) { m = document.createElement('div'); m.id = 'chpick'; $('#chartbox').appendChild(m); }
+      const far = sg.tps[sg.tps.length - 1], rr = Math.abs(far.price - sg.entry) / Math.abs(sg.entry - sg.sl);
+      m.innerHTML = `<b>Σ Sigma's plan</b><span class="muted small">${esc(sg.order)} · R:R ${rr.toFixed(2)}</span><button class="ctb gold" data-pk="trade">Practise this trade</button><button class="ctb ghost" data-pk="x" aria-label="Close">${ic('close')}</button>`;
+      m.hidden = false;
+      m.onclick = e => { const b = e.target.closest('button[data-pk]'); if (!b) return; e.stopPropagation(); hidePick();
+        if (b.dataset.pk === 'trade' && window.openPracticePlan)
+          openPracticePlan(T.sym, ($('#symname') || {}).textContent || T.sym, { side: sg.buy ? 'BUY' : 'SELL', entry: sg.entry, sl: sg.sl, tp: sg.tps[0].price }); };
+      return;
+    }
     const d = drawings()[i]; if (!d) return;
     T.picked = i; ovDraw();
     let m = $('#chpick'); if (!m) { m = document.createElement('div'); m.id = 'chpick'; $('#chartbox').appendChild(m); }
@@ -456,8 +494,11 @@
   function showSigma(a) {
     const dir = a.direction;
     const buy = dir === 'LONG' || dir === 'BUY' || dir === 1 || dir === '1' || (typeof dir === 'string' && dir.startsWith('BUY'));
-    T.sigma = { buy, bar_time: a.bar_time || a.created_at || null };
-    drawIndicators(); marker();
+    const tps = (a.take_profits || []).filter(t => t && t.price).map(t => ({ price: +t.price, name: t.name || 'TP', p: t.p_reach }));
+    const bt = a.bar_time || a.created_at || null;
+    T.sigma = { buy, bar_time: bt, entry: +a.entry || null, sl: +a.stop_loss || null, tps, order: a.order_type || (buy ? 'BUY' : 'SELL'),
+      p: a.p_win != null ? a.p_win : null, start: typeof bt === 'number' ? bt : (bt ? Date.parse(bt) / 1000 : null) };
+    drawIndicators(); marker(); ovDraw();
   }
   function hideSigma() {
     T.sigma = null; drawIndicators(); marker();
@@ -468,7 +509,7 @@
     try {
       const p = await window.api(`/api/analyses/${id}/plan`);
       const buy = p.direction > 0;
-      window.drawLevels({ entry: p.entry, stop_loss: p.sl, take_profits: p.tp ? [{ price: p.tp, name: 'TP' }] : [],
+      window.drawLevels({ entry: p.entry, stop_loss: p.sl, take_profits: p.tp ? [{ price: p.tp, name: 'TP' }] : [], p_win: p.probability,
         order_type: p.order_type || (buy ? 'BUY' : 'SELL'), direction: buy ? 'LONG' : 'SHORT', bar_time: p.bar_time, created_at: p.created_at });
     } catch (e) { }
   }

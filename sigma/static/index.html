@@ -599,8 +599,8 @@ a.box.hcal{display:block;color:var(--text);text-decoration:none;cursor:pointer}a
 #chov_svg{position:absolute;inset:0;width:100%;height:100%}#chov_lab{position:absolute;inset:0}
 .ovtext{position:absolute;transform:translateY(-50%);background:var(--panel);border:1px solid var(--accent);color:var(--text);border-radius:6px;padding:2px 7px;font-size:12px;font-weight:600;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px #0003}
 .ovtext.sel{outline:2px solid var(--accent)}
-.ovpl{position:absolute;font:600 11px var(--mono);padding:2px 6px;border-radius:5px;white-space:nowrap;color:#fff}
-.ovpl.tp{background:#16a34acc}.ovpl.sl{background:#dc2626cc}.ovpl.en{background:#334155e6;transform:translateY(-50%)}
+.ovpl{position:absolute;font:600 10.5px var(--mono);padding:2px 6px;border-radius:4px;white-space:nowrap;color:#fff;letter-spacing:-.2px}.ovpl.mini{padding:1px 5px;font-size:10px;opacity:.95}
+.ovpl.tp{background:#089981}.ovpl.sl{background:#f23645}.ovpl.en{background:#2a2e39;border:1px solid #434651}.ovpl{box-shadow:0 1px 4px #0004;max-width:96%;overflow:hidden;text-overflow:ellipsis}
 #chpick{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;z-index:5;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 12px;box-shadow:0 8px 24px #0005;white-space:nowrap}
 #chpick .ctb{padding:6px 10px;min-height:0;font-size:13px}#chpick .ctb.gold{background:var(--accent);color:#141006;border:0;font-weight:700}
 #ctmenu{position:fixed;z-index:60;width:220px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px #0006;display:flex;flex-direction:column;gap:2px}
@@ -1643,9 +1643,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLive();
 setInterval(()=>{if(live&&liveTick&&Date.now()-liveTick>90000)liveBadge('● waiting for prices (market may be quiet or closed)',false)},15000);
 window.drawLevels=drawLevels;window.clearLevels=()=>{lines.forEach(l=>series.removePriceLine(l));lines=[]};
 function drawLevels(a){lines.forEach(l=>series.removePriceLine(l));lines=[];
-  const add=(p,c,t,st=0)=>p&&lines.push(series.createPriceLine({price:p,color:c,lineWidth:1,lineStyle:st,title:t}));
+  const add=(p,c,t,st=0,ln=true)=>p&&lines.push(series.createPriceLine({price:p,color:c,lineWidth:1,lineStyle:st,title:t,lineVisible:ln}));
   if(window.ChartTools)ChartTools.showAnalysis(a);
-  add(a.entry,cssv('--blue'),a.order_type);add(a.stop_loss,cssv('--down'),'SL');(a.take_profits||[]).forEach(t=>add(t.price,cssv('--up'),t.name+(t.p_reach!=null?' '+Math.round(t.p_reach*100)+'%':'')));(a.key_levels||[]).forEach(p=>add(p,cssv('--line-strong'),'',2))}
+  // entry, stop and targets are drawn as a position box (chart-tools.js); keep just their labels on the price scale
+  add(a.entry,'#787b86','',0,false);add(a.stop_loss,'#f23645','',0,false);(a.take_profits||[]).forEach(t=>add(t.price,'#089981','',0,false));(a.key_levels||[]).forEach(p=>add(p,cssv('--line-strong'),'',2))}
 $('#tf').onchange=()=>{syncTf();loadChart()};
 $('#analyze').onclick=async()=>{const b=$('#analyze');const atf=$('#tf').value==='W1'?'D1':$('#tf').value;if(atf!==$('#tf').value)toast('Sigma analyses up to the daily chart - analysing 1D');b.disabled=true;const t0=Date.now();
   const tick=setInterval(()=>$('#status').textContent=`Sigma is analysing… ${Math.round((Date.now()-t0)/1000)} s (about 1-2 minutes)`,1000);
