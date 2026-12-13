@@ -149,7 +149,7 @@ def community_js():
 
 
 # the app's other scripts (one route for all of them; only these names are served)
-APP_SCRIPTS = {"practice.js", "chart-tools.js", "indicators.js", "share-card.js", "dm.js", "tour.js", "calendar.js"}
+APP_SCRIPTS = {"practice.js", "chart-tools.js", "indicators.js", "share-card.js", "dm.js", "tour.js", "calendar.js", "search.js"}
 
 
 @app.get("/js/{name}")
@@ -1255,6 +1255,12 @@ def trader_followers(username: str, request: Request, before: float | None = Non
 def trader_following(username: str, request: Request, before: float | None = None):
     from . import follows
     return _follow(follows.people, username, "following", _viewer(request), before)
+
+
+@app.get("/api/search")
+def community_search(request: Request, q: str = "", kind: str = "all"):
+    from . import search
+    return search.search(q, _viewer(request), kind if kind in ("all", "people", "groups") else "all")
 
 
 @app.get("/api/people/suggested")

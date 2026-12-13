@@ -562,7 +562,7 @@
       const n = prompt('Add your note (optional, up to 280 characters)', ''); if (n === null) return; go(n.slice(0, 280));
     };
   }
-  window.SigmaIdeas = { thread, share, init: initIdeas, leaders: loadLeaders, trader: u => { location.hash = '#@' + u; }, groupTrades, profile: openProfile };
+  window.SigmaIdeas = { personRow, ready: async () => { await who(); await loadBlocks(); }, thread, share, init: initIdeas, leaders: loadLeaders, trader: u => { location.hash = '#@' + u; }, groupTrades, profile: openProfile };
   if (location.hash === '#ideas') initIdeas();
   if (location.hash === '#leaders') loadLeaders();
 })();

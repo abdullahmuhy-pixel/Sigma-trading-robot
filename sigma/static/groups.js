@@ -258,7 +258,7 @@
     if (m) joinCode(m[1]);
   }
   window.addEventListener('hashchange', fromHash);
-  window.SigmaGroups = { init: load, open: openGroup, reload: () => G.cur && openGroup(G.cur.id) };
+  window.SigmaGroups = { card, init: load, open: openGroup, reload: () => G.cur && openGroup(G.cur.id) };
   if (location.hash === '#groups') load();
   fromHash();
 })();
