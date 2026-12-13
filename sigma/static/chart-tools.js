@@ -20,13 +20,21 @@
     macd: { name: 'MACD', kind: 'osc', params: [['Fast', 12], ['Slow', 26], ['Signal', 9]], label: p => `MACD ${p.join(' ')}` },
     stoch: { name: 'Stochastic', kind: 'osc', params: [['%K', 14], ['Smooth', 3], ['%D', 3]], label: p => `Stoch ${p.join(' ')}` },
     atr: { name: 'ATR', kind: 'osc', params: [['Period', 14]], label: p => `ATR ${p[0]}` },
+    vwap: { name: 'VWAP', kind: 'main', params: [], label: () => T.vwapVol === false ? 'VWAP (equal-weighted)' : 'VWAP' },
+    ichi: { name: 'Ichimoku Cloud', kind: 'main', params: [['Conversion', 9], ['Base', 26], ['Span B', 52]], label: p => `Ichimoku ${p.join(' ')}` },
+    piv: { name: 'Pivot points', kind: 'main', params: [], label: () => `Pivots (${{ D1: 'weekly', W1: 'monthly' }[T.tf] || 'daily'})` },
+    adx: { name: 'ADX / DMI', kind: 'osc', params: [['Period', 14]], label: p => `ADX ${p[0]}` },
   };
   const PRESETS = [['ema', [9]], ['ema', [21]], ['ema', [50]], ['ema', [200]], ['sma', [20]], ['sma', [50]], ['sma', [200]],
-    ['bb', [20, 2]], ['dc', [20]], ['st', [10, 3]], ['rsi', [14]], ['macd', [12, 26, 9]], ['stoch', [14, 3, 3]], ['atr', [14]]];
+    ['bb', [20, 2]], ['dc', [20]], ['st', [10, 3]], ['vwap', []], ['ichi', [9, 26, 52]], ['piv', []],
+    ['rsi', [14]], ['macd', [12, 26, 9]], ['stoch', [14, 3, 3]], ['atr', [14]], ['adx', [14]]];
+  const STEP = { M1: 60, M5: 300, M15: 900, M30: 1800, H1: 3600, H4: 14400, D1: 86400, W1: 604800 };
+  const step = () => STEP[T.tf] || (T.bars.length > 1 ? T.bars[T.bars.length - 1].time - T.bars[T.bars.length - 2].time : 3600);
 
   const T = { bars: [], sym: '', tf: '', active: store.get('pd_ind', [{ type: 'ema', params: [21], color: COLORS[0] }, { type: 'ema', params: [50], color: COLORS[1] }]),
     made: [], tool: 'cursor', pending: null, preview: null, drawn: [], measure: null, magnet: store.get('pd_magnet', true),
-    trades: [], tradeLines: [], alerts: [], alertLines: [], throttle: 0, sigma: null };
+    trades: [], tradeLines: [], alerts: [], alertLines: [], throttle: 0, sigma: null,
+    ctype: ['candles', 'ha', 'line'].includes(store.get('pd_ctype', 'candles')) ? store.get('pd_ctype', 'candles') : 'candles', picked: null };
   // the indicators Sigma's technical analysis reads (EMA 20/50/200 trend, Bollinger, RSI, MACD)
   const SIGMA_SET = [{ type: 'ema', params: [20], color: '#3b82f6' }, { type: 'ema', params: [50], color: '#a855f7' },
     { type: 'ema', params: [200], color: '#f97316' }, { type: 'bb', params: [20, 2], color: '#94a3b8' },
@@ -53,6 +61,15 @@
           { data: r.macd, color: ind.color, width: 2 }, { data: r.signal, color: '#f97316', width: 1 }]; }
       case 'stoch': { const r = I.stochastic(b, p[0], p[1], p[2]); return [{ data: r.k, color: ind.color, width: 2, levels: [80, 20], range: [0, 100] }, { data: r.d, color: '#f97316', width: 1 }]; }
       case 'atr': return [{ data: I.atr(b, p[0]), color: ind.color, width: 2 }];
+      case 'vwap': { const r = I.vwap(b); T.vwapVol = r.volume; return [{ data: r.line, color: ind.color, width: 2 }]; }
+      case 'ichi': { const r = I.ichimoku(b, p[0], p[1], p[2], step()); T.cloud = { a: r.spanA, b: r.spanB };
+        return [{ data: r.tenkan, color: '#2962ff', width: 1 }, { data: r.kijun, color: '#b71c1c', width: 1 },
+          { data: r.spanA, color: '#43a047', width: 1 }, { data: r.spanB, color: '#e53935', width: 1 }, { data: r.lagging, color: '#9ca3af', width: 1, style: 2 }]; }
+      case 'piv': { const per = pivotData(); if (!per) return [];
+        const r = I.pivots(b, per), up = cssv('--up'), dn = cssv('--down'), ac = cssv('--accent');
+        return I.PIVOT_LEVELS.map(k => ({ data: r[k], color: k === 'P' ? ac : k[0] === 'R' ? dn : up, width: 1, style: k === 'P' ? 0 : 2, label: k })); }
+      case 'adx': { const r = I.adx(b, p[0]), up = cssv('--up'), dn = cssv('--down');
+        return [{ data: r.adx, color: ind.color, width: 2, levels: [25] }, { data: r.plus, color: up, width: 1 }, { data: r.minus, color: dn, width: 1 }]; }
     }
     return [];
   }
@@ -63,8 +80,22 @@
     osc.forEach((a, i) => { a._scale = 'osc' + i; a._margins = { top: 1 - band * (k - i) + 0.025, bottom: band * (k - i - 1) + 0.005 }; });
   }
 
+  // pivot points need whole previous periods: daily candles for intraday charts, weekly for 1D, monthly for 1W
+  function pivotData() {
+    const key = `${T.sym}:${T.tf}:${Math.floor(Date.now() / 3600e3)}`;
+    if (T.piv && T.piv.key === key) return T.piv.periods;
+    if (T.pivLoading === key) return null;
+    T.pivLoading = key;
+    const [tf, n] = T.tf === 'D1' ? ['W1', 60] : T.tf === 'W1' ? ['D1', 1500] : ['D1', 60];
+    window.api(`/api/candles?symbol=${encodeURIComponent(T.sym)}&timeframe=${tf}&count=${n}`).then(c => {
+      if (T.pivLoading !== key) return;
+      T.piv = { key, periods: T.tf === 'W1' ? window.PDIND.monthly(c) : c }; T.pivLoading = null; drawIndicators();
+    }).catch(() => { T.pivLoading = null; });
+    return null;
+  }
   function drawIndicators() {
     if (!C() || !window.PDIND) return;
+    T.cloud = null;
     T.made.forEach(m => { try { C().removeSeries(m.s); } catch (e) { } });
     T.made = [];
     if (!T.bars.length) { legend(); return; }
@@ -74,8 +105,8 @@
     T.list.forEach((a, ai) => {
       const osc = CATALOG[a.type].kind === 'osc';
       compute(a).forEach((spec, si) => {
-        const opts = { priceScaleId: osc ? a._scale : 'right', lastValueVisible: !spec.hist && si === 0, priceLineVisible: false,
-          crosshairMarkerVisible: false, title: si === 0 && osc ? CATALOG[a.type].label(a.params) : '' };
+        const opts = { priceScaleId: osc ? a._scale : 'right', lastValueVisible: spec.label ? true : !spec.hist && si === 0, priceLineVisible: false,
+          crosshairMarkerVisible: false, title: spec.label || (si === 0 && osc ? CATALOG[a.type].label(a.params) : '') };
         let s;
         if (spec.hist) s = C().addHistogramSeries({ ...opts, priceFormat: { type: 'price', precision: 5, minMove: 0.00001 } });
         else s = C().addLineSeries({ ...opts, color: spec.color, lineWidth: spec.width || 2, lineStyle: spec.style || 0,
@@ -87,7 +118,7 @@
         T.made.push({ s, ai, si });
       });
     });
-    legend();
+    legend(); ovDraw();
   }
   function updateLast() {   // live candle: refresh the last point of every indicator
     const now = Date.now(); if (now - T.throttle < 700) return; T.throttle = now;
@@ -183,7 +214,7 @@
           T.drawn.push({ pl: S().createPriceLine({ price: p, color: f === 0.5 || f === 0.618 ? accent : dim, lineWidth: 1, lineStyle: f === 0 || f === 1 ? 0 : 2, axisLabelVisible: false, title: (f * 100).toFixed(1) + '%' }) }); });
       }
     });
-    tradeLines();
+    tradeLines(); ovDraw();
   }
   function snap(param) {
     const price = S().coordinateToPrice(param.point.y); if (price == null) return null;
@@ -197,17 +228,35 @@
     return { t, p };
   }
   function setTool(tool) {
-    T.tool = tool; T.pending = null; dropPreview(); hideMeasure();
+    T.tool = tool; T.pending = null; T.pending2 = null; T.ovPreview = null; dropPreview(); hideMeasure(); hidePick(); ovDraw();
     document.querySelectorAll('#ctools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
     const hint = { h: 'Tap a price to place a horizontal line', trend: 'Tap two points for a trend line', ray: 'Tap two points - the line extends to the latest candle',
-      fib: 'Tap the swing start, then the swing end', measure: 'Tap two points to measure', alert: 'Tap the price where you want an alert' }[tool];
+      fib: 'Tap the swing start, then the swing end', measure: 'Tap two points to measure', alert: 'Tap the price where you want an alert',
+      rect: 'Tap two opposite corners of the zone', text: 'Tap where the note should go',
+      pos: 'Position: tap the entry, then the stop loss, then the target' }[tool];
     const el = $('#cthint'); if (el) { el.textContent = hint || ''; el.hidden = !hint; }
   }
   function dropPreview() { if (T.preview) { try { C().removeSeries(T.preview); } catch (e) { } T.preview = null; } }
   function hideMeasure() { const m = $('#chmeasure'); if (m) m.hidden = true; if (T.measure) { try { C().removeSeries(T.measure); } catch (e) { } T.measure = null; } }
   function onClick(param) {
-    if (T.tool === 'cursor' || !param || !param.point) return;
+    if (!param || !param.point) return;
+    if (T.tool === 'cursor') return pick(param.point);
     const pt = snap(param); if (!pt) return;
+    if (T.tool === 'text') {
+      const txt = (prompt('Note on the chart:') || '').trim().slice(0, 120); setTool('cursor');
+      if (txt) { const l = drawings(); l.push({ type: 'text', a: pt, text: txt }); saveDrawings(l); render(); }
+      return;
+    }
+    if (T.tool === 'pos') {
+      if (!T.pending) { T.pending = pt; return; }
+      if (!T.pending2) { if (Math.abs(pt.p - T.pending.p) < 1e-12) return; T.pending2 = pt; return; }
+      const a = T.pending, sl = T.pending2.p, long = sl < a.p;
+      if (long ? pt.p <= a.p : pt.p >= a.p) { window.toast && toast('The target goes on the other side of the entry from the stop'); return; }
+      const end = Math.max(a.t + 20 * step(), T.pending2.t, pt.t);
+      const l = drawings(); l.push({ type: 'pos', a, sl, tp: pt.p, end }); saveDrawings(l);
+      T.pending = T.pending2 = null; T.ovPreview = null; render(); setTool('cursor'); showPick(l.length - 1);
+      return;
+    }
     if (T.tool === 'h') { const l = drawings(); l.push({ type: 'h', p: pt.p }); saveDrawings(l); render(); setTool('cursor'); return; }
     if (T.tool === 'alert') { setTool('cursor'); addAlert(pt.p); return; }
     if (!T.pending) { T.pending = pt; if (T.tool === 'measure') hideMeasure(); return; }
@@ -218,6 +267,13 @@
   function onMove(param) {
     if (!T.pending || !param || !param.point || T.tool === 'fib') return;
     const pt = snap(param); if (!pt) return;
+    if (T.tool === 'rect') { T.ovPreview = { type: 'rect', a: T.pending, b: pt }; return ovDraw(); }
+    if (T.tool === 'pos') {
+      const a = T.pending, end = Math.max(a.t + 20 * step(), pt.t);
+      if (!T.pending2) { const r = a.p - pt.p; T.ovPreview = { type: 'pos', a, sl: pt.p, tp: a.p + 2 * r, end }; }
+      else T.ovPreview = { type: 'pos', a, sl: T.pending2.p, tp: pt.p, end: Math.max(end, T.pending2.t) };
+      return ovDraw();
+    }
     const seg = segment(T.pending, pt, false); if (!seg) return;
     if (!T.preview) T.preview = lineSeries(cssv('--accent'), 2, 1);
     T.preview.setData(seg);
@@ -233,6 +289,158 @@
     const prec = fmtP().precision || 5;
     m.innerHTML = `<b class="${dp >= 0 ? 'long' : 'short'}">${dp >= 0 ? '+' : ''}${dp.toFixed(prec)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)</b>
       ${pip ? `<span>${(dp / pip).toFixed(1)} pips</span>` : ''}<span>${n} candles · ${dur}</span>`;
+    m.hidden = false;
+  }
+
+  // ------------------------------------------------------------------ overlay: zones, notes, positions, Ichimoku cloud
+  // An SVG + HTML layer over the price pane, redrawn whenever the chart scrolls, zooms or resizes.
+  function ov() {
+    let o = $('#chov');
+    if (!o && $('#chartbox')) {
+      o = document.createElement('div'); o.id = 'chov';
+      o.innerHTML = '<svg id="chov_svg" xmlns="http://www.w3.org/2000/svg"></svg><div id="chov_lab"></div>';
+      $('#chartbox').appendChild(o);
+    }
+    return o;
+  }
+  function xOf(t) {                       // time -> x: by candle position, so gaps (weekends) don't distort; future via the timeframe step
+    const b = T.bars, n = b.length; if (!n) return null;
+    let idx;
+    if (t >= b[n - 1].time) idx = n - 1 + (t - b[n - 1].time) / step();
+    else if (t < b[0].time) return null;
+    else { let lo = 0, hi = n - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (b[mid].time <= t) lo = mid; else hi = mid - 1; } idx = lo; }
+    const x = C().timeScale().logicalToCoordinate(idx);
+    return x == null ? null : x;
+  }
+  const yOf = p => S().priceToCoordinate(p);
+  const pipOf = p => /JPY/.test(T.sym) ? 0.01 : (p < 20 ? 0.0001 : null);
+  function fmtPx(v) { return v == null ? '-' : (+v).toFixed(fmtP().precision || 5); }
+  function posInfo(d) {
+    const long = d.sl < d.a.p, risk = Math.abs(d.a.p - d.sl), reward = Math.abs(d.tp - d.a.p), pip = pipOf(d.a.p);
+    const dist = x => pip ? (x / pip).toFixed(1) + ' pips' : (x / d.a.p * 100).toFixed(2) + '%';
+    return { long, rr: risk ? reward / risk : 0, risk: dist(risk), reward: dist(reward) };
+  }
+  let ovQueued = false;
+  function ovSchedule() { if (ovQueued) return; ovQueued = true; requestAnimationFrame(() => { ovQueued = false; ovDraw(); }); }
+  function ovDraw() {
+    const o = ov(); if (!o || !C() || !S()) return;
+    const W = C().timeScale().width(), H = Math.max(0, $('#chartbox').clientHeight - C().timeScale().height());
+    o.style.width = W + 'px'; o.style.height = H + 'px';
+    const svg = [], lab = [], up = cssv('--up'), dn = cssv('--down'), ac = cssv('--accent');
+    const clampX = x => Math.max(-50, Math.min(W + 50, x));
+    // Ichimoku cloud: shade between span A and span B, green where A is above, red where below
+    if (T.cloud && T.cloud.a.length && T.cloud.b.length) {
+      const bm = new Map(T.cloud.b.map(p => [p.time, p.value])), pts = [];
+      T.cloud.a.forEach(p => { if (bm.has(p.time)) { const x = xOf(p.time); if (x != null && x > -40 && x < W + 40) pts.push([x, yOf(p.value), yOf(bm.get(p.time)), p.value >= bm.get(p.time)]); } });
+      let i = 0;
+      while (i < pts.length - 1) {
+        let j = i; while (j + 1 < pts.length && pts[j + 1][3] === pts[i][3]) j++;
+        const seg = pts.slice(i, Math.min(j + 2, pts.length));
+        if (seg.length > 1 && seg.every(q => q[1] != null && q[2] != null))
+          svg.push(`<polygon points="${seg.map(q => q[0] + ',' + q[1]).concat(seg.slice().reverse().map(q => q[0] + ',' + q[2])).join(' ')}" fill="${pts[i][3] ? '#22c55e' : '#ef4444'}" fill-opacity=".14"/>`);
+        i = j + 1;
+      }
+    }
+    const items = drawings().map((d, i) => ({ d, i }));
+    if (T.ovPreview) items.push({ d: T.ovPreview, i: -1 });
+    items.forEach(({ d, i }) => {
+      const sel = T.picked === i;
+      if (d.type === 'rect') {
+        const x1 = xOf(Math.min(d.a.t, d.b.t)), x2 = xOf(Math.max(d.a.t, d.b.t)), y1 = yOf(Math.max(d.a.p, d.b.p)), y2 = yOf(Math.min(d.a.p, d.b.p));
+        if (x1 == null || x2 == null || y1 == null || y2 == null) return;
+        svg.push(`<rect x="${clampX(x1)}" y="${y1}" width="${Math.max(1, clampX(x2) - clampX(x1))}" height="${Math.max(1, y2 - y1)}" fill="${ac}" fill-opacity=".14" stroke="${ac}" stroke-width="${sel ? 2 : 1}"${i < 0 ? ' stroke-dasharray="4 3"' : ''}/>`);
+      }
+      if (d.type === 'text') {
+        const x = xOf(d.a.t), y = yOf(d.a.p); if (x == null || y == null || x < -100 || x > W) return;
+        lab.push(`<div class="ovtext${sel ? ' sel' : ''}" style="left:${x}px;top:${y}px">${esc(d.text)}</div>`);
+      }
+      if (d.type === 'pos') {
+        const x1 = xOf(d.a.t), x2 = xOf(d.end), ye = yOf(d.a.p), ys = yOf(d.sl), yt = yOf(d.tp);
+        if (x1 == null || x2 == null || ye == null || ys == null || yt == null) return;
+        const L = clampX(x1), R = clampX(x2), w = Math.max(2, R - L), inf = posInfo(d);
+        svg.push(`<rect x="${L}" y="${Math.min(ye, yt)}" width="${w}" height="${Math.abs(yt - ye)}" fill="${up}" fill-opacity=".18"/>`,
+          `<rect x="${L}" y="${Math.min(ye, ys)}" width="${w}" height="${Math.abs(ys - ye)}" fill="${dn}" fill-opacity=".18"/>`,
+          `<line x1="${L}" x2="${L + w}" y1="${ye}" y2="${ye}" stroke="${cssv('--text')}" stroke-width="1.2"/>`);
+        if (sel) svg.push(`<rect x="${L}" y="${Math.min(yt, ys)}" width="${w}" height="${Math.abs(yt - ys)}" fill="none" stroke="${ac}" stroke-width="2"/>`);
+        const lx = Math.max(4, Math.min(L + 4, W - 150));
+        lab.push(`<div class="ovpl tp" style="left:${lx}px;top:${yt}px;transform:translateY(${inf.long ? '0' : '-100%'})">Target ${fmtPx(d.tp)} · ${inf.reward}</div>`,
+          `<div class="ovpl sl" style="left:${lx}px;top:${ys}px;transform:translateY(${inf.long ? '-100%' : '0'})">Stop ${fmtPx(d.sl)} · ${inf.risk}</div>`,
+          `<div class="ovpl en" style="left:${lx}px;top:${ye}px">${inf.long ? 'LONG' : 'SHORT'} ${fmtPx(d.a.p)} · R:R ${inf.rr.toFixed(2)}</div>`);
+      }
+    });
+    $('#chov_svg').setAttribute('viewBox', `0 0 ${W} ${H}`);
+    $('#chov_svg').innerHTML = svg.join('');
+    $('#chov_lab').innerHTML = lab.join('');
+  }
+  // tap a zone, note or position with the pointer to select it: delete it, or practise a position
+  function pick(pt) {
+    const l = drawings(); let hit = -1;
+    for (let i = l.length - 1; i >= 0 && hit < 0; i--) {
+      const d = l[i];
+      if (d.type === 'rect') { const x1 = xOf(Math.min(d.a.t, d.b.t)), x2 = xOf(Math.max(d.a.t, d.b.t)), y1 = yOf(Math.max(d.a.p, d.b.p)), y2 = yOf(Math.min(d.a.p, d.b.p));
+        if (x1 != null && pt.x >= x1 - 6 && pt.x <= x2 + 6 && pt.y >= y1 - 6 && pt.y <= y2 + 6) hit = i; }
+      if (d.type === 'pos') { const x1 = xOf(d.a.t), x2 = xOf(d.end), ya = Math.min(yOf(d.sl), yOf(d.tp)), yb = Math.max(yOf(d.sl), yOf(d.tp));
+        if (x1 != null && pt.x >= x1 && pt.x <= x2 && pt.y >= ya && pt.y <= yb) hit = i; }
+      if (d.type === 'text') { const x = xOf(d.a.t), y = yOf(d.a.p);
+        if (x != null && pt.x >= x - 6 && pt.x <= x + 8 + 7 * d.text.length && Math.abs(pt.y - y) < 18) hit = i; }
+    }
+    if (hit < 0) return hidePick();
+    showPick(hit);
+  }
+  function showPick(i) {
+    const d = drawings()[i]; if (!d) return;
+    T.picked = i; ovDraw();
+    let m = $('#chpick'); if (!m) { m = document.createElement('div'); m.id = 'chpick'; $('#chartbox').appendChild(m); }
+    const name = { rect: 'Zone', text: 'Note', pos: 'Position' }[d.type];
+    const inf = d.type === 'pos' ? posInfo(d) : null;
+    m.innerHTML = `<b>${name}</b>${inf ? `<span class="muted small">${inf.long ? 'Long' : 'Short'} · R:R ${inf.rr.toFixed(2)}</span><button class="ctb gold" data-pk="trade">Practise this trade</button>` : ''}
+      ${d.type === 'text' ? '<button class="ctb ghost" data-pk="edit">Edit</button>' : ''}<button class="ctb ghost" data-pk="del" aria-label="Delete">${ic('trash')}</button><button class="ctb ghost" data-pk="x" aria-label="Close">${ic('close')}</button>`;
+    m.hidden = false;
+    m.onclick = e => {
+      const b = e.target.closest('button[data-pk]'); if (!b) return; e.stopPropagation();
+      const l = drawings(), cur = l[T.picked]; if (!cur) return hidePick();
+      if (b.dataset.pk === 'del') { l.splice(T.picked, 1); saveDrawings(l); hidePick(); render(); }
+      else if (b.dataset.pk === 'edit') { const t = (prompt('Note on the chart:', cur.text) || '').trim().slice(0, 120); if (t) { cur.text = t; saveDrawings(l); render(); } }
+      else if (b.dataset.pk === 'trade') { const inf = posInfo(cur); hidePick();
+        if (window.openPracticePlan) openPracticePlan(T.sym, ($('#symname') || {}).textContent || T.sym, { side: inf.long ? 'BUY' : 'SELL', entry: cur.a.p, sl: cur.sl, tp: cur.tp });
+        else window.toast && toast('Open the Practice tab once, then try again'); }
+      else hidePick();
+    };
+  }
+  function hidePick() { T.picked = null; const m = $('#chpick'); if (m) m.hidden = true; }
+
+  // ------------------------------------------------------------------ chart type: candles, Heikin Ashi, line
+  const CTYPES = [['candles', 'Candles'], ['ha', 'Heikin Ashi'], ['line', 'Line']];
+  function haStep(prev, b) {
+    const c = (b.open + b.high + b.low + b.close) / 4, o = prev ? (prev.open + prev.close) / 2 : (b.open + b.close) / 2;
+    return { time: b.time, open: o, high: Math.max(b.high, o, c), low: Math.min(b.low, o, c), close: c };
+  }
+  function applyType(fresh) {
+    if (!S() || !C()) return;
+    let theme = {}; try { theme = candleTheme(); } catch (e) { }          // defined in index.html
+    if (T.ctype === 'line') {
+      S().applyOptions({ upColor: 'transparent', downColor: 'transparent', wickUpColor: 'transparent', wickDownColor: 'transparent', borderVisible: false, lastValueVisible: false, priceLineVisible: false });
+      if (!T.lineS) T.lineS = C().addLineSeries({ color: cssv('--blue'), lineWidth: 2, priceFormat: fmtP(), crosshairMarkerVisible: true });
+      T.lineS.applyOptions({ color: cssv('--blue'), priceFormat: fmtP() });
+      T.lineS.setData(T.bars.map(b => ({ time: b.time, value: b.close })));
+    } else {
+      S().applyOptions({ ...theme, borderVisible: false, lastValueVisible: true, priceLineVisible: true });
+      if (T.lineS) { try { C().removeSeries(T.lineS); } catch (e) { } T.lineS = null; }
+    }
+    if (T.ctype === 'ha') { T.ha = window.PDIND.heikinAshi(T.bars); S().setData(T.ha); }
+    else if (T.shownHA && !fresh) S().setData(T.bars);
+    T.shownHA = T.ctype === 'ha';
+    const b = $('#ct_type'); if (b) b.querySelector('span').textContent = (CTYPES.find(c => c[0] === T.ctype) || CTYPES[0])[1];
+  }
+  function typeMenu(btn) {
+    let m = $('#ctmenu');
+    if (m && !m.hidden) { m.hidden = true; return; }
+    if (!m) { m = document.createElement('div'); m.id = 'ctmenu'; document.body.appendChild(m);
+      m.onclick = e => { const b = e.target.closest('button[data-ct]'); if (!b) return; T.ctype = b.dataset.ct; store.set('pd_ctype', T.ctype); m.hidden = true; applyType(); };
+      document.addEventListener('click', e => { if (!e.target.closest('#ctmenu,#ct_type')) m.hidden = true; }, true); }
+    m.innerHTML = CTYPES.map(([k, l]) => `<button class="${T.ctype === k ? 'on' : ''}" data-ct="${k}">${l}</button>`).join('') +
+      '<p class="muted small">Heikin Ashi smooths the candles - its prices are not real prices. Indicators, alerts and trades always use real prices.</p>';
+    const r = btn.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - 230)) + 'px'; m.style.bottom = (innerHeight - r.top + 6) + 'px';
     m.hidden = false;
   }
 
@@ -367,12 +575,15 @@
   function mount() {
     if ($('#ctools') || !$('#chartbox')) return false;
     const bar = document.createElement('div'); bar.id = 'ctools';
-    bar.innerHTML = `<button class="ghost ctb" id="ct_ind">${ic('activity')}<span>Indicators</span></button><span class="ctsep"></span>
+    bar.innerHTML = `<button class="ghost ctb" id="ct_ind">${ic('activity')}<span>Indicators</span></button><button class="ghost ctb" id="ct_type" title="Chart type" aria-label="Chart type">${ic('candle')}<span>Candles</span></button><span class="ctsep"></span>
       <button class="ghost ctb on" data-tool="cursor" title="Pointer" aria-label="Pointer">${ic('cursor')}</button>
       <button class="ghost ctb" data-tool="h" title="Horizontal line" aria-label="Horizontal line">${ic('hline')}</button>
       <button class="ghost ctb" data-tool="trend" title="Trend line" aria-label="Trend line">${ic('trend')}</button>
       <button class="ghost ctb" data-tool="ray" title="Ray" aria-label="Ray">${ic('ray')}</button>
       <button class="ghost ctb" data-tool="fib" title="Fibonacci retracement" aria-label="Fibonacci retracement">${ic('fib')}</button>
+      <button class="ghost ctb" data-tool="pos" title="Long / short position" aria-label="Long or short position">${ic('pos')}</button>
+      <button class="ghost ctb" data-tool="rect" title="Rectangle zone" aria-label="Rectangle zone">${ic('rect')}</button>
+      <button class="ghost ctb" data-tool="text" title="Text note" aria-label="Text note">${ic('text')}</button>
       <button class="ghost ctb" data-tool="measure" title="Measure" aria-label="Measure">${ic('ruler')}</button>
       <button class="ghost ctb" id="ct_alert" title="Price alerts" aria-label="Price alerts">${ic('bell')}</button>
       <span class="ctsep"></span>
@@ -386,19 +597,24 @@
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tool) return setTool(T.tool === b.dataset.tool && b.dataset.tool !== 'cursor' ? 'cursor' : b.dataset.tool);
       if (b.id === 'ct_ind') return sheet();
+      if (b.id === 'ct_type') return typeMenu(b);
       if (b.id === 'ct_alert') return alertSheet();
       if (b.id === 'ct_full') return full(!document.body.classList.contains('chfull'));
       if (b.id === 'ct_mag') { T.magnet = !T.magnet; store.set('pd_magnet', T.magnet); b.classList.toggle('on', T.magnet); return; }
-      if (b.id === 'ct_undo') { const l = drawings(); l.pop(); saveDrawings(l); render(); hideMeasure(); return; }
-      if (b.id === 'ct_clear') { if (drawings().length && !confirm('Remove all drawings on ' + bare(T.sym) + '?')) return; saveDrawings([]); render(); hideMeasure(); }
+      if (b.id === 'ct_undo') { const l = drawings(); l.pop(); saveDrawings(l); hidePick(); render(); hideMeasure(); return; }
+      if (b.id === 'ct_clear') { if (drawings().length && !confirm('Remove all drawings on ' + bare(T.sym) + '?')) return; saveDrawings([]); hidePick(); render(); hideMeasure(); }
     };
     $('#chartbox').addEventListener('click', e => {
       if (e.target.closest('#chlegend button[data-sig]')) { e.stopPropagation(); hideSigma(); return; }
       const b = e.target.closest('#chlegend button[data-rm]'); if (!b) return;
       e.stopPropagation(); T.active.splice(+b.dataset.rm, 1); save(); drawIndicators(); });
     C().subscribeClick(onClick);
-    C().subscribeCrosshairMove(onMove);
-    addEventListener('themechange', () => { drawIndicators(); render(); });
+    C().subscribeCrosshairMove(p => { onMove(p); ovSchedule(); });
+    C().timeScale().subscribeVisibleLogicalRangeChange(ovSchedule);
+    C().timeScale().subscribeSizeChange(ovSchedule);
+    ['pointermove', 'wheel', 'touchmove'].forEach(ev => $('#chartbox').addEventListener(ev, ovSchedule, { passive: true }));
+    addEventListener('resize', ovSchedule);
+    addEventListener('themechange', () => { applyType(); drawIndicators(); render(); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && T.tool !== 'cursor') setTool('cursor'); });
     return true;
   }
@@ -410,8 +626,8 @@
       mount();
       const changed = sym !== T.sym || tf !== T.tf;
       T.bars = bars.slice(); T.sym = sym; T.tf = tf;
-      if (changed) { T.sigma = null; try { S().setMarkers([]); } catch (e) { } }
-      drawIndicators(); render(); marker(); if (changed) { setTool('cursor'); hideMeasure(); loadTrades(); loadNews(); }
+      if (changed) { T.sigma = null; hidePick(); try { S().setMarkers([]); } catch (e) { } }
+      applyType(true); drawIndicators(); render(); marker(); if (changed) { setTool('cursor'); hideMeasure(); loadTrades(); loadNews(); }
       pendingPlan();
     },
     onBar(bar) {
@@ -420,6 +636,13 @@
       if (bar.time === last.time) T.bars[T.bars.length - 1] = { ...bar };
       else if (bar.time > last.time) { T.bars.push({ ...bar }); if (T.bars.length > 1500) T.bars.shift(); }
       else return;
+      const nb = T.bars[T.bars.length - 1];
+      if (T.ctype === 'ha' && T.ha) {             // the live candle arrives as a real candle - show it as Heikin Ashi
+        if (T.ha.length && T.ha[T.ha.length - 1].time === nb.time) T.ha[T.ha.length - 1] = haStep(T.ha[T.ha.length - 2], nb);
+        else { T.ha.push(haStep(T.ha[T.ha.length - 1], nb)); if (T.ha.length > 1500) T.ha.shift(); }
+        try { S().update(T.ha[T.ha.length - 1]); } catch (e) { }
+      }
+      if (T.ctype === 'line' && T.lineS) try { T.lineS.update({ time: nb.time, value: nb.close }); } catch (e) { }
       updateLast();
     },
     refreshTrades: loadTrades,

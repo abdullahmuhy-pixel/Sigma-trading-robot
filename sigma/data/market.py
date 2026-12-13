@@ -252,8 +252,25 @@ def _bucket(count: int) -> int:
     return next((b for b in _SIZES if b >= count), count)
 
 
+_WEEK_ORIGIN = pd.Timestamp("2024-01-01", tz="UTC")     # a Monday: weekly candles run Monday-Sunday (UTC)
+
+
+def weekly(name: str, count: int = 300) -> pd.DataFrame:
+    """Weekly candles for the chart, built from daily ones (not every price source offers weekly bars).
+    Chart only - the scanner and Sigma's analysis don't use W1."""
+    d = candles(name, "D1", min(5000, count * 7 + 7))
+    if d.empty:
+        return d
+    w = d.resample("7D", origin=_WEEK_ORIGIN, label="left", closed="left").agg(
+        {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}).dropna(subset=["open"])
+    w.attrs = dict(d.attrs)
+    return w.iloc[-count:]
+
+
 def candles(name: str, tf: str, count: int = 500) -> pd.DataFrame:
     """Most recent `count` candles (the last one may still be forming)."""
+    if tf == "W1":
+        return weekly(name, count)
     b = _bucket(count)
     df = _candles(name, tf, b)
     return df if b == count else df.iloc[-count:]

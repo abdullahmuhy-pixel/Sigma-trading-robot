@@ -100,6 +100,101 @@
   }
   function maLine(bars, kind, n) { return out(bars, (kind === 'ema' ? ema : sma)(closes(bars), n)); }
 
-  const IND = { sma, ema, rma, rsi, macd, bollinger, stochastic, atr, donchian, supertrend, maLine, trueRange };
+  // VWAP, reset each UTC day. Uses real volume where the price source gives it (crypto); forex has no central
+  // volume, so there each candle counts equally (the line is then a time-weighted average of the typical price).
+  function vwap(bars) {
+    const hasVol = bars.some(b => b.volume > 0), r = [];
+    let day = null, pv = 0, v = 0;
+    for (const b of bars) {
+      const d = Math.floor(b.time / 86400);
+      if (d !== day) { day = d; pv = 0; v = 0; }
+      const w = hasVol ? (b.volume || 0) : 1, tp = (b.high + b.low + b.close) / 3;
+      pv += tp * w; v += w;
+      if (v > 0) r.push({ time: b.time, value: pv / v });
+    }
+    return { line: r, volume: hasVol };
+  }
+
+  // Ichimoku Kinko Hyo (TradingView defaults 9/26/52, displacement = base period). Spans A and B are
+  // plotted `disp` candles ahead (future times use the timeframe step), the lagging span `disp` behind.
+  function ichimoku(bars, conv = 9, base = 26, spanB = 52, step = 0) {
+    const mid = (i, n) => { if (i < n - 1) return null; let hh = -Infinity, ll = Infinity;
+      for (let j = i - n + 1; j <= i; j++) { hh = Math.max(hh, bars[j].high); ll = Math.min(ll, bars[j].low); } return (hh + ll) / 2; };
+    const disp = base, N = bars.length;
+    step = step || (N > 1 ? bars[N - 1].time - bars[N - 2].time : 60);
+    const timeAt = k => k < N ? bars[k].time : bars[N - 1].time + (k - N + 1) * step;
+    const tenkan = [], kijun = [], a = [], b = [], lag = [];
+    for (let i = 0; i < N; i++) {
+      const t = mid(i, conv), k = mid(i, base), sb = mid(i, spanB);
+      if (t != null) tenkan.push({ time: bars[i].time, value: t });
+      if (k != null) kijun.push({ time: bars[i].time, value: k });
+      if (t != null && k != null) a.push({ time: timeAt(i + disp - 1), value: (t + k) / 2 });
+      if (sb != null) b.push({ time: timeAt(i + disp - 1), value: sb });
+      if (i - disp + 1 >= 0) lag.push({ time: bars[i - disp + 1].time, value: bars[i].close });
+    }
+    return { tenkan, kijun, spanA: a, spanB: b, lagging: lag };
+  }
+
+  // ADX with +DI / -DI (Wilder, as on TradingView)
+  function adx(bars, n = 14) {
+    const N = bars.length, pdm = [null], mdm = [null], tr = trueRange(bars).map((x, i) => i === 0 ? null : x);
+    for (let i = 1; i < N; i++) {
+      const up = bars[i].high - bars[i - 1].high, dn = bars[i - 1].low - bars[i].low;
+      pdm.push(up > dn && up > 0 ? up : 0); mdm.push(dn > up && dn > 0 ? dn : 0);
+    }
+    const str = rma(tr, n), sp = rma(pdm, n), sm = rma(mdm, n);
+    const pdi = str.map((t, i) => t == null || t === 0 ? null : 100 * sp[i] / t), mdi = str.map((t, i) => t == null || t === 0 ? null : 100 * sm[i] / t);
+    const dx = pdi.map((p, i) => p == null || mdi[i] == null ? null : (p + mdi[i] === 0 ? 0 : 100 * Math.abs(p - mdi[i]) / (p + mdi[i])));
+    return { adx: out(bars, rma(dx, n)), plus: out(bars, pdi), minus: out(bars, mdi) };
+  }
+
+  // Classic floor pivots. `periods` are higher-timeframe candles (e.g. daily for an intraday chart), each with
+  // time = the period's start. Each period's levels come from the period before it and are drawn across that
+  // period's candles on the chart; a gap separates periods.
+  const PIVOT_LEVELS = ['R3', 'R2', 'R1', 'P', 'S1', 'S2', 'S3'];
+  function pivotLevels(h, l, c) {
+    const p = (h + l + c) / 3;
+    return { P: p, R1: 2 * p - l, S1: 2 * p - h, R2: p + (h - l), S2: p - (h - l), R3: h + 2 * (p - l), S3: l - 2 * (h - p) };
+  }
+  function pivots(bars, periods) {
+    const res = {}; PIVOT_LEVELS.forEach(k => { res[k] = []; });
+    if (!bars.length || !periods || periods.length < 2) return res;
+    let pi = 0;
+    for (let i = 0; i < bars.length; i++) {
+      const t = bars[i].time;
+      while (pi + 1 < periods.length && periods[pi + 1].time <= t) pi++;
+      if (periods[pi].time > t || pi === 0) continue;
+      const prev = periods[pi - 1], lv = pivotLevels(prev.high, prev.low, prev.close);
+      const newPeriod = i > 0 && (bars[i - 1].time < periods[pi].time);
+      PIVOT_LEVELS.forEach(k => {
+        if (newPeriod && res[k].length) res[k].push({ time: t - 1 });        // gap between periods (whitespace point)
+        res[k].push({ time: t, value: lv[k] });
+      });
+    }
+    return res;
+  }
+  function monthly(daily) {       // group daily candles into calendar months (UTC)
+    const out = [];
+    for (const b of daily) {
+      const d = new Date(b.time * 1000), key = d.getUTCFullYear() * 12 + d.getUTCMonth(), last = out[out.length - 1];
+      if (last && last.key === key) { last.high = Math.max(last.high, b.high); last.low = Math.min(last.low, b.low); last.close = b.close; }
+      else out.push({ key, time: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000, open: b.open, high: b.high, low: b.low, close: b.close });
+    }
+    return out.map(({ key, ...b }) => b);
+  }
+
+  // Heikin Ashi candles (for the chart type, not for trading levels)
+  function heikinAshi(bars) {
+    const r = [];
+    for (let i = 0; i < bars.length; i++) {
+      const b = bars[i], c = (b.open + b.high + b.low + b.close) / 4;
+      const o = i === 0 ? (b.open + b.close) / 2 : (r[i - 1].open + r[i - 1].close) / 2;
+      r.push({ time: b.time, open: o, high: Math.max(b.high, o, c), low: Math.min(b.low, o, c), close: c });
+    }
+    return r;
+  }
+
+  const IND = { sma, ema, rma, rsi, macd, bollinger, stochastic, atr, donchian, supertrend, maLine, trueRange,
+    vwap, ichimoku, adx, pivots, pivotLevels, monthly, heikinAshi, PIVOT_LEVELS };
   if (typeof module !== 'undefined' && module.exports) module.exports = IND; else root.PDIND = IND;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -604,8 +604,9 @@ def candles(symbol: str, timeframe: str = "H1", count: int = 300):
         df = market.candles(symbol, timeframe, count)
     except Exception as e:
         raise HTTPException(400, str(e))
-    return [{"time": int(t.timestamp()), "open": r.open, "high": r.high, "low": r.low, "close": r.close}
-            for t, r in df.iterrows()]
+    vol = "volume" in df and float(df["volume"].fillna(0).sum()) > 0     # only sources with real volume (crypto)
+    return [{"time": int(t.timestamp()), "open": r.open, "high": r.high, "low": r.low, "close": r.close,
+             **({"volume": float(r.volume)} if vol else {})} for t, r in df.iterrows()]
 
 
 @app.get("/api/signals")

@@ -85,6 +85,18 @@
     else if (!S.symbol) { const cur = ($('#sym') || {}).value; if (cur) setSymbol(cur, ($('#symname') || {}).textContent || cur); }
   }
   window.openPracticeTicket = openTicket;
+  // open the ticket filled in from a plan drawn on the chart (the long/short position tool)
+  window.openPracticePlan = async (symbol, name, plan) => {
+    mount(); if (!$('#ptk')) { toast('The trade ticket is still loading - try again in a moment'); return; }
+    $('#ptk').classList.add('on'); $('#tk_msg').textContent = ''; $('#tk_rev').innerHTML = ''; S.rev = null;
+    await setSymbol(symbol, name);
+    const sideBtn = $('#tk_side').querySelector(`button[data-s="${plan.side}"]`); if (sideBtn) sideBtn.click();
+    const px = S.price, near = px && Math.abs(plan.entry - px) / px < 0.0003;
+    const kind = near ? 'market' : (plan.side === 'BUY') === (plan.entry < px) ? 'limit' : 'stop';
+    const kb = $('#tk_kind').querySelector(`button[data-k="${kind}"]`); if (kb) kb.click();
+    if (kind !== 'market') $('#tk_entry').value = f(plan.entry);
+    $('#tk_sl').value = f(plan.sl); $('#tk_tp').value = f(plan.tp); summary();
+  };
   function closeTicket() { $('#ptk').classList.remove('on'); clearInterval(S.timer); }
   async function setSymbol(code, name) {
     S.symbol = code; S.name = name || code; S.price = null;

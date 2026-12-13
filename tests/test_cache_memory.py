@@ -39,3 +39,18 @@ def test_growing_trade_checks_reuse_one_download(monkeypatch):
     assert http.cache_size() == 1 and calls == [300]
     assert market._bucket(1) == 5 and market._bucket(301) == 500 and market._bucket(9000) == 9000
     http._cache.clear()
+
+
+def test_weekly_candles_built_from_daily(monkeypatch):
+    import pandas as pd
+    http._cache.clear()
+    idx = pd.date_range("2026-11-02", periods=21, freq="D", tz="UTC")      # Mon 2 Nov .. Sun 22 Nov: 3 full weeks
+    daily = pd.DataFrame({"open": range(1, 22), "high": [x + 0.5 for x in range(1, 22)], "low": [x - 0.5 for x in range(1, 22)],
+                          "close": [x + 0.2 for x in range(1, 22)], "volume": 1.0}, index=idx)
+    monkeypatch.setattr(market, "_candles", lambda name, tf, count: daily if tf == "D1" else None)
+    w = market.candles("EURUSD", "W1", 3)
+    assert [str(t.date()) for t in w.index] == ["2026-11-02", "2026-11-09", "2026-11-16"]       # Mondays
+    assert list(w["open"]) == [1, 8, 15] and list(w["close"]) == [7.2, 14.2, 21.2]
+    assert list(w["high"]) == [7.5, 14.5, 21.5] and list(w["low"]) == [0.5, 7.5, 14.5]
+    assert len(market.candles("EURUSD", "W1", 2)) == 2
+    http._cache.clear()
