@@ -556,3 +556,16 @@ def test_plan_check_compares_with_sigmas_own_plan(offline):
         before = db.q1("SELECT COUNT(*) n FROM trades")["n"]
         review.review_trade("EURUSD", "H1", side, own["entry"], own["sl"], own["tp"])
         assert db.q1("SELECT COUNT(*) n FROM trades")["n"] == before
+
+
+def test_analyse_button_trades_even_after_the_scanner_traded_the_same_candle(offline):
+    """14 Dec: the scanner's H1 gold BUY on the 04:00 candle blocked the member's own Analyse trade."""
+    scan = engine.analyze("EURUSD", "H1", source="live", open_trade=True)
+    assert scan["trade_id"]
+    mine = engine.analyze("EURUSD", "H1", source="chat", open_trade=True)
+    assert mine["bar_time"] == scan["bar_time"] and mine["direction"] == scan["direction"]
+    assert mine["trade_id"] and mine["trade_id"] != scan["trade_id"]                 # its own paper trade
+    again = engine.analyze("EURUSD", "H1", source="chat", open_trade=True)
+    assert not again.get("trade_id")                                                    # tapping twice: still one
+    scan2 = engine.analyze("EURUSD", "H1", source="live", open_trade=True)
+    assert not scan2.get("trade_id")                                                    # the scanner still dedupes itself

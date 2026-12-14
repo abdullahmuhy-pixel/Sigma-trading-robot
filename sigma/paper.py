@@ -20,10 +20,16 @@ def open_trade(res: dict, source: str = "live", entry_price: float | None = None
                opened_at: float | None = None) -> int:
     if not res.get("analysis_id"):
         return 0
+    # one trade per candle and direction - but analyses someone asks for (Analyse button, chat) are only
+    # compared with their own earlier ones, never with the scanner's trades on the same candle
+    from . import members as _m
+    chat = res.get("source") == "chat"
+    uid = _m.uid()
     dup = db.q1("SELECT t.id FROM trades t JOIN analyses a ON a.id=t.analysis_id "
                 "WHERE a.symbol=? AND a.timeframe=? AND a.bar_time=? AND t.direction=? AND t.source=? "
-                "AND t.origin='robot'",
-                (res["symbol"], res["timeframe"], res["bar_time"], res["direction"], source))
+                "AND t.origin='robot' AND " + ("a.source='chat' AND " + ("t.user_id=?" if uid else "t.user_id IS NULL") if chat
+                                               else "a.source<>'chat'"),
+                (res["symbol"], res["timeframe"], res["bar_time"], res["direction"], source, *((uid,) if chat and uid else ())))
     if dup:
         return 0
     d = res["direction"]
