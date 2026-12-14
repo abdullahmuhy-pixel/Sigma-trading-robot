@@ -661,6 +661,12 @@ a.box.hwk.on{border-color:var(--accent);background:linear-gradient(135deg,var(--
 .sdst{font-size:11px;font-weight:700;border-radius:20px;padding:2px 8px;background:var(--panel2);white-space:nowrap}.sdst.human{background:var(--down);color:#fff}.sdst.solved{color:var(--up)}
 .sdacts{display:flex;gap:6px;margin:8px 0}.sdth{height:calc(100dvh - 420px)}
 #page-supportdesk .tkh{display:flex;align-items:center;gap:8px}#page-supportdesk .spacer{flex:1}
+
+/* Practice: trades only */
+.prtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 10px}
+.prseg{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.prseg button{flex:1;background:transparent;border:0;color:var(--dim);font-weight:700;padding:9px;border-radius:9px}.prseg button.on{background:var(--panel2);color:var(--text)}
+.prsig{margin-top:16px}.prsig h4{margin:0 0 6px}.prsig h5{margin:12px 0 6px;font-size:13px;color:var(--dim)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>(function(){var q=new URLSearchParams(location.search).get('source');try{if(q==='play'||q==='appstore')localStorage.setItem('pipdesk_store',q);
@@ -960,7 +966,31 @@ a.box.hwk.on{border-color:var(--accent);background:linear-gradient(135deg,var(--
   </section>
 
   <section class="page" id="page-paper"><div class="wrap">
-    <h3>Practice · demo account</h3><p class="muted small" style="margin-top:-6px"><span class="owner-only">Paper money that follows Sigma's setups and every market you analyse - learn without risking a cent.</span><span class="member-only">Your paper money account. Only the trades you place yourself go on it - you open them, you close them, and nothing is traded for you. Learn without risking a cent.</span></p>
+    <div class="prtop"><div><h2 style="margin:0">Practice</h2><p class="muted small" id="pr_sum" style="margin:2px 0 0">Paper trading at live prices - no real money.</p></div>
+      <a href="#paperset" class="ghost btnlike" title="Demo account &amp; settings" aria-label="Demo account and settings"><svg class="i"><use href="#i-admin"/></svg></a></div>
+    <div class="seg prseg" id="prseg"><button data-pt="open" class="on">Open trades</button><button data-pt="hist">History</button></div>
+    <div id="pr_openpane">
+      <div class="owner-only prsig"><h4>Sigma&#39;s paper trades <span class="muted small">from your analyses and the robot</span></h4>
+    <h5>Open positions</h5><div class="scroll" id="openpos"></div>
+    <h5>Pending orders</h5><div class="scroll" id="pendpos"></div>
+      </div>
+    </div>
+    <div id="pr_histpane" hidden>
+      <div class="owner-only prsig">
+    <div class="bar" style="border:0;padding:14px 0 4px"><h4 style="margin:0">Sigma&#39;s closed paper trades</h4><span class="spacer"></span>
+      <select id="rep_days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="0">All trades</option></select>
+      <a id="rep_dl" class="btn" href="/api/report/trades.pdf?days=30" download>⬇ PDF report</a></div>
+    <p class="muted" style="margin:0 0 6px">The report has every closed trade with Sigma's analysis and lesson, plus where it wins and loses.
+      Send it to Claude now and then to tune the robot.</p>
+    <div class="scroll" id="closedpos"></div>
+    <h4 style="margin-top:16px">Trades you asked Sigma to review</h4><div class="scroll" id="mine"></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="page" id="page-paperset"><div class="wrap">
+    <div class="calhead"><a href="#paper" class="ghost btnlike" aria-label="Back to Practice">‹</a><div><h2 style="margin:0">Demo account</h2>
+      <p class="muted small" style="margin:2px 0 0">Balance, risk per trade and reset<span class="owner-only">, trade alerts, copy trading and your goal</span>.</p></div></div>
     <div class="grid4" id="acctkpi"></div>
     <canvas id="eq"></canvas>
     <div class="box"><h4>Account settings</h4>
@@ -1010,15 +1040,6 @@ a.box.hwk.on{border-color:var(--accent);background:linear-gradient(135deg,var(--
       <div class="logl" id="clog"></div>
     </div>
     <div class="box"><h4>Your real-account goal</h4><div id="goal"></div></div>
-    <h3>Open positions</h3><div class="scroll" id="openpos"></div>
-    <h3>Pending orders</h3><div class="scroll" id="pendpos"></div>
-    <div class="bar" style="border:0;padding:14px 0 4px"><h3 style="margin:0">Closed trades</h3><span class="spacer"></span>
-      <select id="rep_days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="0">All trades</option></select>
-      <a id="rep_dl" class="btn" href="/api/report/trades.pdf?days=30" download>⬇ PDF report</a></div>
-    <p class="muted" style="margin:0 0 6px">The report has every closed trade with Sigma's analysis and lesson, plus where it wins and loses.
-      Send it to Claude now and then to tune the robot.</p>
-    <div class="scroll" id="closedpos"></div>
-    <h3>Trades you asked Sigma to review</h3><div class="scroll" id="mine"></div>
   </div></section>
 
   <section class="page" id="page-markets"><div class="wrap">
@@ -1070,6 +1091,7 @@ a.box.hwk.on{border-color:var(--accent);background:linear-gradient(135deg,var(--
       <a href="/terms" target="_blank"><span><svg class="i"><use href="#i-file"/></svg></span><b>Terms</b></a><a href="/privacy" target="_blank"><span><svg class="i"><use href="#i-lock"/></svg></span><b>Privacy</b></a>
       <a href="/risk" target="_blank"><span><svg class="i"><use href="#i-alert"/></svg></span><b>Risk disclosure</b></a>
       <a href="https://www.tradingview.com/" target="_blank" rel="noopener"><span><svg class="i"><use href="#i-candle"/></svg></span><b>Chart technology</b><em>Charts by TradingView Lightweight Charts™</em></a>
+      <a href="#paperset"><span><svg class="i"><use href="#i-practice"/></svg></span><b>Demo account</b><em>Balance, risk per trade, reset</em></a>
       <a href="#support"><span><svg class="i"><use href="#i-chat"/></svg></span><b>Help &amp; support</b><em>Chat with us - our assistant answers instantly</em></a>
       <a href="mailto:info.pipdesk@gmail.com"><span><svg class="i"><use href="#i-mail"/></svg></span><b>Email us</b><em>info.pipdesk@gmail.com</em></a>
     </div>
@@ -1173,13 +1195,13 @@ const dirTxt=(d,o)=>`<span class="${d>0?'long':'short'}">${esc(o||(d>0?'BUY':'SE
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString([],{timeZone:TZ})+' '+TZN,1000);
 
 // ---------------- pages (each has its own address: #chat, #chart, #paper, #markets)
-const PAGES=['support','supportdesk','chats','weekend','search','calendar','home','me','admin','profile','community','ideas','groups','leaders','plans','chat','chart','paper','markets','bot'];
+const PAGES=['paperset','support','supportdesk','chats','weekend','search','calendar','home','me','admin','profile','community','ideas','groups','leaders','plans','chat','chart','paper','markets','bot'];
 function show(){if(/^#idea\/\d+$/.test(location.hash)){const id=+location.hash.split('/')[1];history.replaceState(null,'','#ideas');show();setTimeout(()=>{if(window.SigmaIdeas&&SigmaIdeas.thread)SigmaIdeas.thread(id)},300);return}if(/^#saved\/\d+$/.test(location.hash)){const id=+location.hash.split('/')[1];history.replaceState(null,'','#chart');show();setTimeout(()=>openSaved(id),50);return}const h=location.hash.slice(1);const p=h.startsWith('@')?'profile':/^supportdesk\/\d+$/.test(h)?'supportdesk':PAGES.includes(h)?h:'home';
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
   document.querySelectorAll('#nav a,#tabbar a,.cmseg a').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(a.dataset.g||'').split(' ').includes(p)));
   document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`)||[...document.querySelectorAll('#nav a')].find(a=>(a.dataset.g||'').split(' ').includes(p))?.querySelector('em');$('#ptitle').textContent=nl?nl.textContent:(p==='profile'?'@'+decodeURIComponent(h.slice(1)):'');
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
-  if(p==='admin'&&!document.body.classList.contains('member')){loadMeta();loadModlog()}if(p==='paper'){loadPaper();loadCopy();loadTA()}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='support'){if(window.SigmaSupport)SigmaSupport.page();$('#ptitle').textContent='Help & support'}if(p==='supportdesk'){if(window.SigmaSupport)SigmaSupport.desk(+(h.split('/')[1]||0));$('#ptitle').textContent='Support inbox'}if(p==='chats'){if(window.PDDM)PDDM.page();$('#ptitle').textContent='Chats'}if(p==='weekend'){if(window.SigmaWeekend)SigmaWeekend.page();$('#ptitle').textContent='Weekend Review'}if(p==='search'){if(window.SigmaSearch)SigmaSearch.page();$('#ptitle').textContent='Search'}if(p==='calendar'){if(window.SigmaCal)SigmaCal.page();$('#ptitle').textContent='Economic calendar'}if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='me')loadMe();if(p==='admin'&&window.SigmaPlans)SigmaPlans.ownerTools('#ad_owner');if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
+  if(p==='admin'&&!document.body.classList.contains('member')){loadMeta();loadModlog()}if(p==='paper'){loadPaper()}if(p==='paperset'){loadPaper();loadCopy();loadTA();$('#ptitle').textContent='Demo account'}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='support'){if(window.SigmaSupport)SigmaSupport.page();$('#ptitle').textContent='Help & support'}if(p==='supportdesk'){if(window.SigmaSupport)SigmaSupport.desk(+(h.split('/')[1]||0));$('#ptitle').textContent='Support inbox'}if(p==='chats'){if(window.PDDM)PDDM.page();$('#ptitle').textContent='Chats'}if(p==='weekend'){if(window.SigmaWeekend)SigmaWeekend.page();$('#ptitle').textContent='Weekend Review'}if(p==='search'){if(window.SigmaSearch)SigmaSearch.page();$('#ptitle').textContent='Search'}if(p==='calendar'){if(window.SigmaCal)SigmaCal.page();$('#ptitle').textContent='Economic calendar'}if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='me')loadMe();if(p==='admin'&&window.SigmaPlans)SigmaPlans.ownerTools('#ad_owner');if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
 window.addEventListener('hashchange',show);
 // ---------------- demo account markets
 const MK=[['forex','Forex'],['metal','Gold & metals'],['crypto','Crypto'],['index','Stock indices'],['commodity','Oil & commodities'],['synthetic','Synthetic indices']];
@@ -1866,6 +1888,7 @@ async function loadPaper(){try{const a=await api('/api/account'),c=a.currency;
   $('#acctkpi').innerHTML=kv('Balance',money(a.balance,c))+kv('Equity (incl. open)',money(a.equity,c))+kv('Profit today',money(a.pnl.today,c),cls(a.pnl.today))
    +kv('This week',money(a.pnl.this_week,c),cls(a.pnl.this_week))+kv('This month',money(a.pnl.this_month,c),cls(a.pnl.this_month))
    +kv('Total',money(a.total_pnl,c)+` (${a.return_pct>0?'+':''}${a.return_pct}%)`,cls(a.total_pnl))+kv('Win rate',pct(a.stats.win_rate))+kv('Closed trades',a.stats.trades);
+  {const ps=$('#pr_sum');if(ps)ps.innerHTML=`Balance <b>${money(a.balance,c)}</b> · win rate <b>${pct(a.stats.win_rate)}</b> · ${(a.open||[]).length} open · ${(a.pending||[]).length} waiting`}
   drawMk(a.settings.markets||[]);
   if(document.activeElement.tagName!=='INPUT'){$('#a_bal').value=a.start_balance;$('#a_ccy').value=c;$('#a_risk').value=a.settings.risk_pct}
   drawLine($('#eq'),a.equity_curve.map(e=>e.balance),'Balance curve appears after the first closed trade');

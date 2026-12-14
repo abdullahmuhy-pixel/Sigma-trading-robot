@@ -13,21 +13,20 @@
 
   // ---------------------------------------------------------------- page section
   function mount() {
-    const page = $('#page-paper .wrap');
-    if (!page || $('#pr_box')) return;
-    const kpi = $('#acctkpi');
-    const box = document.createElement('div');
-    box.innerHTML = `
+    const pane = $('#pr_openpane');
+    if (!pane || $('#pr_box')) return;
+    pane.insertAdjacentHTML('afterbegin', `
       <div class="box" id="pr_box">
-        <div class="prhead"><div><h4 style="margin:0">Your practice trades</h4>
-          <p class="muted small" style="margin:2px 0 0">Place your own trades with paper money. PipsTribe fills them at live prices and grades
-          them against real stop and target hits - your record goes on your profile and the practice leaderboard.</p></div>
-          <div class="prbtns"><button id="pr_new">${ic('practice')} New trade</button><button id="pr_check" class="ghost">${ic('sigma')} Check a plan with Sigma</button></div></div>
-        <div id="pr_rec"></div>
+        <div class="prhead"><div><h4 style="margin:0">Your trades</h4></div>
+          <div class="prbtns"><button id="pr_new">${ic('practice')} New trade</button><button id="pr_check" class="ghost">${ic('sigma')} Check a plan</button></div></div>
         <div id="pr_run"></div>
-        <details id="pr_histw"><summary>History</summary><div id="pr_hist"></div></details>
-      </div>`;
-    page.insertBefore(box.firstElementChild, kpi);
+      </div>`);
+    $('#pr_histpane').insertAdjacentHTML('afterbegin', `<div class="box" id="pr_hbox"><h4 style="margin:0 0 6px">Your closed trades</h4><div id="pr_rec"></div><div id="pr_hist"></div></div>`);
+    $('#prseg').onclick = e => {
+      const b = e.target.closest('button[data-pt]'); if (!b) return;
+      $('#prseg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      $('#pr_openpane').hidden = b.dataset.pt !== 'open'; $('#pr_histpane').hidden = b.dataset.pt !== 'hist';
+    };
     $('#pr_new').onclick = () => openTicket();
     $('#pr_check').onclick = async () => { await openTicket(); toast('Fill in your plan, then tap “Ask Sigma about this plan”'); };
     document.body.insertAdjacentHTML('beforeend', `
