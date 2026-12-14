@@ -37,7 +37,9 @@ def review_trade(symbol: str, timeframe: str, direction: str, entry: float, stop
         return {"error": "Take profit is on the wrong side of the entry."}
     rr = abs(take_profit - entry) / risk
 
-    res = engine.analyze(symbol, timeframe, source="chat")
+    from . import members
+    # checking a member's own plan never places a trade for them (the owner's checks still paper-trade Sigma's view)
+    res = engine.analyze(symbol, timeframe, source="chat", open_trade=False if members.is_member() else None)
     inst = resolve(symbol)
     m = learning.model()
     atr = res["atr"]
