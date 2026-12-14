@@ -116,22 +116,53 @@ def calendar() -> list[dict]:
     return forexfactory_calendar()
 
 
+_cal_fail = {"t": 0.0}
+CAL_RETRY = 600          # after a failed download, wait 10 minutes before trying again
+
+
+def _parse_calendar(rows) -> list[dict]:
+    out = []
+    for r in rows or []:
+        try:
+            ts = datetime.fromisoformat(r["date"]).timestamp()
+        except Exception:
+            continue
+        out.append({"time": ts, "currency": r.get("country", "").upper(), "impact": r.get("impact", ""),
+                    "title": r.get("title", ""), "forecast": r.get("forecast", ""),
+                    "previous": r.get("previous", ""), "actual": r.get("actual", ""), "source": "forexfactory"})
+    return sorted(out, key=lambda e: e["time"])
+
+
 def forexfactory_calendar() -> list[dict]:
+    """This week's events. A good download is cached 30 minutes and also kept in the database; if a download
+    fails (the feed limits how often it can be fetched), the last good copy is used and the next try waits
+    10 minutes - before, every analysis retried at once and the calendar (and the news blackout) went empty."""
+    from .. import db
+
     def load():
-        rows = get_json(config.CALENDAR_URL)
-        out = []
-        for r in rows:
-            try:
-                ts = datetime.fromisoformat(r["date"]).timestamp()
-            except Exception:
-                continue
-            out.append({"time": ts, "currency": r.get("country", "").upper(), "impact": r.get("impact", ""),
-                        "title": r.get("title", ""), "forecast": r.get("forecast", ""),
-                        "previous": r.get("previous", ""), "actual": r.get("actual", ""), "source": "forexfactory"})
-        return sorted(out, key=lambda e: e["time"])
+        if time.time() - _cal_fail["t"] < CAL_RETRY:
+            raise RuntimeError("waiting after a failed calendar download")
+        try:
+            rows = get_json(config.CALENDAR_URL, headers={"Accept": "application/json",
+                                                          "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36"})
+            out = _parse_calendar(rows)
+            if not out:
+                raise ValueError("calendar feed was empty")
+        except Exception as e:
+            _cal_fail["t"] = time.time()
+            log.warning("calendar download failed: %s", str(e)[:200])
+            raise
+        try:
+            db.kv_set("calendar_last", {"at": time.time(), "events": out})
+        except Exception as e:
+            log.debug("calendar keep: %s", e)
+        return out
 
     try:
         return cached("calendar", 1800, load)
-    except Exception as e:
-        log.debug("calendar: %s", e)
-        return []
+    except Exception:
+        try:
+            last = db.kv_get("calendar_last") or {}
+        except Exception:
+            last = {}
+        return last.get("events") or []
