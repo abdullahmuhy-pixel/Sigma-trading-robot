@@ -155,7 +155,8 @@ def forexfactory_calendar() -> list[dict]:
         try:
             db.kv_set("calendar_last", {"at": time.time(), "events": out})
         except Exception as e:
-            log.debug("calendar keep: %s", e)
+            log.warning("calendar: could not keep a copy: %s", str(e)[:200])
+        log.info("calendar loaded: %d events", len(out))
         return out
 
     try:
