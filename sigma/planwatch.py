@@ -18,6 +18,14 @@ Rules - each fires once per trade:
   both
     read_flipped  a fresh Sigma read of the market (on a new candle) now points the other way with >= 58%
                   -> the plan has changed
+    level_broken  a candle of the trade's timeframe CLOSED through the level the signal relied on (support or
+                  resistance, or the swing that formed a divergence) -> the reason for the trade no longer holds
+    news_soon     high-impact news within 45 min, medium-impact within 20 min, for the market's currencies
+    weekend       within 2 hours of the Friday close, for markets that stop for the weekend (gap risk)
+  open trades, also
+    tp_reached    TP1..TPn short of the final target was reached -> protect the trade (breakeven, lock, partial)
+    trend_flipped the trend the signal relied on flipped (20 EMA crossed the 50 EMA against the trade)
+Every watched trade is checked every 3 minutes, with a fresh Sigma read of its market on every new candle.
 
 Everything is worded as analysis: 'consider', never an instruction. Nothing is closed automatically."""
 from __future__ import annotations
@@ -34,8 +42,11 @@ FLIP_P = 0.58                   # how sure a fresh opposite read must be
 RAN_AWAY_REACH, RAN_AWAY_BACK = 0.6, 0.5
 GIVEBACK_PEAK_R, GIVEBACK_LEFT_R = 1.0, 0.25
 EMA_PEAK_R = 0.5
-EVERY = 300                     # seconds between runs
-MAX_READS = 6                   # fresh analyses per run (they fetch data)
+EVERY = 180                     # seconds between runs
+MAX_READS = 200                 # fresh analyses per run: every watched market (each is read once per new candle)
+NEWS_MID_MIN = 20               # warn this many minutes before a medium-impact event
+WEEKEND_WARN_H = 2              # warn this many hours before the Friday close
+FRIDAY_CLOSE_UTC = 21           # forex, metals, indices: the week ends around 21:00-22:00 UTC on Friday
 _last_run = 0.0
 
 TEXT = {
@@ -47,8 +58,14 @@ TEXT = {
                  "reversing; consider closing or moving the stop to breakeven"),
     "ema_break": ("close", "after being in profit, two {tf} candles closed on the wrong side of the 20 EMA - the short-term "
                   "trend is turning against the trade"),
-    "news_soon": (None, "high-impact news in {mins} min: {ccy} {event} - spreads widen and price can jump through stops and "
+    "news_soon": (None, "{impact}-impact news in {mins} min: {ccy} {event} - spreads widen and price can jump through stops and "
                   "entries; consider closing, moving the stop or cancelling until it's out"),
+    "tp_reached": (None, "{tpname} ({tpprice}, +{tpr:g}R) has been reached - time to protect the trade"),
+    "level_broken": ("close", "a {tf} candle closed at {close}, through the {lvlname} at {level} that this trade was built on"),
+    "trend_flipped": ("close", "the {tf} trend this trade relied on has flipped: the 20 EMA ({e20}) crossed "
+                      "{crossdir} the 50 EMA ({e50})"),
+    "weekend": (None, "the market closes for the weekend at {closeat} - price can open on Sunday night with a gap "
+                "straight past your stop or entry"),
     "read_flipped": (None, "Sigma's fresh read of {sym} {tf} now points the other way ({dir}, {p:.0%}) - the plan has changed"),
 }
 
@@ -67,11 +84,61 @@ def _ema(xs: list[float], n: int = 20) -> list[float | None]:
     return out
 
 
-def check(t: dict, bars, tf_closes: list[float] | None = None, fresh: dict | None = None) -> list[str]:
-    """Which rules a trade breaks now. `bars`: candles since the order was placed (high/low/close);
-    `tf_closes`: recent closed candles on the trade's own timeframe; `fresh`: a new Sigma read of the market."""
+def tp_ladder(t: dict) -> list[dict]:
+    """TP1..TPn at the analysis's R multiples, short of the trade's own final target (that one closes it)."""
+    from . import config
+    risk = abs(t["entry"] - (t.get("plan_sl") or t["sl"])) or 1e-12
+    reward = abs(t["tp"] - t["entry"]) / risk
+    return [{"name": f"TP{i}", "r": r, "price": t["entry"] + t["direction"] * r * risk}
+            for i, r in enumerate(sorted(config.TP_LEVELS), 1) if r < reward - 0.05]
+
+
+def thesis(a: dict | None, d: int) -> dict:
+    """What the signal behind a trade relied on, from its saved analysis: the level it leaned on (support
+    for a buy, resistance for a sell, or the swing that formed a divergence) and whether trend was a reason."""
+    if not a:
+        return {}
+    comps = a.get("components") or {}
+    ctx = ((a.get("features") or {}).get("context")) or {}
+    out: dict = {}
+    if comps.get("divergence", 0) * d > 0 and ctx.get("last_swing_low" if d > 0 else "last_swing_high"):
+        out["level"] = float(ctx["last_swing_low" if d > 0 else "last_swing_high"])
+        out["level_name"] = "swing " + ("low" if d > 0 else "high") + " that formed the divergence"
+    elif comps.get("levels", 0) * d > 0 and ctx.get("nearest_support" if d > 0 else "nearest_resistance"):
+        out["level"] = float(ctx["nearest_support" if d > 0 else "nearest_resistance"])
+        out["level_name"] = "support" if d > 0 else "resistance"
+    elif ctx.get("last_swing_low" if d > 0 else "last_swing_high"):
+        out["level"] = float(ctx["last_swing_low" if d > 0 else "last_swing_high"])
+        out["level_name"] = "last swing " + ("low" if d > 0 else "high")
+    out["trend"] = comps.get("trend", 0) * d > 0.3 or comps.get("htf_trend", 0) * d > 0.3
+    return out
+
+
+def check(t: dict, bars, tf_closes: list[float] | None = None, fresh: dict | None = None,
+          why: dict | None = None) -> list[str]:
+    """Which rules a trade breaks now, most important first. `bars`: candles since the order was placed
+    (high/low/close); `tf_closes`: recent closed candles on the trade's own timeframe; `fresh`: a new Sigma
+    read of the market; `why`: what the signal relied on (see thesis)."""
     d, entry, sl, tp = t["direction"], t["entry"], t["sl"], t["tp"]
     out: list[str] = []
+    why = why or {}
+    # the reasons behind the trade: checked on CLOSED candles of its timeframe, so a wick doesn't count
+    if tf_closes and why.get("level") is not None and t["status"] in ("open", "pending"):
+        since = t.get("_closes_since_open") or tf_closes[-1:]
+        if any((c < why["level"]) if d > 0 else (c > why["level"]) for c in since):
+            out.append("level_broken")
+    if tf_closes and why.get("trend") and len(tf_closes) >= 52 and t["status"] == "open":
+        e20, e50 = _ema(tf_closes)[-1], _ema(tf_closes, 50)[-1]
+        if e20 is not None and e50 is not None and ((d > 0 and e20 < e50) or (d < 0 and e20 > e50)):
+            p20, p50 = _ema(tf_closes[:-1])[-1], _ema(tf_closes[:-1], 50)[-1]
+            if p20 is not None and p50 is not None and not ((d > 0 and p20 < p50) or (d < 0 and p20 > p50)):
+                out.append("trend_flipped")          # only the moment it crosses, not a trend that was already against it
+    if bars is not None and len(bars) and t["status"] == "open":
+        hi, lo = bars["high"].max(), bars["low"].min()
+        best = hi if d > 0 else lo
+        reached = [x for x in tp_ladder(t) if (best - x["price"]) * d >= 0]
+        if reached:
+            out.append(f"tp_reached:{reached[-1]['name']}")
     if bars is not None and len(bars):
         hi, lo, last = bars["high"].max(), bars["low"].min(), float(bars["close"].iloc[-1])
         if t["status"] == "pending":
@@ -103,6 +170,23 @@ def check(t: dict, bars, tf_closes: list[float] | None = None, fresh: dict | Non
     return out
 
 
+def weekend_close(t: dict, now: float) -> float | None:
+    """The Friday close time if it is within WEEKEND_WARN_H hours (markets that stop for the weekend only)."""
+    from datetime import datetime, timedelta, timezone
+    from .symbols import resolve
+    try:
+        if resolve(t["symbol"]).asset_class in ("crypto", "synthetic", "basket"):
+            return None
+    except Exception:
+        return None
+    dt = datetime.fromtimestamp(now, timezone.utc)
+    if dt.weekday() != 4:
+        return None
+    close = datetime(dt.year, dt.month, dt.day, FRIDAY_CLOSE_UTC, tzinfo=timezone.utc)
+    left = (close - dt).total_seconds()
+    return close.timestamp() if 0 < left <= WEEKEND_WARN_H * 3600 else None
+
+
 def message(t: dict, reason: str, fresh: dict | None = None, peak: float = 0, now: float = 0,
             extra: str = "") -> tuple[str, str]:
     kind, text = TEXT[reason.split(":")[0]]
@@ -111,11 +195,22 @@ def message(t: dict, reason: str, fresh: dict | None = None, peak: float = 0, no
     order = t.get("order_type") or ("BUY" if t["direction"] > 0 else "SELL")
     p = (fresh or {}).get("p") or 0
     ev = (fresh or {}).get("event") or {}
+    info = (fresh or {}).get("info") or {}
     body = text.format(sl=t["sl"], tp=t["tp"], tf=t.get("timeframe") or "", sym=t["symbol"], peak=peak, now=now,
                        dir="BUY" if (fresh or {}).get("direction", 0) > 0 else "SELL", p=p,
-                       mins=max(0, int(ev.get("minutes") or 0)), ccy=ev.get("currency", ""), event=ev.get("title", ""))
+                       mins=max(0, int(ev.get("minutes") or 0)), ccy=ev.get("currency", ""), event=ev.get("title", ""),
+                       impact=(ev.get("impact") or "high").lower(), **{k: info.get(k, 0 if k == "tpr" else "") for k in (
+                           "tpname", "tpprice", "tpr", "close", "lvlname", "level", "e20", "e50", "crossdir", "closeat")})
     what = "cancelling the order" if kind == "cancel" else "closing the trade"
     title = f"Plan watch: {t['symbol']} {order} - consider {what}"
+    r = reason.split(":")[0]
+    if r == "tp_reached":
+        title = f"Plan watch: {t['symbol']} {order} - {info.get('tpname', 'TP')} reached, consider protecting the trade"
+    elif r == "weekend":
+        title = f"Plan watch: {t['symbol']} {order} - weekend close at {info.get('closeat', '')}, consider {what}"
+    elif r == "news_soon":
+        title = (f"Plan watch: {t['symbol']} {order} - {(ev.get('currency') or '') + ' '}news in "
+                 f"{max(0, int(ev.get('minutes') or 0))} min, consider {what}").replace("-  news", "- news")
     return title, (body[0].upper() + body[1:] + "." + (("\n\n" + extra) if extra else "")
                    + "\n\nAnalysis, not advice - your decision.")
 
@@ -185,6 +280,39 @@ def detail(t: dict, reason: str, bars, tf_df, fresh: dict | None = None, peak: f
                              f"If it closes {over} {_p(back)}, your {side} is back in control.")
             if now > 0:
                 lines.append(f"While it's {now:+.1f}R in profit, you can {be}.")
+        elif r == "tp_reached":
+            ladder = tp_ladder(t)
+            name = reason.split(":")[1] if ":" in reason else ladder[0]["name"]
+            i = next((k for k, x in enumerate(ladder) if x["name"] == name), 0)
+            x = ladder[i] if ladder else {"price": tp, "r": 1}
+            lines.append(f"What happened: price reached {name} at {_p(x['price'])} (+{x['r']:g}R) on the way to your "
+                         f"target {_p(tp)}.")
+            lock = (f"move the stop to {ladder[i - 1]['name']} ({_p(ladder[i - 1]['price'])}) to lock in "
+                    f"+{ladder[i - 1]['r']:g}R" if i > 0 else be)
+            lines.append(f"Your options: {lock}; or close part of the trade (for example half) here and let the rest run "
+                         f"to {_p(tp)}; or leave it as planned.")
+            nxt_tp = ladder[i + 1] if i + 1 < len(ladder) else {"name": "your target", "price": tp}
+            lines.append(f"What to watch: the next level is {nxt_tp['name']} at {_p(nxt_tp['price'])}. If {when} closes back "
+                         f"{under} {_p(x['price'])}, the push is fading - protecting the profit matters more than the target.")
+        elif r == "level_broken":
+            info = (fresh or {}).get("info") or {}
+            lines.append(f"What happened: this trade was based on the {info.get('lvlname', 'key level')} at {info.get('level', '')}. "
+                         f"A {tf} candle has closed at {info.get('close', '')}, on the wrong side of it, so that reason no longer holds.")
+            lines.append(f"What to watch: if {when} closes back {over} {info.get('level', '')}, it was a false break and the "
+                         f"trade can stay. If it doesn't, consider closing before the stop ({_p(sl)}) is hit.")
+        elif r == "trend_flipped":
+            info = (fresh or {}).get("info") or {}
+            lines.append(f"What happened: part of the reason for this {side} was the {tf} trend. The 20 EMA has now crossed "
+                         f"{info.get('crossdir', '')} the 50 EMA ({info.get('e20', '')} vs {info.get('e50', '')}).")
+            lines.append(f"What to watch: if {when} closes back {over} {info.get('e50', '')}, the trend may recover. "
+                         + (f"While it's {now:+.1f}R in profit, you can {be}." if now > 0 else
+                            "If it doesn't, consider closing - the trade has lost one of its main reasons."))
+        elif r == "weekend":
+            info = (fresh or {}).get("info") or {}
+            lines.append(f"Why it matters: nothing trades over the weekend, so news builds up and Sunday's first price can be "
+                         f"far from Friday's last - a stop at {_p(sl)} can be filled much worse than planned.")
+            lines.append(f"Your options: close before {info.get('closeat', 'the close')}" + (f" and keep {now:+.1f}R" if now > 0 else "")
+                         + (f", or {be}" if now > 0 else "") + ", or keep it and accept the gap risk.")
         elif r == "news_soon":
             ev = (fresh or {}).get("event") or {}
             at = f" at {_clock(ev['time'])}" if ev.get("time") else ""
@@ -214,6 +342,14 @@ def detail(t: dict, reason: str, bars, tf_df, fresh: dict | None = None, peak: f
             lines.append(f"What to watch: if {when} closes {under} {_p(swing)}, cancel. If it closes {over} {_p(back)}, the plan is back on.")
         elif r == "news_soon":
             lines.append("A waiting order can be filled by the news spike itself - consider cancelling until it's out.")
+        elif r == "level_broken":
+            info = (fresh or {}).get("info") or {}
+            lines.append(f"What happened: the order was built on the {info.get('lvlname', 'key level')} at {info.get('level', '')}, "
+                         f"and a {tf} candle has closed at {info.get('close', '')}, through it. Consider cancelling - "
+                         f"if it fills now, it fills against a broken level.")
+        elif r == "weekend":
+            lines.append("A waiting order can be filled by Sunday's opening gap at a worse price - consider cancelling and "
+                         "placing it again next week.")
     out = "\n\n".join(lines)          # the app shows alerts as markdown: one paragraph each, labels in bold
     for label in ("Where it stands:", "What happened:", "What to watch:", "Your options:", "Tighter option:", "Your order:"):
         out = out.replace(label, f"**{label}**")
@@ -331,19 +467,31 @@ def run_once(now: float | None = None, reads: int = MAX_READS) -> int:
             bars = _bars(t, now)
             tf_closes, tf_df = None, None
             try:
+                from .symbols import tf_seconds
                 tf_df = market.closed_candles(t["symbol"], t["timeframe"], 60)
-                if t["status"] == "open":
-                    tf_closes = [float(x) for x in tf_df["close"]]
+                tf_closes = [float(x) for x in tf_df["close"]]
+                since = t["opened_at"] if t["status"] == "open" else (t.get("placed_at") or t["opened_at"])
+                t["_closes_since_open"] = [float(c) for ts, c in zip(tf_df.index, tf_df["close"])
+                                           if ts.timestamp() + tf_seconds(t["timeframe"]) > since]
             except Exception:
                 tf_df = None
+            why = thesis(_signal_of(t), t["direction"])
+            if why.get("level") is not None and not ((why["level"] - t["sl"]) * t["direction"] > 0
+                                                     and (t["entry"] - why["level"]) * t["direction"] > 0):
+                why.pop("level")             # only a level between the stop and the entry can fail before the stop does
             fresh = _read(t["symbol"], t["timeframe"], budget)
-            new = [r for r in check(t, bars, tf_closes, fresh) if r not in seen]
+            new = [r for r in check(t, bars, tf_closes, fresh, why) if r not in seen]
             ev = news_soon(t, now)
             if ev and f"news_soon:{int(ev['time'])}" not in seen:
                 new.append(f"news_soon:{int(ev['time'])}")
                 fresh = {**(fresh or {}), "event": ev}
+            wk = weekend_close(t, now)
+            if wk and f"weekend:{int(wk)}" not in seen:
+                new.append(f"weekend:{int(wk)}")
             if not new:
                 continue
+            new.sort(key=lambda r: PRIORITY.get(r.split(":")[0], 50))
+            fresh = {**(fresh or {}), "info": _info(t, new[0], tf_closes, why, wk)}
             reason = new[0]                       # one message at a time - the most important comes first
             peak = nowr = 0.0
             if bars is not None and len(bars) and t["status"] == "open":
@@ -358,11 +506,50 @@ def run_once(now: float | None = None, reads: int = MAX_READS) -> int:
                 extra = ""
             title, body = message(t, reason, fresh, peak, nowr, extra)
             _tell(t, reason, title, body)
-            db.kv_set(f"planwatch:{t['id']}", seen + new)
+            told = [reason]
+            if reason.startswith("tp_reached:"):           # reaching TP2 also settles TP1
+                n = int(reason.split("TP")[-1])
+                told += [f"tp_reached:TP{i}" for i in range(1, n)]
+            db.kv_set(f"planwatch:{t['id']}", seen + [r for r in told if r not in seen])   # the rest go out next run
             sent += 1
         except Exception as e:
             log.warning("plan watch trade %s: %s", t.get("id"), e)
     return sent
+
+
+# the order warnings go out in when several are due: the plan failing first, opportunities to protect next
+PRIORITY = {"stop_broken": 0, "target_hit": 1, "level_broken": 2, "ran_away": 3, "news_soon": 4, "weekend": 5,
+            "giveback": 6, "trend_flipped": 7, "ema_break": 8, "tp_reached": 9, "read_flipped": 10}
+
+
+def _signal_of(t: dict) -> dict | None:
+    """The Sigma analysis behind a trade: its own for analysis trades, the copied one for practice trades."""
+    aid = t.get("sigma_ref") or (t["analysis_id"] if t.get("a_source") in ("chat", "live", None) and t["source"] != "practice" else None)
+    if not aid:
+        return None
+    try:
+        a = db.q1("SELECT components, features FROM analyses WHERE id=?", (aid,))
+        return db.decode(a) if a else None
+    except Exception:
+        return None
+
+
+def _info(t: dict, reason: str, tf_closes, why: dict, wk: float | None) -> dict:
+    r = reason.split(":")[0]
+    out: dict = {}
+    if r == "tp_reached":
+        x = next(x for x in tp_ladder(t) if x["name"] == reason.split(":")[1])
+        out.update(tpname=x["name"], tpprice=_p(x["price"]), tpr=x["r"])
+    if r == "level_broken" and why.get("level") is not None:
+        since = t.get("_closes_since_open") or (tf_closes or [])[-1:]
+        brk = [c for c in since if (c < why["level"] if t["direction"] > 0 else c > why["level"])]
+        out.update(close=_p(brk[-1]) if brk else "", lvlname=why.get("level_name", "level"), level=_p(why["level"]))
+    if r == "trend_flipped" and tf_closes:
+        out.update(e20=_p(_ema(tf_closes)[-1]), e50=_p(_ema(tf_closes, 50)[-1]),
+                   crossdir="below" if t["direction"] > 0 else "above")
+    if r == "weekend" and wk:
+        out.update(closeat=_clock(wk))
+    return out
 
 
 def maybe_run() -> int:
@@ -377,10 +564,11 @@ NEWS_MIN = 45              # warn this many minutes before a high-impact event
 
 
 def news_soon(t: dict, now: float) -> dict | None:
-    """The next high-impact event for this trade's market within NEWS_MIN minutes, if any."""
+    """The next event for this trade's market: high impact within NEWS_MIN minutes, medium within NEWS_MID_MIN."""
     from .analysis import sentiment
     try:
-        evs = [e for e in sentiment.ahead(t["symbol"], NEWS_MIN / 60, now, "high") if e["time"] >= now]
+        evs = [e for e in sentiment.ahead(t["symbol"], NEWS_MIN / 60, now, "medium") if e["time"] >= now
+               and ((e.get("impact") or "").lower() == "high" or e["time"] - now <= NEWS_MID_MIN * 60)]
     except Exception:
         return None
     return evs[0] if evs else None

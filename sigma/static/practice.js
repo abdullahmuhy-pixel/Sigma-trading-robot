@@ -6,7 +6,7 @@
   const f = (x, ref) => x == null ? '-' : (+x).toFixed(dp(ref || x));
   const R = x => x == null ? '-' : `${x > 0 ? '+' : ''}${(+x).toFixed(2)}R`;
   const ic = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
-  const WATCH = { stop_broken: 'price broke the stop level before filling', ran_away: 'price ran toward the target without filling and is turning back',
+  const WATCH = { tp_reached: 'a take-profit level was reached - protect the trade', level_broken: 'the level the trade was built on broke', trend_flipped: 'the trend the trade relied on flipped', weekend: 'the weekend close is near (gap risk)', stop_broken: 'price broke the stop level before filling', ran_away: 'price ran toward the target without filling and is turning back',
     target_hit: 'price reached the target without filling', giveback: 'the profit is being given back - momentum reversing',
     ema_break: 'candles closing against the 20 EMA - trend turning', read_flipped: "Sigma's fresh read now points the other way",
     news_soon: 'high-impact news was due for this market' };

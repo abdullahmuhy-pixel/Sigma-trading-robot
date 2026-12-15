@@ -31,16 +31,20 @@ def test_waiting_order_rules():
     assert planwatch.check(sell, bars([(1.1005, 1.0955, 1.0958), (1.0990, 1.0957, 1.0985)])) == ["ran_away"]
 
 
+def _no_tp(rs):
+    return [r for r in rs if not r.startswith("tp_reached")]
+
+
 def test_open_trade_rules():
     # up 1.3R (to 1.1039), now back to +0.1R -> giveback
-    assert planwatch.check(BUY_OPEN, bars([(1.1039, 1.0995, 1.1030), (1.1031, 1.1001, 1.1003)])) == ["giveback"]
+    assert _no_tp(planwatch.check(BUY_OPEN, bars([(1.1039, 1.0995, 1.1030), (1.1031, 1.1001, 1.1003)]))) == ["giveback"]
     # still holding +0.8R after a 1.3R peak: fine
-    assert planwatch.check(BUY_OPEN, bars([(1.1039, 1.0995, 1.1030), (1.1031, 1.1020, 1.1024)])) == []
+    assert _no_tp(planwatch.check(BUY_OPEN, bars([(1.1039, 1.0995, 1.1030), (1.1031, 1.1020, 1.1024)]))) == []
     # 0.6R up, then two H1 closes under a rising 20 EMA
     closes = [1.0950 + 0.0003 * i for i in range(30)] + [1.0990, 1.0985]
-    assert planwatch.check(BUY_OPEN, bars([(1.1018, 1.0998, 1.1010)]), closes) == ["ema_break"]
+    assert _no_tp(planwatch.check(BUY_OPEN, bars([(1.1018, 1.0998, 1.1010)]), closes)) == ["ema_break"]
     # never in profit: an EMA break alone doesn't count (the stop handles losers)
-    assert planwatch.check(BUY_OPEN, bars([(1.1005, 1.0990, 1.0995)]), closes) == []
+    assert _no_tp(planwatch.check(BUY_OPEN, bars([(1.1005, 1.0990, 1.0995)]), closes)) == []
 
 
 def test_fresh_read_flips():
@@ -255,3 +259,61 @@ def test_warnings_say_which_candle_to_watch_and_the_levels():
     assert "2,663.00 (+1.3R)" in g and "keep +0.1R" in g
     pend = planwatch.detail(BUY_LIMIT, "stop_broken", bars([(1.1001, 1.0955, 1.0958)]), df)
     assert "1.09550, through your stop" in pend
+
+
+def test_tp_milestones_reasons_news_and_weekend(monkeypatch):
+    from datetime import datetime, timezone
+    from sigma import config
+    monkeypatch.setattr(config, "TP_LEVELS", [1.0, 2.0, 3.0, 4.0])
+    # BUY at 1.1000, stop 1.0970 (30 pips = 1R), target 1.1090 (3R): TP1 1.1030 and TP2 1.1060 sit before it
+    t = {**BUY_OPEN, "tp": 1.1090}
+    assert [(x["name"], round(x["price"], 4)) for x in planwatch.tp_ladder(t)] == [("TP1", 1.103), ("TP2", 1.106)]
+    assert "tp_reached:TP1" in planwatch.check(t, bars([(1.1035, 1.1000, 1.1032)]))
+    assert "tp_reached:TP2" in planwatch.check(t, bars([(1.1061, 1.1000, 1.1050)]))
+    # the reasons behind the signal: a divergence buy leans on the swing low that formed it
+    a = {"components": {"divergence": 1.0, "trend": -0.5}, "features": {"context": {"last_swing_low": 1.0980, "nearest_support": 1.0950}}}
+    why = planwatch.thesis(a, 1)
+    assert why["level"] == 1.0980 and "divergence" in why["level_name"] and not why["trend"]
+    t2 = {**t, "_closes_since_open": [1.1010, 1.0975]}
+    assert "level_broken" in planwatch.check(t2, None, [1.1] * 30, None, why)
+    assert "level_broken" not in planwatch.check({**t2, "_closes_since_open": [1.1010, 1.0985]}, None, [1.1] * 30, None, why)
+    # a trend trade: the 20 EMA crossing under the 50 EMA on the latest candle
+    closes = [1.10 + 0.0004 * i for i in range(50)] + [1.12 - 0.0015 * i for i in range(1, 30)]
+    ups = [planwatch.check({**t, "_closes_since_open": closes[-1:]}, None, closes[:n], None, {"trend": True}) for n in range(52, len(closes) + 1)]
+    flips = [i for i, r in enumerate(ups) if "trend_flipped" in r]
+    assert len(flips) == 1                                     # once, at the cross
+    # weekend: Friday 20:00 UTC is an hour before the close; crypto never closes
+    fri = datetime(2026, 12, 18, 20, 0, tzinfo=timezone.utc).timestamp()
+    assert planwatch.weekend_close({"symbol": "XAUUSD"}, fri) == fri + 3600
+    assert planwatch.weekend_close({"symbol": "BTCUSD"}, fri) is None
+    assert planwatch.weekend_close({"symbol": "XAUUSD"}, fri - 86400) is None
+    # medium-impact news only inside 20 minutes, high-impact inside 45
+    from sigma.analysis import sentiment
+    now = 1_000_000.0
+    evs = [{"time": now + 30 * 60, "impact": "Medium", "currency": "USD", "title": "A"},
+           {"time": now + 40 * 60, "impact": "High", "currency": "USD", "title": "B"}]
+    monkeypatch.setattr(sentiment, "ahead", lambda *a, **k: evs)
+    assert planwatch.news_soon(t, now)["title"] == "B"
+    evs[0]["time"] = now + 15 * 60
+    assert planwatch.news_soon(t, now)["title"] == "A"
+
+
+def test_several_warnings_go_out_one_per_run_none_lost(monkeypatch):
+    _db()
+    from sigma import members, push
+    now = time.time()
+    aid = db.insert("analyses", {"created_at": now - 600, "symbol": "EURUSD", "timeframe": "H1", "source": "manual",
+                                 "price": 1.1000, "entry": 1.1000, "sl": 1.0970, "tp": 1.1090})
+    db.insert("trades", {"user_id": "m", "analysis_id": aid, "symbol": "EURUSD", "timeframe": "H1", "source": "practice",
+                         "origin": "user", "direction": 1, "entry": 1.1000, "sl": 1.0970, "tp": 1.1090, "opened_at": now - 600,
+                         "expires_at": now + 9e5, "status": "open", "order_type": "BUY", "demo": 1, "watch": 1})
+    monkeypatch.setattr(planwatch, "_bars", lambda t, now: bars([(1.1065, 1.0995, 1.1060), (1.1061, 1.1001, 1.1003)]))
+    monkeypatch.setattr(planwatch, "_read", lambda s, tf, b: None)
+    monkeypatch.setattr(planwatch.market, "closed_candles", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("offline")))
+    monkeypatch.setattr(planwatch, "news_soon", lambda t, now: None)
+    monkeypatch.setattr(planwatch, "weekend_close", lambda t, now: None)
+    sent = []
+    monkeypatch.setattr(push, "notify", lambda title, body, url, tag=None, kind=None: sent.append(title))
+    assert planwatch.run_once(now) == 1 and planwatch.run_once(now) == 1 and planwatch.run_once(now) == 0
+    assert "consider closing" in sent[0] and "TP2 reached" in sent[1]          # giveback first, then the milestone
+    assert planwatch._seen(1) == ["giveback", "tp_reached:TP2", "tp_reached:TP1"]
