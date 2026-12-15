@@ -271,6 +271,33 @@ def monitor_once() -> list[dict]:
     return closed
 
 
+def needs_lesson(a: dict, t: dict) -> bool:
+    """Every real signal, every trade you placed, and every trade from an analysis you asked for
+    (even when that setup didn't pass all of Sigma's checks). Background shadow trades are skipped."""
+    return bool(a.get("is_signal") or t.get("origin") == "user" or a.get("source") == "chat")
+
+
+LESSON_BACKFILL_DAYS = 30
+_lesson_tried: set = set()
+
+
+def backfill_lessons(limit: int = 4) -> int:
+    """Writes the lessons that are missing (an API hiccup, or trades closed before the rule above).
+    A few per run, newest first, so it never bursts the API."""
+    if not config.ANTHROPIC_API_KEY:
+        return 0
+    since = time.time() - LESSON_BACKFILL_DAYS * 86400
+    rows = db.q("SELECT t.* FROM trades t JOIN analyses a ON a.id=t.analysis_id "
+                "WHERE t.status IN ('won','lost','breakeven','expired') AND t.r_multiple IS NOT NULL "
+                "AND (t.lesson IS NULL OR t.lesson='') AND t.closed_at > ? "
+                "AND (a.is_signal=1 OR t.origin='user' OR a.source='chat') ORDER BY t.closed_at DESC LIMIT ?",
+                (since, limit + len(_lesson_tried)))
+    rows = [t for t in rows if t["id"] not in _lesson_tried][:limit]   # one try per trade per restart
+    _lesson_tried.update(t["id"] for t in rows)
+    _write_lessons(rows)
+    return len(rows)
+
+
 def _write_lessons(closed: list[dict]) -> None:
     """Short post-mortems for real signals (not shadow trades)."""
     if not config.ANTHROPIC_API_KEY:
@@ -278,14 +305,14 @@ def _write_lessons(closed: list[dict]) -> None:
     from . import agent
     for t in closed:
         a = db.q1("SELECT * FROM analyses WHERE id=?", (t["analysis_id"],))
-        if not a or not (a["is_signal"] or t.get("origin") == "user"):
+        if not a or not needs_lesson(a, t):
             continue
         try:
             lesson = agent.post_mortem(db.decode(a), t)
             if lesson:
                 db.update("trades", t["id"], {"lesson": lesson})
         except Exception as e:
-            log.debug("lesson failed: %s", e)
+            log.warning("lesson for trade %s failed: %s", t.get("id"), e)
 
 
 def open_positions() -> list[dict]:

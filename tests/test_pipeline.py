@@ -584,3 +584,25 @@ def test_weekly_outlook_and_overviews_never_open_paper_trades(offline):
     assert set(out) == {"M15", "H1", "H4", "D1"}
     assert db.q1("SELECT COUNT(*) n FROM trades WHERE symbol LIKE '%GBPUSD%'")["n"] == 0
     assert engine.analyze("EURUSD", "H4", source="chat")["trade_id"]          # a normal analysis still trades
+
+
+def test_every_trade_from_an_analysis_you_asked_for_gets_a_lesson(offline, monkeypatch):
+    """Only full signals used to get lessons: most trades from members' own analyses had none."""
+    from sigma import agent, config as cfg
+    monkeypatch.setattr(cfg, "ANTHROPIC_API_KEY", "x")
+    seen = []
+    monkeypatch.setattr(agent, "post_mortem", lambda a, t: seen.append(a["source"]) or "Lesson text.")
+    now = time.time()
+    ids = {}
+    for name, src, sig in (("chat", "chat", 0), ("signal", "live", 1), ("shadow", "live", 0)):
+        aid = db.insert("analyses", {"created_at": now, "symbol": "EURUSD", "timeframe": "H1", "source": src, "is_signal": sig,
+                                     "price": 1.1, "direction": 1, "entry": 1.1, "sl": 1.09, "tp": 1.12})
+        ids[name] = db.insert("trades", {"analysis_id": aid, "symbol": "EURUSD", "timeframe": "H1", "source": "live",
+                                         "origin": "robot", "direction": 1, "entry": 1.1, "sl": 1.09, "tp": 1.12,
+                                         "opened_at": now - 900, "closed_at": now - 60, "expires_at": now + 9e5,
+                                         "status": "lost", "r_multiple": -1.0, "demo": 1})
+    paper._lesson_tried.clear()
+    assert paper.backfill_lessons() == 2
+    got = {k: db.q1("SELECT lesson FROM trades WHERE id=?", (v,))["lesson"] for k, v in ids.items()}
+    assert got == {"chat": "Lesson text.", "signal": "Lesson text.", "shadow": None}
+    assert paper.backfill_lessons() == 0

@@ -637,8 +637,12 @@ def post_mortem(analysis: dict, trade: dict) -> str:
               "Step) are random-number driven with no news or fundamentals. Paper trades move the stop to "
               "the entry once they are +1R in profit.\n"
               f"Setup: {analysis['setup_key']}\nComponents: {json.dumps(analysis['components'])}\n"
-              f"Notes: {analysis.get('notes')}\nResult: {trade['status']} {trade['r_multiple']:+.2f}R, "
-              f"max favourable {trade.get('mfe_r', 0):.2f}R, max adverse {trade.get('mae_r', 0):.2f}R")
+              f"Notes: {analysis.get('notes')}\n"
+              + ("" if analysis.get("is_signal") else
+                 f"This was NOT a full signal (it failed: {analysis.get('blocked_reason') or 'the probability/expectancy bar'}); "
+                 "it was paper traded because the member asked for the analysis - say whether that warning was right.\n")
+              + f"Result: {trade['status']} {trade['r_multiple']:+.2f}R, "
+              f"max favourable {trade.get('mfe_r') or 0:.2f}R, max adverse {trade.get('mae_r') or 0:.2f}R")
     resp = _client().messages.create(model=config.CLAUDE_MODEL, max_tokens=450,
                                      messages=[{"role": "user", "content": prompt}])
     return "".join(b.text for b in resp.content if b.type == "text").strip()

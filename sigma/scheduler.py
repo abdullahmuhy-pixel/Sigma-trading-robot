@@ -87,6 +87,12 @@ def _monitor() -> None:
             from . import journal
             journal.grade_pending()
             try:
+                if time.time() - state.get("lessons_at", 0) > 600:     # missing lessons: a few every 10 minutes
+                    state["lessons_at"] = time.time()
+                    paper.backfill_lessons()
+            except Exception as e:
+                _err(f"lessons: {e}")
+            try:
                 from . import ideas
                 done = ideas.grade_once()
                 if done:
