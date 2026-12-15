@@ -63,9 +63,13 @@ def test_live_analysis_journal_trade_and_learning(offline):
     assert abs(abs(t["tp"] - t["entry"]) - config.REWARD_R * abs(t["entry"] - t["sl"])) < 1e-9
     # force the trade to have expired and resolve it
     db.update("trades", t["id"], {"opened_at": time.time() - 40 * 3600, "expires_at": time.time() - 3600})
+    learning._last_refit["t"] = 0
     closed = paper.monitor_once()
     assert len(closed) == 1 and closed[0]["status"] in ("won", "lost", "expired")
     assert learning.model().meta["n_live"] == 1          # model refitted on the result
+    # ...but not again for the next 6 hours (each refit downloads every closed trade - Supabase egress)
+    fitted = learning.model().meta["fitted_at"]
+    assert learning.maybe_refit() is None and learning.model().meta["fitted_at"] == fitted
 
 
 def test_chat_tools_offline(offline):
@@ -609,3 +613,18 @@ def test_every_trade_from_an_analysis_you_asked_for_gets_a_lesson(offline, monke
     got = {k: db.q1("SELECT lesson FROM trades WHERE id=?", (v,))["lesson"] for k, v in ids.items()}
     assert got == {"chat": "Lesson text.", "signal": "Lesson text.", "shadow": None}
     assert paper.backfill_lessons() == 0
+
+
+def test_order_stats_are_counted_in_the_database(offline):
+    from sigma import journal
+    now = time.time()
+    for st, ot, r in [("won", "BUY LIMIT", 1.9), ("lost", "SELL LIMIT", -1.0), ("missed", "BUY LIMIT", None),
+                      ("cancelled", "SELL STOP", None), ("won", "BUY", 1.9), ("open", "SELL", None)]:
+        db.insert("trades", {"symbol": "EURUSD", "timeframe": "H1", "source": "live", "origin": "robot", "direction": 1,
+                             "entry": 1.1, "sl": 1.09, "tp": 1.12, "opened_at": now, "expires_at": now, "status": st,
+                             "order_type": ot, "r_multiple": r})
+    journal._stats_cache.update(t=0, v=None)
+    s = journal.order_stats()
+    assert s["LIMIT"] == {"placed": 3, "filled": 2, "missed": 1, "cancelled": 0, "fill_rate": 2 / 3, "miss_rate": 1 / 3,
+                          "win_rate_when_filled": 0.5}
+    assert s["STOP"]["cancelled"] == 1 and s["MARKET"]["placed"] == 1 and s["MARKET"]["win_rate_when_filled"] == 1.0

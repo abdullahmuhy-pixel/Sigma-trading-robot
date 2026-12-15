@@ -223,7 +223,10 @@ def missed_or_cancelled(t: dict, bars: pd.DataFrame, now: float) -> dict:
 def monitor_once() -> list[dict]:
     """Resolve every open live trade that has hit SL/TP or expired."""
     activate_pending()
-    open_trades = db.q("SELECT * FROM trades WHERE status='open' AND source='live'")
+    # only the columns the monitor needs (no lesson / note text): this runs every minute over ~900 trades
+    open_trades = db.q("SELECT id, analysis_id, symbol, timeframe, source, direction, entry, sl, tp, opened_at, expires_at, "
+                       "status, origin, order_type, demo, risk_amount, user_id, setup_key, watch FROM trades "
+                       "WHERE status='open' AND source='live'")
     if not open_trades:
         return []
     groups: dict[tuple, list[dict]] = defaultdict(list)
@@ -266,7 +269,7 @@ def monitor_once() -> list[dict]:
         except Exception as e:
             log.debug("breakeven alerts: %s", e)
     if closed:
-        learning.refit_and_save()
+        learning.maybe_refit()
         _write_lessons(closed)
     return closed
 

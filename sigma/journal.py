@@ -107,24 +107,28 @@ def call_accuracy(signals_only: bool = False) -> dict:
                                      key=lambda kv: -(kv[1]["accuracy"] or 0))[:15])}
 
 
-def order_stats(cache_seconds: float = 60) -> dict:
-    """Fill and outcome statistics per order kind (MARKET / LIMIT / STOP) for the robot's live trades."""
+def order_stats(cache_seconds: float = 1800) -> dict:
+    """Fill and outcome statistics per order kind (MARKET / LIMIT / STOP) for the robot's live trades.
+    Counted inside the database and cached 30 minutes: it used to download every trade on every analysis
+    (11,000 rows x 1,650 calls - a large share of the Supabase egress that went over the free quota)."""
     if _stats_cache["v"] is not None and time.time() - _stats_cache["t"] < cache_seconds:
         return _stats_cache["v"]
-    rows = db.q("SELECT order_type, status, r_multiple FROM trades WHERE origin='robot' AND source='live'")
+    rows = db.q("SELECT CASE WHEN order_type LIKE '%LIMIT' THEN 'LIMIT' WHEN order_type LIKE '%STOP' THEN 'STOP' ELSE 'MARKET' END kind, "
+                "status, COUNT(*) n, SUM(CASE WHEN r_multiple > 0 THEN 1 ELSE 0 END) wins "
+                "FROM trades WHERE origin='robot' AND source='live' GROUP BY 1, 2")
     out = {}
     for kind in ("MARKET", "LIMIT", "STOP"):
-        rs = [r for r in rows if (r["order_type"] or "MARKET").split()[-1] in (kind,) or
-              (kind == "MARKET" and (r["order_type"] or "MARKET") in ("BUY", "SELL", "MARKET"))]
-        done = [r for r in rs if r["status"] not in ("open", "pending")]
-        filled = [r for r in done if r["status"] in ("won", "lost", "expired", "breakeven")]
-        missed = sum(1 for r in done if r["status"] == "missed")
-        cancelled = sum(1 for r in done if r["status"] == "cancelled")
-        out[kind] = {"placed": len(done), "filled": len(filled), "missed": missed, "cancelled": cancelled,
-                     "fill_rate": (len(filled) / len(done)) if done else None,
-                     "miss_rate": (missed / len(done)) if done else None,
-                     "win_rate_when_filled": (sum(1 for r in filled if (r["r_multiple"] or 0) > 0) / len(filled))
-                     if filled else None}
+        rs = [r for r in rows if r["kind"] == kind]
+        done = sum(int(r["n"]) for r in rs if r["status"] not in ("open", "pending"))
+        filled_rows = [r for r in rs if r["status"] in ("won", "lost", "expired", "breakeven")]
+        filled = sum(int(r["n"]) for r in filled_rows)
+        missed = sum(int(r["n"]) for r in rs if r["status"] == "missed")
+        cancelled = sum(int(r["n"]) for r in rs if r["status"] == "cancelled")
+        wins = sum(int(r["wins"] or 0) for r in filled_rows)
+        out[kind] = {"placed": done, "filled": filled, "missed": missed, "cancelled": cancelled,
+                     "fill_rate": (filled / done) if done else None,
+                     "miss_rate": (missed / done) if done else None,
+                     "win_rate_when_filled": (wins / filled) if filled else None}
     _stats_cache.update(t=time.time(), v=out)
     return out
 

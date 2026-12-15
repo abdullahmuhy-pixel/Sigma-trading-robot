@@ -272,8 +272,28 @@ def fit_calibration(raw_probs, y, w, iters: int = 500, lr: float = 0.5) -> list[
     return [float(a), float(c)]
 
 
+REFIT_EVERY = 6 * 3600    # retrain at most this often (it downloads every closed trade: ~5 MB each time)
+_last_refit = {"t": 0.0}
+
+
+def maybe_refit() -> Model | None:
+    """Called when paper trades close. Learning is deliberately slow (a few hundred new trades barely move it),
+    so retraining after EVERY close only cost Supabase egress - 1,700 full downloads put the account over quota."""
+    if time.time() - _last_refit["t"] < REFIT_EVERY:
+        return None
+    try:
+        saved = (db.kv_get("model") or {}).get("meta", {}).get("fitted_at") or 0
+        if time.time() - float(saved) < REFIT_EVERY and _last_refit["t"] == 0:
+            _last_refit["t"] = float(saved)          # just restarted: the saved model is recent enough
+            return None
+    except Exception:
+        pass
+    return refit_and_save()
+
+
 def refit_and_save() -> Model:
     global _model
+    _last_refit["t"] = time.time()
     _model = refit()
     db.kv_set("model", _model.to_json())
     history = db.kv_get("weight_history", [])
