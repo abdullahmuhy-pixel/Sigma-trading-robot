@@ -390,6 +390,34 @@ def review_trade(body: ReviewIn):
         raise HTTPException(400, str(e))
 
 
+class ChartReviewIn(BaseModel):
+    symbol: str
+    timeframe: str = "H1"
+    drawings: list = []
+
+
+@app.post("/api/chart/review")
+def chart_review(body: ChartReviewIn):
+    """Check my chart: Sigma reads your drawings against its own analysis (counts as one chart analysis)."""
+    from . import chart_review as cr, members, plans
+    if len(body.drawings) > 200:
+        raise HTTPException(400, "Too many drawings.")
+    if not cr.describe(body.drawings):
+        raise HTTPException(400, "Draw something first - a line, a zone or a position - then ask Sigma to check it.")
+    if members.is_member():
+        try:
+            plans.use("analysis")
+        except plans.PlanLimit as e:
+            raise _plan_limit(e)
+    try:
+        return cr.review(body.symbol, body.timeframe, body.drawings)
+    except cr.ReviewError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        log.warning("chart review: %s", e)
+        raise HTTPException(400, "Sigma couldn't check the chart right now - try again in a minute.")
+
+
 @app.get("/api/analyze")
 def analyze(symbol: str, timeframe: str = "H1", deep: bool = True):
     from . import plans
@@ -544,7 +572,7 @@ def admin_learning():
     """Owner: the model's state and the pullback trial."""
     m = learning.model()
     meta = m.meta or {}
-    return {"trial": learning.trial_stats(), "model": {
+    return {"trial": learning.trial_stats(), "test_factors": learning.factor_trial(), "model": {
         "version": meta.get("version"), "fitted_at": meta.get("fitted_at"), "trades": meta.get("n_live"),
         "effective_trades": meta.get("n_effective"), "calibration_slope": round((meta.get("calib") or [0, 0])[1], 2),
         "weights": m.weights()},

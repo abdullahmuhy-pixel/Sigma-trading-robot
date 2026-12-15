@@ -487,3 +487,54 @@ def trial_check() -> dict | None:
     except Exception:
         pass
     return s
+
+
+# ----------------------------------------------------------- test factors ---
+# New readings (Ichimoku, VWAP, volume) are measured on every analysis but have NO weight. This tracks how trades
+# did when each one clearly agreed vs disagreed with the trade, week by week. A factor earns a place in the model
+# only if it helps in most weeks (the Dec 2026 review: most factors that looked good overall flipped week to week).
+FACTOR_TRIAL_MIN = 100      # trades needed on each side, per week, to read that week
+
+
+def factor_trial(weeks: int = 4, now: float | None = None) -> dict:
+    now = now or time.time()
+    since = now - weeks * 7 * 86400
+    rows = db.q("SELECT t.direction, t.r_multiple, t.closed_at, a.test_factors FROM trades t JOIN analyses a ON a.id = t.analysis_id "
+                "WHERE t.origin = 'robot' AND t.user_id IS NULL AND t.status IN ('won','lost','breakeven','expired') "
+                "AND t.r_multiple IS NOT NULL AND a.test_factors IS NOT NULL AND t.closed_at >= ?", (since,))
+    from .analysis.technical import TEST_FACTORS
+    out = {}
+    for f in TEST_FACTORS:
+        wk = []
+        for k in range(weeks, 0, -1):
+            lo, hi = now - k * 7 * 86400, now - (k - 1) * 7 * 86400
+            agree, against, measured = [], [], 0
+            for r in rows:
+                if not (lo <= (r["closed_at"] or 0) < hi):
+                    continue
+                tf = r["test_factors"]
+                if isinstance(tf, str):
+                    try:
+                        import json as _j
+                        tf = _j.loads(tf)
+                    except Exception:
+                        tf = {}
+                v = (tf or {}).get(f)
+                if v is None:
+                    continue
+                measured += 1
+                v = float(v) * r["direction"]
+                if v >= 0.3:
+                    agree.append(float(r["r_multiple"]))
+                elif v <= -0.3:
+                    against.append(float(r["r_multiple"]))
+            ok = len(agree) >= FACTOR_TRIAL_MIN and len(against) >= FACTOR_TRIAL_MIN
+            wk.append({"measured": measured, "agree_n": len(agree), "against_n": len(against),
+                       "edge_r": round(sum(agree) / len(agree) - sum(against) / len(against), 3) if ok else None})
+        readable = [w for w in wk if w["edge_r"] is not None]
+        helps = sum(1 for w in readable if w["edge_r"] > 0.05)
+        verdict = ("not enough trades yet" if len(readable) < 3 else
+                   "helps in most weeks - worth adding" if helps >= 3 and helps >= len(readable) - 1 else
+                   "mixed - keep watching" if helps >= 2 else "does not help")
+        out[f] = {"weeks": wk, "verdict": verdict}
+    return out

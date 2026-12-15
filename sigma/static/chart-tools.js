@@ -612,6 +612,39 @@
     });
   }
 
+  // ------------------------------------------------------------------ check my chart
+  async function checkChart(btn) {
+    const list = drawings();
+    if (!T.sym) { window.toast('Wait for the chart to load, then tap Check'); return; }
+    if (!list.length) { window.toast('Draw something first - a line, a zone or a position - then tap Check'); return; }
+    let m = $('#ccm');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'ccm'; m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Check my chart');
+      m.innerHTML = '<div class="sheet"><div class="bar" style="display:flex;align-items:center;gap:8px"><b style="flex:1">Sigma checks your chart</b><button class="ghost" data-x aria-label="Close">✕</button></div><div id="ccm_body" class="ccmb"></div></div>';
+      document.body.appendChild(m);
+      m.addEventListener('click', async e => {
+        if (e.target === m || e.target.closest('[data-x]')) { m.classList.remove('on'); return; }
+        const a = e.target.closest('[data-alert]');
+        if (a) { a.disabled = true; await addAlert(+a.dataset.alert, a.dataset.why || 'From Check my chart'); a.textContent = 'Alert set ✓'; }
+      });
+    }
+    const body = $('#ccm_body'); m.classList.add('on');
+    body.innerHTML = `<p class="muted">Sigma is reading your ${list.length} drawing${list.length > 1 ? 's' : ''} on ${esc(bare(T.sym))} ${esc(T.tf)} against its own analysis…</p>`;
+    if (btn) btn.disabled = true;
+    try {
+      const tf = T.tf === 'W1' ? 'D1' : T.tf;
+      const d = await window.api('/api/chart/review', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ symbol: T.sym, timeframe: tf, drawings: list }) });
+      const V = { agrees: ['✓', 'ok', 'Agrees'], caution: ['!', 'warnc', 'Caution'], conflict: ['✕', 'bad', 'Conflicts'] };
+      const sg = d.sigma || {};
+      body.innerHTML = `<p>${esc(d.summary || '')}</p>
+        ${(d.points || []).map(p => { const v = V[p.verdict] || V.caution; return `<div class="ccp ${v[1]}"><b>${v[0]} ${v[2]}${p.drawing ? ` · drawing #${p.drawing}` : ''}</b><span>${esc(p.text)}</span></div>`; }).join('')}
+        ${(d.alerts || []).length ? `<h5 style="margin:12px 0 6px">Levels worth an alert</h5>${d.alerts.map(a => `<div class="cca"><span><b>${pfmt(a.price)}</b> ${esc(a.why)}</span><button class="ghost sm" data-alert="${a.price}" data-why="${esc(a.why)}">Alert me</button></div>`).join('')}` : ''}
+        <p class="muted small" style="margin-top:12px">Sigma's own read: ${esc(sg.side || '')} · entry ${pfmt(sg.entry)} · stop ${pfmt(sg.stop)} · target ${pfmt(sg.target)}${sg.support ? ` · support ${pfmt(sg.support)}` : ''}${sg.resistance ? ` · resistance ${pfmt(sg.resistance)}` : ''}.<br>Drawings are numbered in the order you drew them. Analysis, not advice - your decision.</p>`;
+    } catch (e) { body.innerHTML = `<p class="warn">${esc(e.message)}</p>`; }
+    if (btn) btn.disabled = false;
+  }
+
   // ------------------------------------------------------------------ toolbar
   function mount() {
     if ($('#ctools') || !$('#chartbox')) return false;
@@ -627,6 +660,7 @@
       <button class="ghost ctb" data-tool="text" title="Text note" aria-label="Text note">${ic('text')}</button>
       <button class="ghost ctb" data-tool="measure" title="Measure" aria-label="Measure">${ic('ruler')}</button>
       <button class="ghost ctb" id="ct_alert" title="Price alerts" aria-label="Price alerts">${ic('bell')}</button>
+      <button class="ghost ctb" id="ct_check" title="Check my chart: Sigma reads your drawings" aria-label="Check my chart">${ic('bulb')}<span>Check</span></button>
       <span class="ctsep"></span>
       <button class="ghost ctb ${T.magnet ? 'on' : ''}" id="ct_mag" title="Magnet: snap to candle prices" aria-label="Magnet">${ic('magnet')}</button>
       <button class="ghost ctb" id="ct_undo" title="Undo last drawing" aria-label="Undo">${ic('undo')}</button>
@@ -640,6 +674,7 @@
       if (b.id === 'ct_ind') return sheet();
       if (b.id === 'ct_type') return typeMenu(b);
       if (b.id === 'ct_alert') return alertSheet();
+      if (b.id === 'ct_check') return checkChart(b);
       if (b.id === 'ct_full') return full(!document.body.classList.contains('chfull'));
       if (b.id === 'ct_mag') { T.magnet = !T.magnet; store.set('pd_magnet', T.magnet); b.classList.toggle('on', T.magnet); return; }
       if (b.id === 'ct_undo') { const l = drawings(); l.pop(); saveDrawings(l); hidePick(); render(); hideMeasure(); return; }

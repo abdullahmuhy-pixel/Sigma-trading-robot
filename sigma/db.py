@@ -336,7 +336,9 @@ MIGRATIONS = [("analyses", "raw_probability", "REAL"), ("trades", "origin", "TEX
               # trade ideas: a chart screenshot in the 'idea-charts' storage bucket (<user id>/<file>)
               ("ideas", "image_path", "TEXT"),
               # social: counts shown on each idea
-              ("ideas", "comments", "INTEGER DEFAULT 0"), ("ideas", "reposts", "INTEGER DEFAULT 0")]
+              ("ideas", "comments", "INTEGER DEFAULT 0"), ("ideas", "reposts", "INTEGER DEFAULT 0"),
+              # test factors: measured on every analysis, NOT used by the model until they prove themselves
+              ("analyses", "test_factors", "TEXT")]
 
 
 def _migrate(execute_fn, pg: bool) -> None:

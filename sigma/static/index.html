@@ -526,6 +526,12 @@ button.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
 #ssm li .fl{font-size:18px;width:24px;text-align:center}#ssm .none{padding:18px;color:var(--dim);text-align:center}
 #ssm .grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);padding:10px 10px 4px}
 @media(max-width:560px){#ssm{padding:0;align-items:stretch}#ssm .sheet{width:100%;max-height:none;border-radius:0;border:0}}
+#ccm .sheet{width:min(520px,100%);max-height:min(680px,calc(100dvh - 60px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);overflow:hidden}
+#ccm .bar{padding:12px 14px;border-bottom:1px solid var(--line)}.ccmb{padding:12px 16px 16px;overflow:auto}.ccmb>p:first-child{margin-top:0;line-height:1.5}
+.ccp{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);border-left-width:4px;margin:8px 0}.ccp span{line-height:1.45;color:var(--text)}
+.ccp.ok{border-left-color:var(--up)}.ccp.ok b{color:var(--up)}.ccp.bad{border-left-color:var(--down)}.ccp.bad b{color:var(--down)}.ccp.warnc{border-left-color:var(--accent)}.ccp.warnc b{color:var(--accent)}
+.cca{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}.cca button{white-space:nowrap;flex:none}
+@media(max-width:560px){#ccm{padding:0;align-items:stretch}#ccm .sheet{width:100%;max-height:none;border-radius:0;border:0}}
 
 /* chart page: full-height chart, TradingView-style */
 #page-chart.on{display:block}
@@ -1462,6 +1468,7 @@ async function loadLearning(){const box=$('#adl_body');let d;try{d=await api('/a
   const top=Object.entries(m.weights||{}).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,6).map(([k,v])=>`${esc(k)} ${v>0?'+':''}${v.toFixed(2)}`).join(' · ');
   box.innerHTML=`<p class="small" style="margin-top:0"><b>Pullback-rule trial:</b> ${st}.</p>
     <p class="small">${t.trades} closed trial trades · win rate ${W(t.win_rate)} · average ${R(t.avg_r)} · last 3 weeks: ${t.weeks.map(w=>`${w.n} / ${R(w.avg_r)}`).join(' → ')}</p>
+    <p class="small"><b>Test factors</b> (measured, no weight yet): ${Object.entries(d.test_factors||{}).map(([k,v])=>`${esc(k)}: ${esc(v.verdict)} (${v.weeks.map(w=>w.edge_r==null?'·':(w.edge_r>0?'+':'')+w.edge_r.toFixed(2)).join(' ')})`).join(' · ')}</p>
     <p class="muted small">Model v${m.version||'?'} · ${m.trades||0} trades (${m.effective_trades||0} after merging near-duplicates) · calibration slope ${m.calibration_slope} · signal gates: ${W(d.gates.min_probability)} and ${R(d.gates.min_expectancy_r)} expected<br>Strongest weights: ${top}</p>`}
 // ---------------- owner: members (moderators, bans)
 let admShow='all',admT=null;

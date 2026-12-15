@@ -132,6 +132,7 @@ def evaluate(symbol: str, tf: str, df: pd.DataFrame, htf: pd.DataFrame | None = 
         "components": comps, "context": tech["context"], "notes": notes,
         "fundamental": fund, "news": news, "events": events, "crowd": crowd,
         "provider": df.attrs.get("provider"), "plan": order, "both_sides": both,
+        "test_factors": {k: (round(v, 3) if v is not None else None) for k, v in (tech.get("test_factors") or {}).items()},
         "take_profits": order["take_profits"], "_sides": sides,
     }
     res["entry_routes"] = plan.entry_routes(order, tech["price"], cost_in_price(inst, tech["price"]))
@@ -280,4 +281,5 @@ def record(res: dict, source: str) -> int:
                       "headlines": [h["title"] for h in ((res.get("news") or {}).get("headlines") or [])[:5]]}
                      if (res.get("is_signal") or source == "chat") and source != "backtest" else {}),
         "notes": res["notes"], "blocked_reason": res["blocked_reason"],
+        "test_factors": res.get("test_factors") or None,
     })

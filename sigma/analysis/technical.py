@@ -59,6 +59,44 @@ def structure_score(df: pd.DataFrame) -> tuple[float, str]:
     return _clip(s), label
 
 
+TEST_FACTORS = ["ichimoku", "vwap", "volume"]
+
+
+def test_factors(df: pd.DataFrame, atr: float) -> dict:
+    """Factors on trial (Dec 2026): measured and stored on every analysis but given NO weight - learning.factor_trial()
+    tracks whether they would have helped. Scores in [-1, 1], + = bullish; None when the data can't support one
+    (VWAP and volume need real traded volume - spot forex and metals feeds have none)."""
+    out: dict = {"ichimoku": None, "vwap": None, "volume": None}
+    h, l, c = df["high"], df["low"], df["close"]
+    if len(df) >= 80:
+        tenkan = (h.rolling(9).max() + l.rolling(9).min()) / 2
+        kijun = (h.rolling(26).max() + l.rolling(26).min()) / 2
+        span_a = ((tenkan + kijun) / 2).shift(26)
+        span_b = ((h.rolling(52).max() + l.rolling(52).min()) / 2).shift(26)
+        px, a_, b_ = float(c.iloc[-1]), float(span_a.iloc[-1]), float(span_b.iloc[-1])
+        if not (np.isnan(a_) or np.isnan(b_)):
+            top, bot = max(a_, b_), min(a_, b_)
+            cloud = 1.0 if px > top else -1.0 if px < bot else 0.0          # price vs the cloud
+            tk = float(np.sign(tenkan.iloc[-1] - kijun.iloc[-1]))           # tenkan/kijun cross
+            lag = float(np.sign(px - float(c.iloc[-27]))) if len(c) > 27 else 0.0   # chikou vs price 26 bars ago
+            out["ichimoku"] = _clip(0.5 * cloud + 0.3 * tk + 0.2 * lag)
+    vol = df["volume"] if "volume" in df else None
+    if vol is not None and len(df) >= 30 and float(vol.iloc[-30:].sum()) > 0 and float((vol.iloc[-30:] > 0).mean()) > 0.8:
+        day = df.index[-1].normalize()
+        today = df[df.index >= day]
+        if len(today) >= 3 and float(today["volume"].sum()) > 0 and atr:
+            tp = (today["high"] + today["low"] + today["close"]) / 3
+            vwap = float((tp * today["volume"]).sum() / today["volume"].sum())
+            out["vwap"] = _clip((float(c.iloc[-1]) - vwap) / atr)       # above the day's VWAP = buyers in control
+        last = df.iloc[-10:]
+        signed = (np.sign(last["close"] - last["open"]) * last["volume"]).sum()
+        tot = float(last["volume"].sum())
+        rel = float(last["volume"].iloc[-1]) / max(float(vol.iloc[-30:].mean()), 1e-12)
+        if tot > 0:
+            out["volume"] = _clip(float(signed) / tot * min(1.5, rel))   # who traded the volume, scaled by how busy it is
+    return out
+
+
 def analyze(df: pd.DataFrame, htf: pd.DataFrame | None = None) -> dict:
     """df: closed candles of the entry timeframe (>= 60 bars, ideally 300+)."""
     if len(df) < 60:
@@ -151,4 +189,5 @@ def analyze(df: pd.DataFrame, htf: pd.DataFrame | None = None) -> dict:
             "last_swing_low": lows[-1][1] if lows else None,
         },
         "notes": notes,
+        "test_factors": test_factors(df, a),
     }
