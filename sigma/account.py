@@ -87,8 +87,9 @@ def _rows() -> list[dict]:
             "JOIN analyses a ON a.id=t.analysis_id WHERE t.demo=1 AND t.id > ? ")
     if not members.is_member():
         return db.q(base + "AND t.user_id IS NULL ORDER BY t.opened_at DESC", (after,))
-    # a member's demo account holds only the paper trades they placed themselves (no robot trading)
-    rows = db.q(base + "AND t.user_id = ? AND t.origin = 'user' ORDER BY t.opened_at", (after, members.uid()))
+    # a member's demo account: the paper trades they placed, and the ones Sigma opened from their own analyses
+    rows = db.q(base + "AND t.user_id = ? AND (t.origin = 'user' OR a.source = 'chat') ORDER BY t.opened_at",
+                (after, members.uid()))
     # size every trade from the member's own balance at the moment it opened (compounding)
     closes = sorted((r for r in rows if r["r_multiple"] is not None and r["status"] not in ("open", "pending")),
                     key=lambda r: r["closed_at"] or 0)

@@ -18,7 +18,7 @@ def _rows(since: float) -> list[dict]:
     return db.q("SELECT t.symbol, t.timeframe, t.order_type, t.direction, t.opened_at, t.closed_at, t.r_multiple, t.status "
                 "FROM trades t JOIN analyses a ON a.id = t.analysis_id "
                 "WHERE t.origin = 'robot' AND t.source = 'live' AND t.user_id IS NULL AND a.is_signal = 1 "
-                "AND t.r_multiple IS NOT NULL AND t.status IN ('won','lost','expired','closed') AND t.closed_at >= ? "
+                "AND t.r_multiple IS NOT NULL AND t.status IN ('won','lost','expired') AND t.closed_at >= ? "
                 "ORDER BY t.closed_at", (since,))
 
 

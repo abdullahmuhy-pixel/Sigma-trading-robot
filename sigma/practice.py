@@ -184,10 +184,23 @@ def place(uid: str, data: dict) -> dict:
     return {**row, "rr": rr, "price": price}
 
 
+def _mine_or_analysis(uid: str, trade_id: int) -> dict:
+    """A practice trade of yours, or the paper trade Sigma opened from your own analysis."""
+    from . import members
+    t = db.q1("SELECT t.*, a.source a_source, a.sl plan_sl FROM trades t LEFT JOIN analyses a ON a.id=t.analysis_id WHERE t.id=?",
+              (trade_id,))
+    if t and t.get("a_source") == "chat" and t.get("origin") == "robot" and (
+            t.get("user_id") == uid or (t.get("user_id") is None and members.current() is None)):
+        return t
+    return _mine(uid, trade_id)
+
+
 def close(uid: str, trade_id: int) -> dict:
-    """Closes an open practice trade at the live price (spread charged), or cancels a pending order."""
-    from .engine import cost_in_price
-    t = _mine(uid, trade_id)
+    """Closes an open practice trade at the live price (spread charged), or cancels a pending order.
+    Also closes the paper trade Sigma opened from your own analysis: it is marked 'closed' (not won or
+    lost), so a hand-closed trade never teaches the robot or counts on its scorecard."""
+    t = _mine_or_analysis(uid, trade_id)
+    analysis = t.get("a_source") == "chat"
     now = time.time()
     if t["status"] == "pending":
         upd = {"status": "cancelled", "closed_at": now}
@@ -197,8 +210,8 @@ def close(uid: str, trade_id: int) -> dict:
         raise PracticeError("This trade is already closed.")
     px = _price(t["symbol"])
     r = result_r(t, px)
-    upd = {"status": "won" if r > 0 else "lost", "exit_price": px, "r_multiple": r, "closed_at": now,
-           "lesson": f"Closed by hand at {px:.5g}."}
+    upd = {"status": "closed" if analysis else ("won" if r > 0 else "lost"), "exit_price": px, "r_multiple": r,
+           "closed_at": now, "lesson": f"Closed by hand at {px:.5g}."}
     db.update("trades", trade_id, upd)
     return {**t, **upd}
 

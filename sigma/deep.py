@@ -146,6 +146,11 @@ def analyze(symbol: str, tf: str = "H1", source: str = "chat", progress=None, jo
                                                                                 "expected_r_if_closed_here")}}
                                 for t, tc in zip(main["take_profits"], c["tps"])]
         main["_sides"][best_d]["order"]["take_profits"] = main["take_profits"]
+        for d in (1, -1):   # the live re-check re-prices each side's targets: keep the deep odds that go with its P(win)
+            side = main["both_sides"]["buy" if d > 0 else "sell"]
+            side["take_profits"] = [{**t, **{k: v for k, v in tc.items() if k in ("p_reach", "p_reach_model", "history_hits",
+                                                                                   "expected_r_if_closed_here")}}
+                                    for t, tc in zip(side.get("take_profits") or cases[d]["tps"], cases[d]["tps"])]
     except Exception as e:
         log.debug("live re-check failed: %s", e)
     if journal and not main.get("market_closed"):

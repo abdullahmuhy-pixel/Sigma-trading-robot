@@ -253,7 +253,9 @@ def compact(res: dict) -> dict:
                           "expected_r_if_closed_here": _r(t["expected_r_if_closed_here"], 3),
                           "history_hits": t.get("history_hits"), "main": t["main"]} for t in res.get("take_profits", [])],
         "both_sides": {k: {**{kk: (_r(vv, 5) if isinstance(vv, float) else vv) for kk, vv in v.items() if kk != "take_profits"},
-                           "tp_odds": {t["name"]: _r(t["p_reach"], 3) for t in v.get("take_profits", [])}}
+                           "tp_odds": {t["name"]: _r(t["p_reach"], 3) for t in v.get("take_profits", [])},
+                           "tps": [{"name": t["name"], "price": _r(t["price"]), "r": t["r"], "p_reach": _r(t["p_reach"], 3)}
+                                   for t in v.get("take_profits", [])]}
                        for k, v in (res.get("both_sides") or {}).items()},
         "is_signal": res["is_signal"], "blocked_reason": res["blocked_reason"],
         "market_closed": res.get("market_closed", False),

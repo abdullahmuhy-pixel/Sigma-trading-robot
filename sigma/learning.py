@@ -149,7 +149,7 @@ def reset_model() -> None:
 def training_rows(before: float | None = None) -> list[dict]:
     sql = ("SELECT t.direction, t.r_multiple, t.source, t.closed_at, a.components, a.regime, a.raw_probability "
            "FROM trades t JOIN analyses a ON a.id = t.analysis_id "
-           "WHERE t.status != 'open' AND t.r_multiple IS NOT NULL AND t.origin = 'robot'")
+           "WHERE t.status NOT IN ('open','closed') AND t.r_multiple IS NOT NULL AND t.origin = 'robot'")
     params: list = []
     if before is not None:
         sql += " AND t.closed_at < ?"
@@ -233,7 +233,7 @@ def shrunk_expectancy(sum_r: float, n: int, k: float = 10.0, prior: float = 0.0)
 
 def setup_stats(signals_only: bool = True) -> dict[str, dict]:
     sql = ("SELECT t.setup_key, t.r_multiple, t.source FROM trades t "
-           "JOIN analyses a ON a.id = t.analysis_id WHERE t.status != 'open' AND t.r_multiple IS NOT NULL AND t.origin = 'robot'")
+           "JOIN analyses a ON a.id = t.analysis_id WHERE t.status NOT IN ('open','closed') AND t.r_multiple IS NOT NULL AND t.origin = 'robot'")
     if signals_only:
         sql += " AND a.is_signal = 1"
     agg: dict[str, dict] = defaultdict(lambda: {"n": 0, "wins": 0, "sum_r": 0.0})
@@ -261,7 +261,7 @@ def gated(setup_key: str, stats: dict | None = None) -> dict | None:
 
 def calibration(source: str | None = None, bins: int = 10) -> list[dict]:
     sql = ("SELECT a.probability p, t.r_multiple r FROM trades t JOIN analyses a ON a.id=t.analysis_id "
-           "WHERE t.status!='open' AND t.r_multiple IS NOT NULL AND t.origin='robot'")
+           "WHERE t.status NOT IN ('open','closed') AND t.r_multiple IS NOT NULL AND t.origin='robot'")
     params = []
     if source:
         sql += " AND t.source=?"
@@ -281,7 +281,7 @@ def calibration(source: str | None = None, bins: int = 10) -> list[dict]:
 def performance(source: str | None = "live", signals_only: bool = True, symbol: str | None = None,
                 timeframe: str | None = None, origin: str = "robot") -> dict:
     sql = ("SELECT t.*, a.probability FROM trades t JOIN analyses a ON a.id=t.analysis_id "
-           "WHERE t.status!='open' AND t.r_multiple IS NOT NULL AND t.origin=?")
+           "WHERE t.status NOT IN ('open','closed') AND t.r_multiple IS NOT NULL AND t.origin=?")
     params: list = [origin]
     if origin == "user":
         signals_only = False

@@ -210,3 +210,28 @@ def test_owner_profile_notifications_reach_the_owner_phones(monkeypatch):
         assert [s["endpoint"] for s in push.subscriptions()] == ["https://x/owner-phone"]
     with members.run_as({"id": "m", "owner": False}):
         assert [s["endpoint"] for s in push.subscriptions()] == ["https://x/member"]
+
+
+def test_paper_trade_from_your_analysis_can_be_closed_by_hand(monkeypatch):
+    """Closed by hand: counts in your demo balance, but never in the robot's learning or scorecard."""
+    _db()
+    from sigma import account, learning, members, practice
+    now = time.time()
+    with members.run_as({"id": "m", "owner": False, "plan": "free"}):
+        account.settings()                                                # the member's demo account starts now
+    aid = db.insert("analyses", {"created_at": now, "symbol": "XAUUSD", "timeframe": "H1", "source": "chat", "user_id": "m",
+                                 "price": 2650, "direction": 1, "entry": 2650, "sl": 2640, "tp": 2670, "is_signal": 1})
+    tid = db.insert("trades", {"user_id": "m", "analysis_id": aid, "symbol": "XAUUSD", "timeframe": "H1",
+                               "source": "live", "origin": "robot", "direction": 1, "entry": 2650, "sl": 2640,
+                               "tp": 2670, "opened_at": now, "expires_at": now + 9e5, "status": "open", "demo": 1})
+    monkeypatch.setattr(practice, "_price", lambda s: 2660.0)
+    with members.run_as({"id": "m", "owner": False, "plan": "free"}):
+        assert [r["id"] for r in account._rows()] == [tid]               # shows in the member's demo account
+        db.update("trades", tid, {"risk_amount": 100.0})
+        with pytest.raises(practice.PracticeError):
+            practice.close("other", tid)
+        t = practice.close("m", tid)
+    assert t["status"] == "closed" and 0.9 < t["r_multiple"] <= 1.0      # +1R less the spread
+    assert learning.training_rows() == [] and learning.setup_stats() == {}
+    with pytest.raises(practice.PracticeError):
+        practice.close("m", tid)                                          # already closed
