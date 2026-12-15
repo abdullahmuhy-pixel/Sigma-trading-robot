@@ -331,7 +331,7 @@ def _run_tool(name: str, args: dict) -> object:
         out = {}
         for tf in ("M15", "H1", "H4", "D1"):
             try:
-                r = engine.analyze(args["symbol"], tf, source="chat")
+                r = engine.analyze(args["symbol"], tf, source="chat", open_trade=False)   # an overview, not a trade
                 out[tf] = {k: v for k, v in compact(r).items() if k not in ("upcoming_events", "news", "fundamental")}
             except Exception as e:
                 out[tf] = {"error": str(e)}
@@ -341,7 +341,7 @@ def _run_tool(name: str, args: dict) -> object:
         from . import watchlist
         for s in args.get("symbols") or watchlist.get()["symbols"]:
             try:
-                r = engine.analyze(s, args["timeframe"], source="chat")
+                r = engine.analyze(s, args["timeframe"], source="chat", open_trade=False)   # a scan, not a trade
                 rows.append({"symbol": r["display"], "direction": "LONG" if r["direction"] > 0 else "SHORT",
                              "p_win": _r(r["probability"], 3), "expected_R": _r(r["expectancy"], 3),
                              "is_signal": r["is_signal"], "regime": r["regime"], "blocked": r["blocked_reason"],

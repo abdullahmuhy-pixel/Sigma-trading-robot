@@ -162,3 +162,51 @@ def test_news_ahead_and_warning(monkeypatch):
     assert planwatch.news_soon(t, now - 3600) is None                  # 90 min away: not yet
     title, body = planwatch.message(t, "news_soon:123", {"event": planwatch.news_soon(t, now)})
     assert "closing the trade" in title and "in 30 min: USD Non-Farm Payrolls" in body
+
+
+def test_paper_trade_from_your_own_analysis_can_be_watched(monkeypatch):
+    """Gold and Platinum members can switch plan watch on for the paper trade Sigma opened from their analysis."""
+    _db()
+    from sigma import ideas, members, plans, practice
+    now = time.time()
+
+    def trade(user):
+        aid = db.insert("analyses", {"created_at": now, "symbol": "XAUUSD", "timeframe": "H1", "source": "chat", "user_id": user,
+                                     "price": 2650, "direction": 1, "entry": 2650, "sl": 2640, "tp": 2670})
+        return db.insert("trades", {"user_id": user, "analysis_id": aid, "symbol": "XAUUSD", "timeframe": "H1",
+                                    "source": "robot", "origin": "robot", "direction": 1, "entry": 2650, "sl": 2640,
+                                    "tp": 2670, "opened_at": now, "expires_at": now + 9e5, "status": "open", "demo": 1})
+    mine, owners = trade("m"), trade(None)
+    with members.run_as({"id": "m", "owner": False, "plan": "free"}):
+        with pytest.raises(plans.PlanLimit):
+            practice.set_watch("m", mine, True)
+    with members.run_as({"id": "m", "owner": False, "plan": "gold"}):
+        assert practice.set_watch("m", mine, True)["watch"] is True
+        with pytest.raises(practice.PracticeError):
+            practice.set_watch("m", owners, True)                 # not theirs
+    with members.run_as({"id": "o", "owner": True, "plan": "platinum"}):
+        assert practice.set_watch("o", owners, True)["watch"] is True
+    monkeypatch.setattr(ideas, "profiles", lambda u: {x: {"plan": "gold", "role": "member"} for x in u})
+    assert {t["id"] for t in planwatch._allowed(planwatch.watched())} == {mine, owners}
+
+    monkeypatch.setattr(planwatch, "_bars", lambda t, now: bars([(2663, 2649, 2660), (2661, 2650.5, 2651)]))
+    monkeypatch.setattr(planwatch, "_read", lambda s, tf, b: None)
+    from sigma import push
+    sent = []
+    monkeypatch.setattr(push, "notify", lambda title, body, url, tag=None, kind=None: sent.append((members.uid(), url)))
+    planwatch.run_once(now)
+    assert sent and all(u == "/app/#paper" for _, u in sent)
+
+
+def test_owner_profile_notifications_reach_the_owner_phones(monkeypatch):
+    """The owner's phones are registered without a user id; a warning sent to the owner's profile must reach them."""
+    _db()
+    from sigma import members, push
+    db.insert("push_subs", {"endpoint": "https://x/owner-phone", "sub": '{"endpoint": "https://x/owner-phone"}', "created_at": 1})
+    db.insert("push_subs", {"endpoint": "https://x/member", "sub": '{"endpoint": "https://x/member"}', "user_id": "m", "created_at": 1})
+    db.kv_set("owner_uid", "boss")
+    push._owner_cache["t"] = 0
+    with members.run_as({"id": "boss", "owner": False}):
+        assert [s["endpoint"] for s in push.subscriptions()] == ["https://x/owner-phone"]
+    with members.run_as({"id": "m", "owner": False}):
+        assert [s["endpoint"] for s in push.subscriptions()] == ["https://x/member"]

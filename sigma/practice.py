@@ -100,8 +100,15 @@ def set_watch(uid: str, trade_id: int, on: bool) -> dict:
     """Switches plan watch on or off for one running practice trade. Raises plans.PlanLimit if the plan doesn't cover it."""
     from . import planwatch, plans
     t = db.q1("SELECT t.*, a.source a_source FROM trades t JOIN analyses a ON a.id=t.analysis_id WHERE t.id=?", (trade_id,))
-    if not t or t.get("user_id") != uid or t.get("a_source") != "manual":
+    from . import members
+    owner = members.current() is None          # the owner counts as the platform: their analyses carry no user id
+    mine_manual = t and t.get("a_source") == "manual" and t.get("user_id") == uid
+    # the paper trade Sigma opened from your own analysis (the owner's analyses are kept without a user id)
+    mine_analysis = t and t.get("a_source") == "chat" and (t.get("user_id") == uid or (t.get("user_id") is None and owner))
+    if not (mine_manual or mine_analysis):
         raise PracticeError("Trade not found.")
+    if mine_analysis:
+        t["sigma_ref"] = t.get("sigma_ref") or t["analysis_id"]      # it IS Sigma's plan: Gold covers it
     if t["status"] not in ("open", "pending"):
         raise PracticeError("This trade has finished.")
     if on:
@@ -433,8 +440,15 @@ def _full_breakdown() -> bool:
 def reflect(uid: str, trade_id: int, text: str) -> dict:
     """The member's own lesson from a finished trade (shown in their history; private)."""
     t = db.q1("SELECT t.*, a.source a_source FROM trades t JOIN analyses a ON a.id=t.analysis_id WHERE t.id=?", (trade_id,))
-    if not t or t.get("user_id") != uid or t.get("a_source") != "manual":
+    from . import members
+    owner = members.current() is None          # the owner counts as the platform: their analyses carry no user id
+    mine_manual = t and t.get("a_source") == "manual" and t.get("user_id") == uid
+    # the paper trade Sigma opened from your own analysis (the owner's analyses are kept without a user id)
+    mine_analysis = t and t.get("a_source") == "chat" and (t.get("user_id") == uid or (t.get("user_id") is None and owner))
+    if not (mine_manual or mine_analysis):
         raise PracticeError("Trade not found.")
+    if mine_analysis:
+        t["sigma_ref"] = t.get("sigma_ref") or t["analysis_id"]      # it IS Sigma's plan: Gold covers it
     if t["status"] in ("open", "pending"):
         raise PracticeError("Add what you learned once the trade has finished.")
     text = str(text or "").strip()[:500] or None

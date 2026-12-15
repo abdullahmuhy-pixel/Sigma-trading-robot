@@ -61,7 +61,12 @@ def publish(text: str) -> int:
 def run() -> dict:
     from . import agent
     db.kv_set("outlook_week", _week())          # mark first so a slow or failed run never double-posts
-    r = agent.chat(prompt(), session="outlook")
+    from . import engine
+    tok = engine.NO_TRADES.set(True)          # the outlook is a report: its analyses never open paper trades
+    try:
+        r = agent.chat(prompt(), session="outlook")
+    finally:
+        engine.NO_TRADES.reset(tok)
     text = (r.get("reply") or "").strip()
     if not text:
         raise RuntimeError("empty outlook")

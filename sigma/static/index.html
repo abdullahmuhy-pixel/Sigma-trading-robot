@@ -1884,6 +1884,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pclo
   if(!confirm(b.textContent==='Cancel'?'Cancel this order?':'Close this trade at the current market price?'))return;b.disabled=true;
   try{const t=await post(`/api/practice/${b.dataset.pclose}/close`,{});toast(t.status==='cancelled'?'Order cancelled':`Closed: ${t.r_multiple>0?'+':''}${(+t.r_multiple).toFixed(2)}R`);
     loadPaper();if(window.ChartTools)ChartTools.refreshTrades()}catch(err){toast(esc(err.message));b.disabled=false}});
+// plan watch for the paper trade Sigma opened from your own analysis (Gold and Platinum)
+function watchBtn(r){const on=!!r.watch;return `<button class="ghost sm${on?' on':''}" data-pwatch="${r.id}" aria-pressed="${on}" title="Sigma tells you if the price action turns against this trade">${on?'Watching':'Watch trade'}</button>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-pwatch]');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';b.disabled=true;
+  try{await post(`/api/practice/${b.dataset.pwatch}/watch`,{on});if(on)ensurePush&&ensurePush().catch(()=>{});
+    toast(on?"Sigma is watching this trade - you'll get a notification if the price action turns":'Plan watch switched off for this trade');loadPaper()}
+  catch(err){toast(esc(err.message));b.disabled=false}});
 async function loadPaper(){try{const a=await api('/api/account'),c=a.currency;
   $('#acctkpi').innerHTML=kv('Balance',money(a.balance,c))+kv('Equity (incl. open)',money(a.equity,c))+kv('Profit today',money(a.pnl.today,c),cls(a.pnl.today))
    +kv('This week',money(a.pnl.this_week,c),cls(a.pnl.this_week))+kv('This month',money(a.pnl.this_month,c),cls(a.pnl.this_month))
@@ -1894,8 +1900,8 @@ async function loadPaper(){try{const a=await api('/api/account'),c=a.currency;
   drawLine($('#eq'),a.equity_curve.map(e=>e.balance),'Balance curve appears after the first closed trade');
   const base=[['Opened',r=>fmtT(r.opened_at)],['Market',r=>esc(r.symbol)+' '+r.timeframe],['Order',r=>dirTxt(r.direction,r.order_type)],['Entry',r=>fx(r.entry)],['SL',r=>fx(r.sl)],['TP',r=>fx(r.tp)],['Risk',r=>money(r.risk_amount,c)]];
   $('#openpos').innerHTML=table([...base,['Now',r=>fx(r.current_price)],['P&L',r=>`<span class="${cls(r.unrealized_pnl)}">${money(r.unrealized_pnl,c)}</span>`],['Why',r=>r.source==='practice'||r.origin==='user'?'your trade':r.analysis_source==='chat'?'you analysed it':'robot signal'],
-    ['',r=>r.source==='practice'?`<button class="ghost sm" data-pclose="${r.id}">Close</button>`:'']],a.open,'No open positions.');
-  $('#pendpos').innerHTML=table([...base,['Fills by',r=>fmtT(r.fill_by)],['',r=>r.source==='practice'?`<button class="ghost sm" data-pclose="${r.id}">Cancel</button>`:'']],a.pending,'No pending orders.');
+    ['',r=>r.source==='practice'?`<button class="ghost sm" data-pclose="${r.id}">Close</button>`:r.analysis_source==='chat'?watchBtn(r):'']],a.open,'No open positions.');
+  $('#pendpos').innerHTML=table([...base,['Fills by',r=>fmtT(r.fill_by)],['',r=>r.source==='practice'?`<button class="ghost sm" data-pclose="${r.id}">Cancel</button>`:r.analysis_source==='chat'?watchBtn(r):'']],a.pending,'No pending orders.');
   $('#closedpos').innerHTML=table([['Closed',r=>fmtT(r.closed_at)],['Market',r=>esc(r.symbol)+' '+r.timeframe],['Order',r=>dirTxt(r.direction,r.order_type)],['Result',r=>esc(r.status)],['R',r=>`<span class="${cls(r.r_multiple)}">${fx(r.r_multiple,2)}</span>`],['P&L',r=>`<span class="${cls(r.pnl)}">${money(r.pnl,c)}</span>`],['Lesson',r=>esc(r.lesson||'')]],a.closed,'No closed trades yet.');
   const g=await api('/api/goals');
   $('#goal').innerHTML=g.error?`<p class="muted">${esc(g.error)} For example, tell the chat: "My account is 10 000 ZAR and I want 1 000 ZAR this week".</p>`:

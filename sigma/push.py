@@ -58,10 +58,26 @@ def unsubscribe(endpoint: str) -> None:
     db.execute("DELETE FROM push_subs WHERE endpoint=?", (endpoint,))
 
 
+_owner_cache = {"t": 0.0, "v": None}
+
+
+def _owner_uid() -> str | None:
+    if time.time() - _owner_cache["t"] > 600:
+        try:
+            _owner_cache["v"] = db.kv_get("owner_uid")
+        except Exception:
+            pass
+        _owner_cache["t"] = time.time()
+    return _owner_cache["v"]
+
+
 def subscriptions() -> list[dict]:
     out = []
     from . import members
     cond, params = members.mine("user_id")
+    m = members.uid()
+    if m and m == _owner_uid():                    # the owner's profile: also the phones registered as the owner
+        cond, params = "(user_id = ? OR user_id IS NULL)", (m,)
     for r in db.q(f"SELECT id, endpoint, sub, device, created_at FROM push_subs WHERE {cond}", params):
         s = r["sub"]
         r["sub"] = json.loads(s) if isinstance(s, str) else s

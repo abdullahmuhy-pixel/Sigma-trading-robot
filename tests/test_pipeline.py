@@ -569,3 +569,18 @@ def test_analyse_button_trades_even_after_the_scanner_traded_the_same_candle(off
     assert not again.get("trade_id")                                                    # tapping twice: still one
     scan2 = engine.analyze("EURUSD", "H1", source="live", open_trade=True)
     assert not scan2.get("trade_id")                                                    # the scanner still dedupes itself
+
+
+def test_weekly_outlook_and_overviews_never_open_paper_trades(offline):
+    """13 Dec: the Weekly Outlook analysed BTCUSD on D1 and H4 and opened a BUY and a SELL marked 'you analysed it'."""
+    from sigma import agent
+    tok = engine.NO_TRADES.set(True)
+    try:
+        r = engine.analyze("EURUSD", "D1", source="chat")
+    finally:
+        engine.NO_TRADES.reset(tok)
+    assert r["analysis_id"] and not r.get("trade_id")
+    out = agent._run_tool("multi_timeframe", {"symbol": "GBPUSD"})
+    assert set(out) == {"M15", "H1", "H4", "D1"}
+    assert db.q1("SELECT COUNT(*) n FROM trades WHERE symbol LIKE '%GBPUSD%'")["n"] == 0
+    assert engine.analyze("EURUSD", "H4", source="chat")["trade_id"]          # a normal analysis still trades

@@ -181,12 +181,14 @@ def why_not(plan: str, from_sigma: bool) -> str | None:
 def _allowed(rows: list[dict]) -> list[dict]:
     """Drops practice trades whose owner's plan no longer covers the watch (and switches it off)."""
     from . import ideas, plans
-    uids = [t["user_id"] for t in rows if t["source"] == "practice" and t.get("user_id")]
+    mine = lambda t: t["source"] == "practice" or (t.get("a_source") == "chat" and t.get("watch"))
+    uids = [t["user_id"] for t in rows if mine(t) and t.get("user_id")]
     profs = ideas.profiles(uids) if uids else {}
     out = []
     for t in rows:
-        p = profs.get(t.get("user_id")) if t["source"] == "practice" else None
-        if p is not None and need(plans.effective({"plan": p.get("plan"), "role": p.get("role")}), bool(t.get("sigma_ref"))):
+        p = profs.get(t.get("user_id")) if mine(t) else None
+        from_sigma = bool(t.get("sigma_ref")) or t.get("a_source") == "chat"
+        if p is not None and need(plans.effective({"plan": p.get("plan"), "role": p.get("role")}), from_sigma):
             db.execute("UPDATE trades SET watch = 0 WHERE id = ?", (t["id"],))
             continue
         out.append(t)
@@ -194,19 +196,22 @@ def _allowed(rows: list[dict]) -> list[dict]:
 
 
 def watched() -> list[dict]:
-    """Members' running practice trades, and Sigma's own running signals."""
-    return db.q("SELECT t.*, a.price placed_price, a.created_at placed_at, a.sl plan_sl, a.is_signal FROM trades t "
+    """Members' running practice trades, paper trades from their own analyses they asked to watch,
+    and Sigma's own running signals."""
+    return db.q("SELECT t.*, a.price placed_price, a.created_at placed_at, a.sl plan_sl, a.is_signal, a.source a_source FROM trades t "
                 "JOIN analyses a ON a.id = t.analysis_id WHERE t.status IN ('open','pending') AND ("
-                "(t.source = 'practice' AND t.watch = 1) OR (t.origin = 'robot' AND t.demo = 1 AND t.user_id IS NULL AND a.is_signal = 1))")
+                "(t.source = 'practice' AND t.watch = 1) OR (a.source = 'chat' AND t.watch = 1) "
+                "OR (t.origin = 'robot' AND t.demo = 1 AND t.user_id IS NULL AND a.is_signal = 1))")
 
 
 def _tell(t: dict, reason: str, title: str, body: str) -> None:
     from . import members, push
     now = time.time()
-    url = "/app/#paper" if t["source"] == "practice" else "/app/#markets"
+    personal = t["source"] == "practice" or t.get("a_source") == "chat"
+    url = "/app/#paper" if personal else "/app/#markets"
     row = {"created_at": now, "analysis_id": t["analysis_id"], "symbol": t["symbol"], "timeframe": t["timeframe"],
            "order_type": t.get("order_type"), "title": title, "body": body,
-           "kind": "watch" if t["source"] == "practice" else "update", "user_id": t.get("user_id")}
+           "kind": "watch" if personal else "update", "user_id": t.get("user_id")}
     db.insert("alerts", row)
     user = {"id": t["user_id"], "owner": False} if t.get("user_id") else None
     with members.run_as(user):

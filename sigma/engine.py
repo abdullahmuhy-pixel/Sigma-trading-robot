@@ -133,6 +133,12 @@ def evaluate(symbol: str, tf: str, df: pd.DataFrame, htf: pd.DataFrame | None = 
     return res
 
 
+import contextvars
+
+# Set while something analyses for a report rather than for a trade (the Weekly Outlook): no paper trades.
+NO_TRADES = contextvars.ContextVar("sigma_no_trades", default=False)
+
+
 def analyze(symbol: str, tf: str = "H1", source: str = "chat", journal: bool = True,
             open_trade: bool | None = None) -> dict:
     """Live analysis with fresh data from every source. Journals the analysis and,
@@ -179,6 +185,8 @@ def analyze(symbol: str, tf: str = "H1", source: str = "chat", journal: bool = T
         open_trade = False      # chat analysis is still shown and journalled, never traded
     if journal:
         res["analysis_id"] = record(res, source)
+        if NO_TRADES.get():
+            open_trade = False
         if res["analysis_id"] and (config.AUTO_PAPER_TRADE if open_trade is None else open_trade):
             from . import paper
             res["trade_id"] = paper.open_trade(res, source="live", entry_price=_live_entry(inst, res))

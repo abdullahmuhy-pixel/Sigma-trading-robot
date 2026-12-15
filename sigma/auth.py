@@ -89,6 +89,22 @@ def set_community_open(flag: bool) -> bool:
     return flag
 
 
+_owner_seen = {"id": None}
+
+
+def _remember_owner(uid: str) -> None:
+    """Remember which member profile is the owner's: the owner's own phones are registered as 'owner'
+    (no user id), and notifications for the owner's profile must reach them too."""
+    if _owner_seen["id"] == uid:
+        return
+    try:
+        if db.kv_get("owner_uid") != uid:
+            db.kv_set("owner_uid", uid)
+        _owner_seen["id"] = uid
+    except Exception as e:
+        log.debug("owner uid: %s", e)
+
+
 def describe(uid: str | None, email: str) -> dict | None:
     if not uid:
         return None
@@ -102,6 +118,8 @@ def describe(uid: str | None, email: str) -> dict | None:
             prof["role"] = "admin"
     except Exception as e:
         log.debug("profile lookup: %s", e)
+    if owner:
+        _remember_owner(uid)
     role = "admin" if owner else (prof or {}).get("role", "member")
     access = "full" if (owner or role in ("admin", "moderator") or community_open()) else "waitlist"
     return {"id": uid, "email": email, "owner": owner, "role": role, "access": access,
