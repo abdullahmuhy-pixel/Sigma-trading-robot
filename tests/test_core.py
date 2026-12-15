@@ -148,8 +148,10 @@ def test_breakeven_prior_means_zero_edge():
 
 
 def test_model_learns_which_component_works():
+    """Learning is deliberately slow (the prior is worth ~3000 trades), but a factor that keeps working
+    across many trades still earns its weight, and a useless one stays near zero."""
     rng = np.random.default_rng(0)
-    n = 3000
+    n = 30000
     X, y = [], []
     for _ in range(n):
         comps = {b: rng.uniform(-1, 1) for b in learning.BASE}
@@ -161,8 +163,24 @@ def test_model_learns_which_component_works():
     m = learning.Model()
     m.fit(np.array(X), np.array(y), np.ones(n), iters=1500)
     w = m.weights()
-    assert w["mean_reversion"] > 1.2
-    assert abs(w["trend"]) < 0.25  # prior 0.6 was pulled toward the truth (0)
+    assert w["mean_reversion"] > 0.8
+    assert abs(w["trend"]) < 0.2 and abs(w["momentum"]) < 0.1
+
+
+def test_one_noisy_week_cannot_rewrite_the_model():
+    """The old model (prior worth 10 trades) let one week of a few hundred trades flip its weights."""
+    rng = np.random.default_rng(1)
+    X, y = [], []
+    for _ in range(400):
+        comps = {b: rng.uniform(-1, 1) for b in learning.BASE}
+        d = rng.choice([-1, 1])
+        z = learning.prior_bias() + 3.0 * comps["momentum"] * d          # a pattern that only lasted a week
+        y.append(float(rng.random() < 1 / (1 + math.exp(-z))))
+        X.append(learning.featurize(comps, "ranging", d))
+    m = learning.Model()
+    m.fit(np.array(X), np.array(y), np.ones(400))
+    assert abs(m.weights()["momentum"]) < 0.4
+    assert m.weights()["htf_trend"] > 0.25 and m.weights()["chase"] < -0.4
 
 
 def test_shrinkage():
@@ -212,8 +230,8 @@ def test_evaluate_and_backtest_pipeline():
         assert gross - t["r_multiple"] < 0.5
     m = learning.model()
     assert m.meta["n_backtest"] == n_db
-    # random walk: no real edge, so calibration must learn to distrust the model
-    assert m.meta["calib"][1] < learning.CALIB_SLOPE0
+    # random walk: no real edge, so calibration must not stretch the model's confidence
+    assert m.meta["calib"][1] < 0.8
     assert rep["signals_second_half"]["trades"] < rep["signals"]["trades"] / 2
 
 
@@ -246,8 +264,17 @@ def test_balanced_evidence_is_not_a_signal():
     assert not r["is_signal"]
 
 
-def test_order_types_are_chosen_by_rule_and_mirror():
+def test_breakout_orders_are_off_by_default():
     from sigma import plan
+    assert config.BREAKOUT_ORDERS is False
+    base = {"ema20": 100.0, "nearest_support": None, "nearest_resistance": 100.4, "last_swing_low": None, "last_swing_high": None}
+    o = plan.order(1, 100.0, 1.0, base, {"trend": 0.6, "structure": 0.5, "mean_reversion": 0.0}, "trending")
+    assert not o["order_type"].endswith("STOP")
+
+
+def test_order_types_are_chosen_by_rule_and_mirror(monkeypatch):
+    from sigma import plan
+    monkeypatch.setattr(config, "BREAKOUT_ORDERS", True)
     atr = 1.0
     base = {"ema20": 100.0, "nearest_support": None, "nearest_resistance": None,
             "last_swing_low": None, "last_swing_high": None}

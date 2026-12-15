@@ -147,8 +147,13 @@ def build(days: int | None = None) -> bytes:
     out.append(Paragraph(clean(f"With a {config.REWARD_R:g}:1 target the break-even win rate is about {100 * be:.0f}% "
                                f"before costs; average R above 0 means the robot is profitable on these trades."), M))
 
+    if a["n"] < 100:
+        out.append(Paragraph(clean(f"Only {a['n']} trades: too few to judge the robot. A result this size can come from luck - "
+                                   f"treat it as a first look, not proof."), M))
+
     # 2. breakdowns
     out.append(Paragraph("2. Where it wins and where it loses", H2))
+    out.append(Paragraph(clean(f"* = fewer than {FEW} trades in that row: too few to draw a conclusion."), S))
     splits = [
         ("Market", lambda r: r["symbol"]), ("Timeframe", lambda r: r["timeframe"]),
         ("Order type", lambda r: r.get("order_type") or "?"),
@@ -164,7 +169,8 @@ def build(days: int | None = None) -> bytes:
         body = [[title, "Trades", "Win rate", "Avg R", "Net P&L", "Profit factor"]]
         for k, rs in sorted(g.items(), key=lambda kv: -len(kv[1]))[:25]:
             x = _stats(rs)
-            body.append([clean(k), x["n"], pct(x["win"]), r2(x["avg_r"]), money(x["net"]),
+            few = "*" if x["n"] < FEW else ""
+            body.append([clean(k), f"{x['n']}{few}", pct(x["win"]), r2(x["avg_r"]), money(x["net"]),
                          "-" if x["pf"] is None else f"{x['pf']:.2f}"])
         t = Table(body, colWidths=[70 * mm, 20 * mm, 22 * mm, 22 * mm, 35 * mm, 25 * mm], style=grid)
         out.append(KeepTogether([t, Spacer(1, 5)]))
@@ -179,9 +185,11 @@ def build(days: int | None = None) -> bytes:
         out.append(Table([["Closed", "Market", "Order", "Best (R)", "Result (R)"]] +
                          [[_when(r["closed_at"]), clean(f"{r['symbol']} {r['timeframe']}"), clean(r.get("order_type")),
                            r2(r.get("mfe_r")), r2(r["r_multiple"])] for r in gave[-30:]], style=grid))
-    # factors that pointed the wrong way
-    agree = defaultdict(lambda: [0, 0, 0, 0])     # factor -> [agreed&won, agreed&lost, against&won, against&lost]
-    for r in closed:
+    # factors: judged on ALL of Sigma's paper trades in the period (incl. background trades it didn't recommend);
+    # the demo account alone is far too small - 54 trades once labelled noise as "helps" / "misleads"
+    big = _all_robot_trades(days)
+    agree = defaultdict(lambda: [0, 0, 0, 0, 0.0, 0.0])   # [agreed&won, agreed&lost, against&won, against&lost, sumR agreed, sumR against]
+    for r in big:
         comps = r.get("components") if isinstance(r.get("components"), dict) else {}
         won = r["r_multiple"] > 0
         for f, v in comps.items():
@@ -189,23 +197,45 @@ def build(days: int | None = None) -> bytes:
                 v = float(v)
             except (TypeError, ValueError):
                 continue
-            if abs(v) < 0.15:
+            if abs(v) < 0.3:
                 continue
             with_trade = v * r["direction"] > 0
-            agree[f][(0 if with_trade else 2) + (0 if won else 1)] += 1
+            row = agree[f]
+            row[(0 if with_trade else 2) + (0 if won else 1)] += 1
+            row[4 if with_trade else 5] += r["r_multiple"]
     if agree:
-        body = [["Factor", "Agreed with trade: win rate (n)", "Against the trade: win rate (n)", "Reading"]]
-        for f, (aw, al, xw, xl) in sorted(agree.items()):
-            wa = aw / (aw + al) if aw + al else None
-            wx = xw / (xw + xl) if xw + xl else None
-            note = ""
-            if wa is not None and wx is not None and aw + al >= 5 and xw + xl >= 5:
-                note = ("helps" if wa > wx + 0.08 else "misleads" if wx > wa + 0.08 else "little effect")
-            body.append([clean(f), f"{pct(wa)} ({aw + al})", f"{pct(wx)} ({xw + xl})", note])
+        body = [["Factor", "Agreed: win rate, avg R (n)", "Against: win rate, avg R (n)", "Reading"]]
+        for f, (aw, al, xw, xl, sa, sx) in sorted(agree.items()):
+            na, nx = aw + al, xw + xl
+            ra = sa / na if na else None
+            rx = sx / nx if nx else None
+            if na < FACTOR_MIN or nx < FACTOR_MIN:
+                note = "too few trades"
+            else:
+                note = "helps" if ra > rx + 0.08 else "misleads" if rx > ra + 0.08 else "little effect"
+            body.append([clean(f), f"{pct(aw / na if na else None)}, {r2(ra)} ({na})", f"{pct(xw / nx if nx else None)}, {r2(rx)} ({nx})", note])
         out.append(Spacer(1, 4))
-        out.append(Paragraph("How often each factor was right: win rate when it agreed with the trade vs when it "
-                             "pointed the other way (only clear readings, |score| >= 0.15).", S))
-        out.append(Table(body, colWidths=[50 * mm, 55 * mm, 55 * mm, 35 * mm], style=grid))
+        out.append(Paragraph(clean(f"How each factor did across all {len(big)} of Sigma's paper trades in this period (including the "
+                                   f"background trades it did not recommend), when it clearly agreed with the trade vs pointed "
+                                   f"the other way (|score| >= 0.3). A reading needs {FACTOR_MIN}+ trades on each side; factors "
+                                   f"also change from week to week, so a single report is a guide, not a rule."), S))
+        out.append(Table(body, colWidths=[40 * mm, 58 * mm, 58 * mm, 35 * mm], style=grid))
+
+    # the trial
+    try:
+        from . import learning
+        tr = learning.trial_stats()
+        out.append(Paragraph("Trial: the pullback rule", H2))
+        state = ("passed and promoted - pullback setups are published as signals" if tr["promoted_at"] else
+                 f"running - needs {tr['needs']['trades']}+ closed trades averaging {tr['needs']['avg_r']:+.2f}R or better "
+                 f"and {tr['needs']['positive_weeks']} positive weeks out of the last 3")
+        wk = " / ".join(f"{w['n']} trades {r2(w['avg_r'])}" for w in tr["weeks"])
+        out.append(Paragraph(clean(f"Setups that trade WITH the higher timeframe on a pullback of the entry timeframe are held "
+                                   f"back as a trial until they prove themselves on new trades. Status: {state}. So far "
+                                   f"{tr['trades']} closed trial trades, win rate {pct(tr['win_rate'])}, average {r2(tr['avg_r'])}. "
+                                   f"Last three weeks (oldest first): {wk}."), P))
+    except Exception:
+        pass
 
     # 4. missed entries
     out.append(Paragraph("4. Missed entries", H2))
@@ -258,6 +288,27 @@ def build(days: int | None = None) -> bytes:
 
     doc.build(out, onFirstPage=footer, onLaterPages=footer)
     return buf.getvalue()
+
+
+FEW = 20             # rows with fewer trades are marked as too few to judge
+FACTOR_MIN = 100     # a factor reading needs this many trades on each side
+
+
+def _all_robot_trades(days: int | None) -> list[dict]:
+    cut = time.time() - days * 86400 if days else 0
+    rows = db.q("SELECT t.direction, t.r_multiple, a.components FROM trades t JOIN analyses a ON a.id=t.analysis_id "
+                "WHERE t.origin='robot' AND t.user_id IS NULL AND t.r_multiple IS NOT NULL "
+                "AND t.status IN ('won','lost','breakeven','expired') AND t.closed_at >= ?", (cut,))
+    out = []
+    for r in rows:
+        c = r.get("components")
+        if isinstance(c, str):
+            try:
+                c = json.loads(c)
+            except Exception:
+                c = {}
+        out.append({"direction": r["direction"], "r_multiple": r["r_multiple"], "components": c or {}})
+    return out
 
 
 def _avg(xs):

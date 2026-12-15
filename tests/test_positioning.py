@@ -96,16 +96,16 @@ def test_failure_backs_off(fresh, monkeypatch):
     assert len(calls) == 1
 
 
-def test_learned_weights_survive_new_factor():
-    old_features = [f for f in learning.FEATURES if not f.startswith("crowd")]
-    th = np.linspace(-1, 1, len(old_features))
-    m = learning.Model.from_json({"features": old_features, "theta": th.tolist(), "bias": 0.1,
+def test_an_older_model_design_starts_again_from_the_prior():
+    """Model v2 changed the factors and how they are learned: an old saved model is not reused (the next
+    refit relearns from all trades), so old drifted weights can't leak into the new design."""
+    old_features = [f for f in learning.BASE] + [f"{b}@trending" for b in learning.BASE]
+    m = learning.Model.from_json({"features": old_features, "theta": list(np.linspace(-1, 1, len(old_features))), "bias": 0.1,
                                   "meta": {"n_live": 50}})
     w = m.weights()
-    assert w["trend"] == pytest.approx(th[old_features.index("trend")], abs=1e-4)
-    assert w["news@ranging"] == pytest.approx(th[old_features.index("news@ranging")], abs=1e-4)
-    assert w["crowd"] == 0.3 and w["crowd@trending"] == 0.0                         # new factor starts at its prior
-    assert m.meta["n_live"] == 50 and m.bias == 0.1
+    assert w == {f: round(v, 4) for f, v in zip(learning.FEATURES, learning.prior_theta())}
+    same = learning.Model.from_json(learning.Model(meta={"version": learning.MODEL_VERSION, "n_live": 7}).to_json())
+    assert same.meta["n_live"] == 7
 
 
 def test_engine_uses_crowd(monkeypatch):
@@ -115,7 +115,8 @@ def test_engine_uses_crowd(monkeypatch):
     c = 1.1 + np.cumsum(np.random.default_rng(1).normal(0, 0.0005, 300))
     df = pd.DataFrame({"open": c, "high": c + 0.0004, "low": c - 0.0004, "close": c, "volume": 0.0}, index=idx)
     db.connect(os.path.join(tempfile.mkdtemp(), "e.db"))
-    learning._model = None
+    learning._model = learning.Model()
+    learning._model.theta[learning.FEATURES.index("crowd")] = 0.3        # once learning has given crowd a weight
     a = engine.evaluate("EURUSD", "M15", df)
     b = engine.evaluate("EURUSD", "M15", df, crowd={"score": -1.0, "notes": ["crowded long"]})
     assert b["components"]["crowd"] == -1.0 and "crowded long" in b["notes"]

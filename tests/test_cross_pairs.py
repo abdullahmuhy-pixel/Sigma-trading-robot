@@ -72,7 +72,7 @@ def test_one_time_setup(deriv):
     db.connect(os.path.join(tempfile.mkdtemp(), "s.db"))
     assert watchlist.apply_default_setup_once()
     w = watchlist.get()
-    assert w["timeframes"] == ["M15", "H1", "H4"] and w["enabled"]
+    assert w["timeframes"] == ["M15", "H1"] and w["enabled"]                   # H4 dropped (v3, Dec 2026 review)
     assert {"CHFJPY", "CADJPY", "EURJPY", "USDJPY", "XAUUSD", "XAGUSD"} <= set(w["symbols"])
     watchlist.set_timeframes(["H1"])                                         # your later edits are kept
     assert not watchlist.apply_default_setup_once() and watchlist.get()["timeframes"] == ["H1"]
@@ -85,4 +85,5 @@ def test_timeframe_fix_after_first_setup(deriv):
     watchlist.set_timeframes(["M5", "M15", "M30", "H1", "H4", "D1"])
     assert watchlist.apply_default_setup_once()
     w = watchlist.get()
-    assert w["timeframes"] == ["M15", "H1", "H4"] and w["symbols"] == ["EURUSD", "CHFJPY"]   # markets untouched
+    assert w["timeframes"] == ["M15", "H1"] and w["symbols"] == ["EURUSD", "CHFJPY"]   # markets untouched
+    assert w["m15_symbols"] == ["EURUSD"]                                      # M15 only on the liquid markets

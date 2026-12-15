@@ -539,6 +539,29 @@ def admin_role(body: RoleIn):
     return {"ok": True}
 
 
+@app.get("/api/admin/learning")
+def admin_learning():
+    """Owner: the model's state and the pullback trial."""
+    m = learning.model()
+    meta = m.meta or {}
+    return {"trial": learning.trial_stats(), "model": {
+        "version": meta.get("version"), "fitted_at": meta.get("fitted_at"), "trades": meta.get("n_live"),
+        "effective_trades": meta.get("n_effective"), "calibration_slope": round((meta.get("calib") or [0, 0])[1], 2),
+        "weights": m.weights()},
+        "gates": {"min_probability": config.MIN_PROBABILITY, "min_expectancy_r": config.MIN_EXPECTANCY_R}}
+
+
+@app.get("/api/admin/exit-replay")
+def admin_exit_replay():
+    return db.kv_get("exit_replay") or {"status": "not run"}
+
+
+@app.post("/api/admin/exit-replay")
+def admin_exit_replay_run():
+    from . import exit_replay
+    return {"started": exit_replay.start_once(force=True)}
+
+
 @app.get("/api/admin/members")
 def admin_members(q: str = "", show: str = "all"):
     """Owner: find members, see who is banned or on the staff."""

@@ -89,10 +89,17 @@ def evaluate(symbol: str, tf: str, df: pd.DataFrame, htf: pd.DataFrame | None = 
         g = learning.gated(key_d, stats)
         if g:
             block_d = f"setup switched off by learning ({g['n']} signals, {g['shrunk_expectancy']:+.2f}R)"
+        if not block_d and learning.is_chase(comps, d):
+            block_d = ("chasing: the entry timeframe is running with this trade but the higher timeframe is against it "
+                       "(this lost in every week of Sigma's record)")
         plan.add_take_profits(order_d, p_d, cost_d)
+        ok = p_d >= config.MIN_PROBABILITY and exp_d >= config.MIN_EXPECTANCY_R and not block_d
+        if ok and learning.is_pullback(comps, d) and not learning.trial_promoted():
+            block_d = learning.TRIAL_NOTE           # good enough to signal, but the pullback rule is still on trial
+            ok = False
         sides[d] = {"direction": d, "raw_p": raw_d, "p": p_d, "order": order_d, "expectancy": exp_d,
                     "cost_r": cost_d, "setup_key": key_d, "blocked": block_d,
-                    "qualifies": p_d >= config.MIN_PROBABILITY and exp_d >= config.MIN_EXPECTANCY_R and not block_d}
+                    "qualifies": ok}
     balanced = abs(sides[1]["raw_p"] - sides[-1]["raw_p"]) < 1e-6
     # a side that passes every check beats one that does not; then the better expected value wins
     best = max(sides.values(), key=lambda x: (x["qualifies"], round(x["expectancy"], 9)))
@@ -112,7 +119,7 @@ def evaluate(symbol: str, tf: str, df: pd.DataFrame, htf: pd.DataFrame | None = 
         "setup_type": x["order"]["setup_type"], "qualifies": x["qualifies"], "blocked": x["blocked"]}
         for d, x in sides.items()}
 
-    raw = sum(learning.PRIOR_BASE[k] * comps[k] for k in learning.PRIOR_BASE) / sum(learning.PRIOR_BASE.values())
+    raw = sum(learning.PRIOR_BASE[k] * comps[k] for k in learning.PRIOR_BASE) / (sum(abs(v) for v in learning.PRIOR_BASE.values()) or 1.0)
     notes = list(tech["notes"]) + list((fund or {}).get("notes", [])) + list((crowd or {}).get("notes", []))
     res = {
         "symbol": inst.name, "display": inst.display, "asset_class": inst.asset_class, "timeframe": tf,

@@ -28,7 +28,7 @@ SESSIONS = {
     "New York": {"tz": "America/New_York", "open": (8, 0),
                  "pairs": ["EURUSD", "GBPUSD", "USDJPY", "USDCAD", "XAUUSD", "USDZAR", "BTCUSD", "ETHUSD"]},
 }
-SCAN_TIMEFRAMES = ("M15", "H1")
+SCAN_TIMEFRAMES = ("H1", "M15")      # H1 first; M15 only on the most liquid markets
 WINDOW_MIN = 20          # a session scan may start up to this many minutes after the open
 
 
@@ -111,6 +111,10 @@ def scan(session: str, now: float | None = None, analyze=None) -> dict:
         if engine.is_closed_now(sym):
             continue
         for tf in SCAN_TIMEFRAMES:
+            if tf == "M15":
+                from .watchlist import LIQUID_M15
+                if sym not in LIQUID_M15:
+                    continue
             try:
                 r = analyze(sym, tf)
             except Exception as e:

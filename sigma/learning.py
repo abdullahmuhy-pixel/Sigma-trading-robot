@@ -24,17 +24,43 @@ from . import config, db
 
 BASE = ["trend", "htf_trend", "momentum", "structure", "mean_reversion",
         "levels", "pattern", "divergence", "fundamental", "news", "crowd"]
-FEATURES = BASE + [f"{b}@trending" for b in BASE] + [f"{b}@ranging" for b in BASE]
+# Two combined readings, from 14,000 paper trades (Nov-Dec 2026): trading WITH the higher timeframe on a
+# pullback of the entry timeframe was the one setup that held up; chasing the entry timeframe AGAINST the
+# higher one lost in every week.
+COMBOS = ["pullback", "chase"]
+FEATURES = BASE + COMBOS
 
-PRIOR_BASE = {"trend": 0.6, "htf_trend": 0.6, "momentum": 0.4, "structure": 0.5,
-              "mean_reversion": 0.3, "levels": 0.4, "pattern": 0.2, "divergence": 0.2,
-              "fundamental": 0.4, "news": 0.25, "crowd": 0.3}
-PRIOR_REGIME = {"trend@trending": 0.3, "htf_trend@trending": 0.2, "mean_reversion@trending": -0.3,
-                "mean_reversion@ranging": 0.4, "levels@ranging": 0.3, "trend@ranging": -0.3,
-                "divergence@ranging": 0.2}
-PRIOR_STRENGTH = 10.0      # the prior is worth about this many trades
-LIVE_WEIGHT = 3.0          # a live paper trade counts this much more than a backtest one
-BACKTEST_WEIGHT = 0.3      # backtest trades overlap heavily, so each counts for less
+# Starting beliefs = what held in every period of that study (the rest start neutral and must earn a weight).
+# The old prior (trend 0.6, structure 0.5, momentum 0.4...) was wrong: entry-timeframe trend and structure
+# predicted LOSSES out of sample.
+PRIOR_BASE = {"trend": -0.15, "htf_trend": 0.35, "momentum": 0.0, "structure": -0.1,
+              "mean_reversion": 0.0, "levels": 0.0, "pattern": 0.0, "divergence": 0.0,
+              "fundamental": 0.0, "news": 0.0, "crowd": 0.0}
+PRIOR_COMBO = {"pullback": 0.4, "chase": -0.5}
+PRIOR_REGIME: dict = {}    # regime-specific weights were noise out of sample - removed
+# Learning speed. 10 let a single week rewrite the model, and week-to-week patterns reversed. In a walk-forward
+# test on 14,000 paper trades, 1000 kept the model predictive on every unseen week while still letting a factor
+# that keeps working earn about half its true weight within ~30,000 trades.
+PRIOR_STRENGTH = 1000.0
+LIVE_WEIGHT = 1.0          # live paper trades count fully
+BACKTEST_WEIGHT = 0.1      # backtest trades overlap heavily, so each counts for less
+CHASE_VETO = 0.6           # block a trade when the entry-timeframe trend is this strong WITH it while the higher one is against
+
+
+def combos(s: dict) -> dict:
+    """s: direction-aligned scores (+ = with the trade)."""
+    htf, tr = s.get("htf_trend", 0.0), s.get("trend", 0.0)
+    return {"pullback": max(htf, 0.0) * (1.0 if tr <= 0 else 0.0),
+            "chase": max(tr, 0.0) * (1.0 if htf < 0 else 0.0)}
+
+
+def is_pullback(components: dict, direction: int) -> bool:
+    """With the higher timeframe (>= 0.3) while the entry timeframe has pulled back (trend <= 0)."""
+    return float(components.get("htf_trend", 0) or 0) * direction >= 0.3 and float(components.get("trend", 0) or 0) * direction <= 0
+
+
+def is_chase(components: dict, direction: int) -> bool:
+    return float(components.get("trend", 0) or 0) * direction >= CHASE_VETO and float(components.get("htf_trend", 0) or 0) * direction <= -0.3
 
 
 def breakeven_prob(reward_r: float = None) -> float:
@@ -45,7 +71,7 @@ def breakeven_prob(reward_r: float = None) -> float:
 def prior_theta() -> np.ndarray:
     th = np.zeros(len(FEATURES))
     for i, f in enumerate(FEATURES):
-        th[i] = PRIOR_BASE.get(f, PRIOR_REGIME.get(f, 0.0))
+        th[i] = PRIOR_BASE.get(f, PRIOR_COMBO.get(f, PRIOR_REGIME.get(f, 0.0)))
     return th
 
 
@@ -55,10 +81,9 @@ def prior_bias() -> float:
 
 
 def featurize(components: dict, regime: str, direction: int) -> np.ndarray:
-    s = np.array([float(components.get(b, 0.0) or 0.0) for b in BASE]) * direction
-    t = s if regime == "trending" else np.zeros_like(s)
-    r = s if regime == "ranging" else np.zeros_like(s)
-    return np.concatenate([s, t, r])
+    s = {b: float(components.get(b, 0.0) or 0.0) * direction for b in BASE}
+    c = combos(s)
+    return np.array([s[b] for b in BASE] + [c[k] for k in COMBOS])
 
 
 def sigmoid(z):
@@ -99,9 +124,11 @@ class Model:
         if len(y) == 0:
             return
         th0, b0 = prior_theta(), prior_bias()
-        th, b = self.theta.copy(), self.bias
+        th, b = th0.copy(), b0                   # always from the prior: a refit never builds on an old fit's drift
         W = w.sum()
         lam = PRIOR_STRENGTH / max(W, 1.0)
+        lr = min(lr, 0.9 / (2 * lam + 1.0))     # keep gradient steps stable when the prior is much heavier than the data
+        iters = int(iters * max(1.0, 0.5 / lr))
         for _ in range(iters):
             p = sigmoid(b + X @ th)
             g = (p - y) * w
@@ -118,15 +145,9 @@ class Model:
     def from_json(cls, js: dict | None) -> "Model":
         if not js:
             return cls()
-        old = js.get("features")
-        if old == FEATURES:
+        if js.get("features") == FEATURES and (js.get("meta") or {}).get("version") == MODEL_VERSION:
             return cls(js["theta"], js["bias"], js["meta"])
-        if old and len(old) == len(js.get("theta", [])):
-            # new factors were added: keep every learned weight, new ones start at their prior
-            learned = dict(zip(old, js["theta"]))
-            th = [learned.get(f, p) for f, p in zip(FEATURES, prior_theta())]
-            return cls(th, js["bias"], js["meta"])
-        return cls()
+        return cls()             # an older model design: start from the prior until the next refit
 
 
 _model: Model | None = None
@@ -147,7 +168,8 @@ def reset_model() -> None:
 
 # --------------------------------------------------------------- dataset ---
 def training_rows(before: float | None = None) -> list[dict]:
-    sql = ("SELECT t.direction, t.r_multiple, t.source, t.closed_at, a.components, a.regime, a.raw_probability "
+    sql = ("SELECT t.direction, t.r_multiple, t.source, t.closed_at, t.opened_at, t.symbol, t.timeframe, "
+           "a.components, a.regime, a.raw_probability "
            "FROM trades t JOIN analyses a ON a.id = t.analysis_id "
            "WHERE t.status NOT IN ('open','closed') AND t.r_multiple IS NOT NULL AND t.origin = 'robot'")
     params: list = []
@@ -155,6 +177,28 @@ def training_rows(before: float | None = None) -> list[dict]:
         sql += " AND t.closed_at < ?"
         params.append(before)
     return [db.decode(r) for r in db.q(sql, params)]
+
+
+DEDUPE_HOURS = 4
+
+
+def dedupe_weights(rows: list[dict]) -> np.ndarray:
+    """The scanner re-reads the same market every candle, so one move often produces many near-identical trades.
+    Each cluster (same market, timeframe, side, 4-hour window and rounded readings) counts as ONE trade, so a
+    single busy move can't outvote everything else."""
+    def key(r):
+        comps = r.get("components") or {}
+        return (r.get("symbol"), r.get("timeframe"), r.get("direction"), int((r.get("opened_at") or r.get("closed_at") or 0) // (DEDUPE_HOURS * 3600)),
+                tuple(round(float(comps.get(b, 0) or 0), 1) for b in BASE))
+    keys = [key(r) for r in rows]
+    count: dict = defaultdict(int)
+    for k in keys:
+        count[k] += 1
+    return np.array([1.0 / count[k] for k in keys])
+
+
+MODEL_VERSION = 2      # 2: stable factors + combos, slow learning, de-duplicated trades, out-of-sample calibration
+CALIB_HOLDOUT = 0.3    # the newest 30% of trades judge the calibration; the model behind it never saw them
 
 
 def refit(before: float | None = None, source_filter: str | None = None,
@@ -165,20 +209,33 @@ def refit(before: float | None = None, source_filter: str | None = None,
         rows = [r for r in rows if r["source"] == source_filter]
     m = Model()
     if rows:
+        rows = sorted(rows, key=lambda r: r.get("closed_at") or 0)
         X = np.array([featurize(r["components"], r["regime"], r["direction"]) for r in rows])
         y = np.array([1.0 if r["r_multiple"] > 0 else 0.0 for r in rows])
-        w = np.array([LIVE_WEIGHT if r["source"] == "live" else BACKTEST_WEIGHT for r in rows])
+        w = np.array([LIVE_WEIGHT if r["source"] == "live" else BACKTEST_WEIGHT for r in rows]) * dedupe_weights(rows)
         m.fit(X, y, w)
         wins = [r["r_multiple"] for r in rows if r["r_multiple"] > 0]
         losses = [r["r_multiple"] for r in rows if r["r_multiple"] <= 0]
         k = 20  # shrink average win/loss toward defaults until there is enough data
         m.meta["avg_win_r"] = (sum(wins) + k * config.REWARD_R * 0.95) / (len(wins) + k)
         m.meta["avg_loss_r"] = (sum(losses) + k * -1.0) / (len(losses) + k)
-        m.meta["calib"] = fit_calibration(
-            [r.get("raw_probability") for r in rows], y, w)
+        # Honest calibration: fit a model on the OLDER trades only, score the newer ones it never saw, and
+        # learn from those how far its probabilities can be trusted. (It used to reuse the probabilities that
+        # older models had stored - they ranked trades backwards, the slope hit 0 and every trade became 27%.)
+        cut = int(len(rows) * (1 - CALIB_HOLDOUT))
+        if cut >= 30 and len(rows) - cut >= 30:
+            early = Model()
+            early.fit(X[:cut], y[:cut], w[:cut])
+            scores = [early.prob(r["components"], r["regime"], r["direction"]) for r in rows[cut:]]
+            m.meta["calib"] = fit_calibration(scores, y[cut:], w[cut:])
+            m.meta["calib_n"] = len(rows) - cut
+        else:
+            m.meta["calib"] = calib_prior()
         m.meta["n_live"] = sum(1 for r in rows if r["source"] == "live")
         m.meta["n_backtest"] = sum(1 for r in rows if r["source"] == "backtest")
+        m.meta["n_effective"] = round(float(w.sum()), 1)
     m.meta["fitted_at"] = time.time()
+    m.meta["version"] = MODEL_VERSION
     return m
 
 
@@ -356,3 +413,77 @@ def direction_balance(source: str = "live", last: int = 200) -> dict:
                    "One-sided signals. Compare with markets_trending_up_share: if markets were trending the same "
                    "way, this is the market, not a bias.")
     return out
+
+
+# ----------------------------------------------------------- pullback trial ---
+# The pullback rule (with the higher timeframe, on an entry-timeframe pullback) earned +0.10R a trade over 2,086
+# paper trades, but lost slightly in 2 of 4 weeks. Until it proves itself on NEW trades it runs as a trial: setups
+# that would qualify are paper-traded and tracked with this label, but are not published as signals.
+TRIAL_NOTE = "trial: pullback rule - tracked on paper until it proves itself, not published as a signal yet"
+TRIAL_KEY = "trial_pullback"
+TRIAL_MIN_TRADES = 200       # closed trial trades needed before it can be promoted
+TRIAL_MIN_AVG_R = 0.05       # and at least this average result
+TRIAL_WEEKS_POSITIVE = 2     # and positive in at least this many of the last 3 weeks
+_trial_cache = {"t": 0.0, "v": None}
+
+
+def trial_state() -> dict:
+    st = db.kv_get(TRIAL_KEY)
+    if not st:
+        st = {"started_at": time.time(), "promoted_at": None}
+        db.kv_set(TRIAL_KEY, st)
+    return st
+
+
+def trial_promoted() -> bool:
+    if time.time() - _trial_cache["t"] > 60:
+        try:
+            _trial_cache["v"] = bool(trial_state().get("promoted_at"))
+        except Exception:
+            _trial_cache["v"] = False
+        _trial_cache["t"] = time.time()
+    return bool(_trial_cache["v"])
+
+
+def trial_stats(now: float | None = None) -> dict:
+    """Results of the setups held back by the trial (their paper trades), overall and per week."""
+    now = now or time.time()
+    st = trial_state()
+    rows = db.q("SELECT t.r_multiple r, t.closed_at FROM trades t JOIN analyses a ON a.id = t.analysis_id "
+                "WHERE a.blocked_reason = ? AND t.origin = 'robot' AND t.status NOT IN ('open','pending','closed','missed','cancelled') "
+                "AND t.r_multiple IS NOT NULL AND t.closed_at >= ?", (TRIAL_NOTE, st["started_at"]))
+    rs = [float(r["r"]) for r in rows]
+    weeks = []
+    for k in (3, 2, 1):
+        lo, hi = now - k * 7 * 86400, now - (k - 1) * 7 * 86400
+        wr = [float(r["r"]) for r in rows if lo <= (r["closed_at"] or 0) < hi]
+        weeks.append({"n": len(wr), "avg_r": round(sum(wr) / len(wr), 3) if wr else None})
+    n = len(rs)
+    avg = sum(rs) / n if n else None
+    pos_weeks = sum(1 for w in weeks if w["n"] >= 20 and (w["avg_r"] or 0) > 0)
+    ready = n >= TRIAL_MIN_TRADES and avg is not None and avg >= TRIAL_MIN_AVG_R and pos_weeks >= TRIAL_WEEKS_POSITIVE
+    return {"started_at": st["started_at"], "promoted_at": st.get("promoted_at"), "trades": n,
+            "win_rate": round(sum(1 for r in rs if r > 0) / n, 3) if n else None,
+            "avg_r": round(avg, 3) if avg is not None else None, "weeks": weeks, "positive_weeks": pos_weeks,
+            "ready": ready, "needs": {"trades": TRIAL_MIN_TRADES, "avg_r": TRIAL_MIN_AVG_R, "positive_weeks": TRIAL_WEEKS_POSITIVE}}
+
+
+def trial_check() -> dict | None:
+    """Promotes the pullback rule once it has passed (called by the scheduler). Returns the stats on promotion."""
+    st = trial_state()
+    if st.get("promoted_at"):
+        return None
+    s = trial_stats()
+    if not s["ready"]:
+        return None
+    st["promoted_at"] = time.time()
+    db.kv_set(TRIAL_KEY, st)
+    _trial_cache["t"] = 0
+    try:
+        from . import push
+        push.notify("Sigma: the pullback rule passed its trial",
+                    f"{s['trades']} trial trades averaged {s['avg_r']:+.2f}R. Pullback setups are now published as signals.",
+                    "/app/#admin", kind="signals")
+    except Exception:
+        pass
+    return s

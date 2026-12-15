@@ -60,7 +60,7 @@ def order(direction: int, price: float, atr: float, ctx: dict, comps: dict, regi
     stretched_with_trade = comps.get("mean_reversion", 0) * d < -0.4
     agrees = comps.get("structure", 0) * d > 0 or comps.get("trend", 0) * d > 0.3
 
-    if ahead is not None and 0 < (ahead - price) * d <= 0.6 * atr and regime != "ranging" and agrees:
+    if config.BREAKOUT_ORDERS and ahead is not None and 0 < (ahead - price) * d <= 0.6 * atr and regime != "ranging" and agrees:
         entry = ahead + d * 0.1 * atr
         kind, why = "STOP", (f"price is pressing against {'resistance' if d > 0 else 'support'} at {_fmt(ahead)}; "
                              f"the order only fills if it breaks through, which confirms the move")

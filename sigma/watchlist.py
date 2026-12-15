@@ -11,6 +11,9 @@ FOCUS = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD", "
 DEFAULT = {"symbols": ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "XAUUSD", "USDZAR", "BTCUSD", "ETHUSD"],
            "timeframes": ["M15", "H1"], "enabled": True}
 MAX_SYMBOLS = 40
+# M15 is costly (spread ~0.08R a trade against ~0.02R on H1) and was 78% of all paper trades: on M15 the scanner
+# only reads the most liquid markets; H1 reads the whole watchlist.
+LIQUID_M15 = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "EURJPY", "GBPJPY", "XAUUSD"]
 # Deriv's forex list, used only if the live catalogue can't be loaded
 DERIV_FX_FALLBACK = ["AUDCAD", "AUDCHF", "AUDJPY", "AUDNZD", "AUDUSD", "EURAUD", "EURCAD", "EURCHF", "EURGBP",
                      "EURJPY", "EURNZD", "EURUSD", "GBPAUD", "GBPCAD", "GBPCHF", "GBPJPY", "GBPNOK", "GBPNZD",
@@ -36,7 +39,7 @@ def currency_pairs(currencies=("JPY", "USD", "EUR", "GBP"), extra=()) -> list[st
     return [p for p in major if p in want] + sorted(p for p in want if p not in major)
 
 
-SETUP_TIMEFRAMES = ["M15", "H1", "H4"]   # entries, main trading timeframe, bigger swings / direction
+SETUP_TIMEFRAMES = ["M15", "H1"]   # v3: H4 dropped from the auto-scan (15% win rate, -0.34R over 392 paper trades)
 
 
 def apply_default_setup_once() -> bool:
@@ -54,6 +57,11 @@ def apply_default_setup_once() -> bool:
         set_timeframes(SETUP_TIMEFRAMES)
         db.kv_set("setup_timeframes_v2", {"at": _t.time()})
         changed = True
+    if not db.kv_get("setup_timeframes_v3"):           # Dec 2026 review: no H4 auto-scan, H1 first, M15 liquid only
+        w = get()
+        set_timeframes([t for t in w["timeframes"] if t != "H4"] or ["H1"])
+        db.kv_set("setup_timeframes_v3", {"at": _t.time()})
+        changed = True
     return changed
 
 
@@ -69,7 +77,9 @@ SCANS_PER_DAY = {"M1": 1440, "M5": 288, "M15": 96, "M30": 48, "H1": 24, "H4": 6,
 def get() -> dict:
     w = db.kv_get("watchlist") or {}
     out = {**DEFAULT, **w}
-    out["scans_per_day"] = len(out["symbols"]) * sum(SCANS_PER_DAY[t] for t in out["timeframes"])
+    out["m15_symbols"] = [x for x in out["symbols"] if x in LIQUID_M15]
+    out["scans_per_day"] = sum((len(out["m15_symbols"]) if t == "M15" else len(out["symbols"])) * SCANS_PER_DAY[t]
+                               for t in out["timeframes"])
     out["classes"] = {}
     for s in out["symbols"]:
         try:

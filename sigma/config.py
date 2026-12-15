@@ -117,8 +117,10 @@ WATCHLIST = [s.strip() for s in _get(
 SCAN_TIMEFRAMES = [s.strip() for s in _get("SCAN_TIMEFRAMES", "M15,H1,H4").split(",") if s.strip()]
 AUTO_SCAN = _get("AUTO_SCAN", "1") == "1"
 AUTO_PAPER_TRADE = _get("AUTO_PAPER_TRADE", "1") == "1"
-MIN_PROBABILITY = _float("MIN_PROBABILITY", 0.45)   # min calibrated P(win) to signal
+MIN_PROBABILITY = _float("MIN_PROBABILITY", 0.35)   # min calibrated P(win) to signal (honest odds rarely exceed 45%; expectancy is the main gate)
 MIN_EXPECTANCY_R = _float("MIN_EXPECTANCY_R", 0.10)  # min expected R per trade
+# Breakout (stop) entries lost about -0.2R a trade over ~1,300 paper trades (Nov-Dec 2026): off unless switched on.
+BREAKOUT_ORDERS = _get("BREAKOUT_ORDERS", "0") in ("1", "true", "yes")
 BREAKEVEN_R = _float("BREAKEVEN_R", 1.0)             # move paper stops to entry once this far in profit (0 = off)
 MOMENTUM_VETO = _float("MOMENTUM_VETO", 0.25)        # no signal when momentum points against the trade this strongly
 REWARD_R = _float("REWARD_R", 2.0)                   # main TP (used for paper trades and learning), in R

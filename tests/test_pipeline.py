@@ -408,7 +408,9 @@ def test_session_scan_alerts_without_deep_or_trades(offline):
         r.update(is_signal=(sym == "GBPUSD" and tf == "H1"), market_closed=False)
         return r
     out = sessions.scan("London", now=london_open + 60, analyze=fake)
-    assert out["opportunities"] == 1 and out["analyses"] == 2 * len(sessions.settings()["London"]["pairs"])
+    from sigma.watchlist import LIQUID_M15
+    pairs = sessions.settings()["London"]["pairs"]
+    assert out["opportunities"] == 1 and out["analyses"] == len(pairs) + sum(1 for p in pairs if p in LIQUID_M15)
     al = db.q1("SELECT * FROM alerts WHERE kind='session'")
     assert al["session"] == "London" and al["symbol"] == "GBPUSD" and "fast scan" in al["body"]
     a = db.q1("SELECT * FROM analyses WHERE id=?", (al["analysis_id"],))
@@ -463,7 +465,8 @@ def test_background_watchlist(offline, monkeypatch):
     assert w["symbols"] == ["BTCUSD", "R_75", "XAUUSD"]
     w = watchlist.set_timeframes(["h1", "M15", "bogus"])
     assert w["timeframes"] == ["M15", "H1"]
-    assert w["scans_per_day"] == 3 * (96 + 24)                                       # 360 quick analyses a day
+    assert w["m15_symbols"] == ["XAUUSD"]                                            # M15 only on liquid markets
+    assert w["scans_per_day"] == 1 * 96 + 3 * 24                                     # 168 quick analyses a day
     with pytest.raises(ValueError):
         watchlist.set_timeframes([])
     with pytest.raises(ValueError):          # more than MAX_SYMBOLS (40) distinct markets

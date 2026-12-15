@@ -10,7 +10,7 @@ from . import config, engine, paper
 from .symbols import tf_seconds
 
 log = logging.getLogger("sigma.scheduler")
-state = {"last_scan": {}, "last_monitor": None, "errors": [], "running": False, "scanning": None}
+state = {"last_scan": {}, "last_monitor": None, "errors": [], "running": False, "scanning": None, "started_at": time.time()}
 
 
 def _err(msg: str) -> None:
@@ -21,7 +21,10 @@ def _err(msg: str) -> None:
 def scan(tf: str, symbols: list[str] | None = None) -> list[dict]:
     from . import watchlist
     out = []
-    for s in symbols or watchlist.get()["symbols"]:
+    if symbols is None:
+        w = watchlist.get()
+        symbols = w["m15_symbols"] if tf == "M15" else w["symbols"]
+    for s in symbols:
         state["scanning"] = f"{s} {tf}"
         try:
             if engine.is_closed_now(s):
@@ -53,7 +56,7 @@ def _scanner() -> None:
         if not w["enabled"]:          # background scanning switched off by you
             time.sleep(30)
             continue
-        for tf in w["timeframes"]:
+        for tf in sorted(w["timeframes"], key=tf_seconds, reverse=True):     # H1 first when both close together
             secs = tf_seconds(tf)
             bar = int(now // secs)
             # wait 20 s after the close so providers have the final candle
@@ -86,6 +89,22 @@ def _monitor() -> None:
                 log.info("resolved %d paper trades", len(closed))
             from . import journal
             journal.grade_pending()
+            try:
+                if not state.get("replay_kicked") and time.time() - state.get("started_at", time.time()) > 300:
+                    state["replay_kicked"] = True           # the one-off exit-rule replay (runs once per version)
+                    from . import exit_replay
+                    if exit_replay.start_once():
+                        log.info("exit replay started")
+            except Exception as e:
+                _err(f"exit replay: {e}")
+            try:
+                if time.time() - state.get("trial_at", 0) > 3600:      # has the pullback rule passed its trial?
+                    state["trial_at"] = time.time()
+                    from . import learning as _learning
+                    if _learning.trial_check():
+                        log.info("pullback rule promoted out of its trial")
+            except Exception as e:
+                _err(f"trial: {e}")
             try:
                 if time.time() - state.get("lessons_at", 0) > 600:     # missing lessons: a few every 10 minutes
                     state["lessons_at"] = time.time()
