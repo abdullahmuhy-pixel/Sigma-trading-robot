@@ -45,39 +45,55 @@ button:disabled{opacity:.5;cursor:wait}
 select,input{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:inherit}
 #bell{position:relative;font-size:18px;padding:4px 10px}
 #bell .n{position:absolute;top:-4px;right:-4px;background:var(--down);color:#fff;font:600 10px var(--mono);border-radius:9px;padding:1px 5px;display:none}
-/* ---------- layout: desktop sidebar · laptop icon rail · tablet/phone tab bar + menu ---------- */
-body{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"side head" "side main";height:100%}
+/* ---------- layout by device (Dec 2026):
+   phone <600 and tablet 600-1023: bottom tab bar + ☰ slide-out menu with every page
+   laptop 1024-1439: slim icon rail by default, ☰ opens the full menu
+   desktop 1440+: full menu by default, ☰ folds it to the rail ---------- */
+body{--sidew:240px;display:grid;grid-template-columns:var(--sidew) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"side head" "side main";height:100%}
 header{grid-area:head}main{grid-area:main;overflow:hidden;min-height:0}
 #side{grid-area:side;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:auto;padding:12px 10px;gap:8px}
 .sidehead{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 8px}#sideclose{display:none}
 .me{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--panel2)}.av.sm{width:36px;height:36px;font-size:15px}
-#nav{display:flex;flex-direction:column;gap:2px}
-#nav a,.sidefoot button{display:flex;align-items:center;gap:10px;color:var(--dim);text-decoration:none;padding:10px 12px;border-radius:10px;font-weight:600;white-space:nowrap;border:0;background:none;text-align:left;width:100%}
-#nav a span,.sidefoot span{font-size:18px;width:22px;text-align:center}#nav a em,.sidefoot em{font-style:normal}
-#nav a:hover,.sidefoot button:hover{background:var(--panel2);color:var(--text)}
-#nav a.on{color:var(--text);background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
+#nav,.navmore{display:flex;flex-direction:column;gap:2px}
+.navmore{border-top:1px solid var(--line);padding-top:6px}.navmore h6{margin:4px 12px 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+#nav a,.navmore a,.sidefoot button{display:flex;align-items:center;gap:10px;color:var(--dim);text-decoration:none;padding:10px 12px;border-radius:10px;font-weight:600;white-space:nowrap;border:0;background:none;text-align:left;width:100%}
+#nav a span,.navmore a span,.sidefoot span{font-size:18px;width:22px;text-align:center}#nav a em,.navmore a em,.sidefoot em{font-style:normal}
+#nav a:hover,.navmore a:hover,.sidefoot button:hover{background:var(--panel2);color:var(--text)}
+#nav a.on,.navmore a.on{color:var(--text);background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
 .sidefoot{margin-top:auto;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:8px}
-#burger,.hlogo,#tabbar,#backdrop{display:none}
+#burger{display:inline-flex;align-items:center;padding:6px 9px}.hlogo,#tabbar,#backdrop{display:none}
 .ptitle{font-weight:700;font-size:16px}
 .page{display:none;height:100%;overflow:auto}.page.on{display:block}
 #page-chat.on{display:flex;flex-direction:column;max-width:900px;margin:0 auto}
-/* small laptops: icon rail */
-@media(max-width:1180px) and (min-width:901px){
- body{grid-template-columns:76px minmax(0,1fr)}
- #side{padding:12px 8px;align-items:stretch}.sidehead .logo b,.me div:not(.av),#nav a em,.sidefoot em{display:none}
- .sidehead{justify-content:center}.me{justify-content:center;background:none}
- #nav a,.sidefoot button{justify-content:center;padding:12px 0}#nav a.on{box-shadow:inset 0 -3px 0 var(--accent)}
+/* laptop / desktop: the menu folded to an icon rail (☰ toggles; laptops start folded) */
+@media(min-width:1024px){
+ body.rail{--sidew:76px}
+ body.rail #side{padding:12px 8px;align-items:stretch}
+ body.rail .sidehead .logo span,body.rail .me div:not(.av),body.rail #nav a em,body.rail .navmore a em,body.rail .sidefoot em,body.rail .navmore h6,body.rail .sidedisc{display:none}
+ body.rail .sidehead{justify-content:center}body.rail .me{justify-content:center;background:none;padding:4px}
+ body.rail #nav a,body.rail .navmore a,body.rail .sidefoot button{justify-content:center;padding:11px 0}body.rail #nav a.on{box-shadow:inset 0 -3px 0 var(--accent)}
+ #side{transition:padding .15s}
 }
+@media(min-width:1440px){.wrap{max-width:1240px}}
+@media(min-width:1800px){.wrap{max-width:1380px}}
 /* tablets and phones: bottom tab bar for the main pages, ☰ menu slides out with everything */
-@media(max-width:900px){
+@media(max-width:1023px){
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "main" "tabs"}
  #side{position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);z-index:60;transform:translateX(-105%);transition:transform .22s ease;box-shadow:0 0 40px var(--scrim)}
  body.menu #side{transform:none}body.menu #backdrop{display:block;position:fixed;inset:0;background:var(--scrim);z-index:55}
- #sideclose,#burger,.hlogo{display:inline-block}.ptitle{display:none}
+ #sideclose{display:inline-block}.hlogo{display:inline-flex!important}.ptitle{display:none}
  #tabbar{grid-area:tabs;display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
  #tabbar a{flex:1;text-align:center;color:var(--dim);text-decoration:none;padding:7px 0 9px;font-size:11.5px;font-weight:600}
  #tabbar a span{display:block;font-size:19px;line-height:1.3}#tabbar a.on{color:var(--accent-ink)}
  .hide-sm{display:none}
+}
+/* phones: a tight header that always fits */
+@media(max-width:599px){header{gap:6px;padding-left:10px;padding-right:10px}header>.ghost,header #acct>button{padding:6px 8px}#syncpill{display:none}.hlogo .lgimg{width:22px;height:22px}.hlogo{font-size:16px}}
+/* tablets: more room than a phone */
+@media(min-width:600px) and (max-width:1023px){
+ .wrap{padding:8px 22px 40px}
+ #tabbar a{font-size:12.5px}
+ header{padding-left:20px;padding-right:20px}
 }
 @media(max-width:520px){#h_edit{display:none}.home .hero{padding-top:12px}}
 @media(max-width:380px){#tabbar a{font-size:10.5px}#syncpill{display:none}}
@@ -219,7 +235,7 @@ body.member .owner-only{display:none!important}body:not(.member) .member-only{di
 .ldr .nm{flex:1;min-width:0;display:block;line-height:1.35}.ldr .nm>.muted{display:block}.ldr .nm .bdg{margin-left:4px}.ldr .num{text-align:right;display:flex;flex-direction:column}
 .av.sm{width:48px;height:48px;font-size:18px}
 @media(max-width:600px){.ifoot .small{display:none}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr 1fr 1fr}.idbar select{flex:1}}
-@media(min-width:901px){.cmseg-wrap{display:none}}
+
 .routes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .route{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}.route.planned{border-color:var(--accent-line)}.route.off{opacity:.45}
 .route .rh{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
@@ -240,7 +256,7 @@ body.member:not(.live-on) .live-only{display:none!important}
 .melist a:last-child{border-bottom:0}.melist a:hover{background:var(--panel2)}.melist a span{font-size:19px;grid-row:span 2;text-align:center}
 .melist a em{grid-column:2;font-style:normal;color:var(--dim);font-size:12.5px}.melist a.danger b{color:var(--down)}
 .lnkrow{color:var(--text);text-decoration:none}.sigma{font-weight:800;font-size:19px;line-height:1}
-@media(max-width:900px){#burger{display:none!important}.hlogo{display:inline-flex!important}}
+
 .planb{display:inline-block;margin-top:4px;font:700 11px var(--mono);padding:2px 8px;border-radius:20px;text-decoration:none}
 .planb.free{background:var(--accent-bg);color:var(--accent-ink)}.planb.gold{background:var(--accent-bg);color:var(--accent-ink)}.planb.platinum{background:var(--violet-bg);color:var(--violet-ink)}
 .plans{max-width:1050px}.plan-now{display:flex;gap:24px;justify-content:space-between;flex-wrap:wrap;align-items:center}
@@ -293,7 +309,7 @@ body.member:not(.live-on) .live-only{display:none!important}
 @media(max-width:600px){.chgrid{grid-template-columns:minmax(0,1fr)}}
 .room.chan{padding:5px 10px 5px 26px;font-size:13.5px;font-weight:500}.chans{margin:0 0 6px}.room.open{color:var(--text)}.lk.n{color:var(--dim)}
 .more{display:block;margin:6px auto 10px}
-@media(max-width:900px){
+@media(max-width:1023px){
  .cm{grid-template-columns:minmax(0,1fr)}#cm_pick{display:inline-block}
  .cm-rooms{position:fixed;top:0;bottom:0;left:0;width:min(280px,80vw);z-index:58;transform:translateX(-105%);transition:transform .2s;box-shadow:0 0 40px var(--scrim)}
  body.rooms-open .cm-rooms{transform:none}
@@ -344,11 +360,11 @@ label{font-weight:500}
 .modal,#prof,#picker,#notif{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 h1,h2,h3{letter-spacing:-.02em}h4{letter-spacing:-.01em}
 /* side nav */
-#nav a,.sidefoot button{font-weight:500;padding:9px 12px;border-radius:8px;min-height:0}
-#nav a span,.sidefoot span{display:inline-grid;place-items:center;width:22px;font-size:0}
+#nav a,.navmore a,.sidefoot button{font-weight:500;padding:9px 12px;border-radius:8px;min-height:0}
+#nav a span,.navmore a span,.sidefoot span{display:inline-grid;place-items:center;width:22px;font-size:0}
 #nav a.on{background:var(--panel2);color:var(--text);box-shadow:none}#nav a.on svg{color:var(--accent-ink)}
 /* bottom tab bar */
-@media(max-width:900px){
+@media(max-width:1023px){
  #tabbar{background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
  #tabbar a{font-size:11px;font-weight:500;padding:8px 0 8px;position:relative}
  #tabbar a span{font-size:0;display:grid;place-items:center;height:26px}#tabbar a span svg.i{width:22px;height:22px}
@@ -812,6 +828,14 @@ a.box.hwk.on{border-color:var(--accent);background:linear-gradient(135deg,var(--
     <a href="#me" data-p="me" data-g="me plans profile"><span><svg class="i"><use href="#i-user"/></svg></span><em>Me</em></a>
     <a href="#admin" data-p="admin" data-g="admin bot" class="owner-only"><span><svg class="i"><use href="#i-admin"/></svg></span><em>Admin</em></a>
   </nav>
+  <nav id="navmore" class="navmore"><h6>More</h6>
+    <a href="#markets" data-p="markets"><span><svg class="i"><use href="#i-radar"/></svg></span><em>Markets &amp; setups</em></a>
+    <a href="#weekend" data-p="weekend"><span><svg class="i"><use href="#i-book"/></svg></span><em>Weekend Review</em></a>
+    <a href="#calendar" data-p="calendar"><span><svg class="i"><use href="#i-cal"/></svg></span><em>Economic calendar</em></a>
+    <a href="#paperset" data-p="paperset"><span><svg class="i"><use href="#i-id"/></svg></span><em>Demo account</em></a>
+    <a href="#plans" data-p="plans"><span><svg class="i"><use href="#i-gem"/></svg></span><em>Plans</em></a>
+    <a href="#support" data-p="support"><span><svg class="i"><use href="#i-chat"/></svg></span><em>Help &amp; support</em></a>
+  </nav>
   <div class="sidefoot">
     <button class="ghost wide" id="side_prof" hidden><span><svg class="i"><use href="#i-user"/></svg></span><em>Edit profile</em></button>
     <button class="ghost wide" id="install" hidden><span><svg class="i"><use href="#i-download"/></svg></span><em>Install app</em></button>
@@ -1237,7 +1261,7 @@ const PAGES=['paperset','support','supportdesk','chats','weekend','search','cale
 function show(){if(/^#idea\/\d+$/.test(location.hash)){const id=+location.hash.split('/')[1];history.replaceState(null,'','#ideas');show();setTimeout(()=>{if(window.SigmaIdeas&&SigmaIdeas.thread)SigmaIdeas.thread(id)},300);return}if(/^#saved\/\d+$/.test(location.hash)){const id=+location.hash.split('/')[1];history.replaceState(null,'','#chart');show();setTimeout(()=>openSaved(id),50);return}const h=location.hash.slice(1);const p=h.startsWith('@')?'profile':/^supportdesk\/\d+$/.test(h)?'supportdesk':PAGES.includes(h)?h:'home';
   if(document.body.classList.contains('member')&&(p==='admin'||p==='bot')){location.replace('#home');return}   // owner-only pages
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
-  document.querySelectorAll('#nav a,#tabbar a,.cmseg a').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(a.dataset.g||'').split(' ').includes(p)));
+  document.querySelectorAll('#nav a,.navmore a,#tabbar a,.cmseg a').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(a.dataset.g||'').split(' ').includes(p)));
   document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`)||[...document.querySelectorAll('#nav a')].find(a=>(a.dataset.g||'').split(' ').includes(p))?.querySelector('em');$('#ptitle').textContent=nl?nl.textContent:(p==='profile'?'@'+decodeURIComponent(h.slice(1)):'');
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
   if(p==='admin'&&!document.body.classList.contains('member')){loadMeta();loadModlog();loadMembers();loadLearning()}if(p==='paper'){loadPaper()}if(p==='paperset'){loadPaper();loadCopy();loadTA();$('#ptitle').textContent='Demo account'}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='support'){if(window.SigmaSupport)SigmaSupport.page();$('#ptitle').textContent='Help & support'}if(p==='supportdesk'){if(window.SigmaSupport)SigmaSupport.desk(+(h.split('/')[1]||0));$('#ptitle').textContent='Support inbox'}if(p==='chats'){if(window.PDDM)PDDM.page();$('#ptitle').textContent='Chats'}if(p==='weekend'){if(window.SigmaWeekend)SigmaWeekend.page();$('#ptitle').textContent='Weekend Review'}if(p==='search'){if(window.SigmaSearch)SigmaSearch.page();$('#ptitle').textContent='Search'}if(p==='calendar'){if(window.SigmaCal)SigmaCal.page();$('#ptitle').textContent='Economic calendar'}if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='me')loadMe();if(p==='admin'&&window.SigmaPlans)SigmaPlans.ownerTools('#ad_owner');if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
@@ -1426,7 +1450,16 @@ setTimeout(async()=>{const p=await myProfile();let later=0;try{later=+localStora
 
 // ---------------- menu (phones & tablets)
 const openMenu=on=>document.body.classList.toggle('menu',on);
-$('#burger').onclick=()=>openMenu(true);$('#sideclose').onclick=()=>openMenu(false);$('#backdrop').onclick=()=>openMenu(false);
+document.addEventListener('click',e=>{if(e.target.closest('#side a[href^="#"]')&&innerWidth<1024)openMenu(false)});
+// ☰: on phones/tablets it slides the menu out; on laptops/desktops it folds the menu to an icon rail and back
+const BIG=()=>innerWidth>=1024;
+function navMode(){if(!BIG()){document.body.classList.remove('rail');return}openMenu(false);
+  let saved=null;try{saved=localStorage.getItem('pd_nav')}catch(e){}
+  document.body.classList.toggle('rail',saved?saved==='rail':innerWidth<1440)}
+navMode();addEventListener('resize',()=>{clearTimeout(navMode.t);navMode.t=setTimeout(navMode,120)});
+document.querySelectorAll('#nav a,.navmore a').forEach(a=>{const t=a.querySelector('em');if(t&&!a.title)a.title=t.textContent});
+$('#burger').onclick=()=>{if(!BIG())return openMenu(true);const r=!document.body.classList.contains('rail');document.body.classList.toggle('rail',r);
+  try{localStorage.setItem('pd_nav',r?'rail':'open')}catch(e){};setTimeout(()=>dispatchEvent(new Event('resize')),200)};$('#sideclose').onclick=()=>openMenu(false);$('#backdrop').onclick=()=>openMenu(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)});
 $('#side_prof').onclick=()=>{openMenu(false);openProfile(false)};
 window.openProfile=openProfile;
