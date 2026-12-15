@@ -1114,6 +1114,11 @@ a.box.hwk.on{border-color:var(--accent);background:linear-gradient(135deg,var(--
         WhatsApp/Telegram contacts, wallet addresses, scam offers and spam instantly, and suspends anyone with 3 removals in 24 hours. Private message requests
         and messages with these are refused.</p>
       <div id="ad_mod" class="mlog"><p class="muted small">Loading…</p></div></div>
+    <div class="box"><h4 style="display:flex;gap:8px;align-items:center;margin-top:0"><svg class="i"><use href="#i-users"/></svg>Members <span class="muted small" id="adm_total"></span></h4>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="adm_q" placeholder="Search @username or name" style="flex:1;min-width:160px">
+        <div id="adm_show" style="display:flex;gap:6px"><button data-s="all" class="tfb on">All</button><button data-s="staff" class="tfb">Staff</button><button data-s="banned" class="tfb">Banned</button><button data-s="paid" class="tfb">Paid</button></div></div>
+      <div id="adm_list" class="scroll" style="margin-top:10px"><p class="muted small">Loading…</p></div>
+      <p class="muted small">Moderators can remove messages and ban or unban members in the community. Only you can appoint them.</p></div>
     <div id="ad_owner"></div>
   </div></section>
 
@@ -1197,11 +1202,12 @@ setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString([],{timeZo
 // ---------------- pages (each has its own address: #chat, #chart, #paper, #markets)
 const PAGES=['paperset','support','supportdesk','chats','weekend','search','calendar','home','me','admin','profile','community','ideas','groups','leaders','plans','chat','chart','paper','markets','bot'];
 function show(){if(/^#idea\/\d+$/.test(location.hash)){const id=+location.hash.split('/')[1];history.replaceState(null,'','#ideas');show();setTimeout(()=>{if(window.SigmaIdeas&&SigmaIdeas.thread)SigmaIdeas.thread(id)},300);return}if(/^#saved\/\d+$/.test(location.hash)){const id=+location.hash.split('/')[1];history.replaceState(null,'','#chart');show();setTimeout(()=>openSaved(id),50);return}const h=location.hash.slice(1);const p=h.startsWith('@')?'profile':/^supportdesk\/\d+$/.test(h)?'supportdesk':PAGES.includes(h)?h:'home';
+  if(document.body.classList.contains('member')&&(p==='admin'||p==='bot')){location.replace('#home');return}   // owner-only pages
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
   document.querySelectorAll('#nav a,#tabbar a,.cmseg a').forEach(a=>a.classList.toggle('on',a.dataset.p===p||(a.dataset.g||'').split(' ').includes(p)));
   document.body.classList.remove('menu');const nl=document.querySelector(`#nav a[data-p="${p}"] em`)||[...document.querySelectorAll('#nav a')].find(a=>(a.dataset.g||'').split(' ').includes(p))?.querySelector('em');$('#ptitle').textContent=nl?nl.textContent:(p==='profile'?'@'+decodeURIComponent(h.slice(1)):'');
   if(p==='chart')requestAnimationFrame(()=>{fit();if(!chartLoaded)loadChart();else if(!live)startLive($('#sym').value,$('#tf').value,chartReq)});else stopLive();
-  if(p==='admin'&&!document.body.classList.contains('member')){loadMeta();loadModlog()}if(p==='paper'){loadPaper()}if(p==='paperset'){loadPaper();loadCopy();loadTA();$('#ptitle').textContent='Demo account'}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='support'){if(window.SigmaSupport)SigmaSupport.page();$('#ptitle').textContent='Help & support'}if(p==='supportdesk'){if(window.SigmaSupport)SigmaSupport.desk(+(h.split('/')[1]||0));$('#ptitle').textContent='Support inbox'}if(p==='chats'){if(window.PDDM)PDDM.page();$('#ptitle').textContent='Chats'}if(p==='weekend'){if(window.SigmaWeekend)SigmaWeekend.page();$('#ptitle').textContent='Weekend Review'}if(p==='search'){if(window.SigmaSearch)SigmaSearch.page();$('#ptitle').textContent='Search'}if(p==='calendar'){if(window.SigmaCal)SigmaCal.page();$('#ptitle').textContent='Economic calendar'}if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='me')loadMe();if(p==='admin'&&window.SigmaPlans)SigmaPlans.ownerTools('#ad_owner');if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
+  if(p==='admin'&&!document.body.classList.contains('member')){loadMeta();loadModlog();loadMembers()}if(p==='paper'){loadPaper()}if(p==='paperset'){loadPaper();loadCopy();loadTA();$('#ptitle').textContent='Demo account'}if(p==='chart')loadRecent();if(p==='markets')loadMarkets();if(p==='bot')loadBot();if(p==='home')loadHome();if(p==='support'){if(window.SigmaSupport)SigmaSupport.page();$('#ptitle').textContent='Help & support'}if(p==='supportdesk'){if(window.SigmaSupport)SigmaSupport.desk(+(h.split('/')[1]||0));$('#ptitle').textContent='Support inbox'}if(p==='chats'){if(window.PDDM)PDDM.page();$('#ptitle').textContent='Chats'}if(p==='weekend'){if(window.SigmaWeekend)SigmaWeekend.page();$('#ptitle').textContent='Weekend Review'}if(p==='search'){if(window.SigmaSearch)SigmaSearch.page();$('#ptitle').textContent='Search'}if(p==='calendar'){if(window.SigmaCal)SigmaCal.page();$('#ptitle').textContent='Economic calendar'}if(p==='community'&&window.SigmaCommunity)SigmaCommunity.init();if(p==='ideas'&&window.SigmaIdeas)SigmaIdeas.init();if(p==='leaders'&&window.SigmaIdeas)SigmaIdeas.leaders();if(p==='plans'&&window.SigmaPlans)SigmaPlans.init();if(p==='me')loadMe();if(p==='admin'&&window.SigmaPlans)SigmaPlans.ownerTools('#ad_owner');if(p==='groups'&&window.SigmaGroups)SigmaGroups.init();if(p==='chat')$('#msgs').scrollTop=1e9}
 window.addEventListener('hashchange',show);
 // ---------------- demo account markets
 const MK=[['forex','Forex'],['metal','Gold & metals'],['crypto','Crypto'],['index','Stock indices'],['commodity','Oil & commodities'],['synthetic','Synthetic indices']];
@@ -1446,6 +1452,22 @@ async function notifSheet(){let m=$('#notifm');
     $('#nf_q').checked=p.quiet.on;$('#nf_from').value=p.quiet.from;$('#nf_to').value=p.quiet.to}catch(err){$('#nf_kinds').innerHTML=`<p class="muted small">${esc(err.message)}</p>`}}
 $('#me_install').onclick=e=>{e.preventDefault();if(typeof installEvt!=='undefined'&&installEvt)$('#install').click();
   else toast(/iPhone|iPad/.test(navigator.userAgent)?'In Safari: Share → Add to Home Screen.':'Open your browser menu (⋮) and choose Install app / Add to Home screen.')};
+// ---------------- owner: members (moderators, bans)
+let admShow='all',admT=null;
+async function loadMembers(){const box=$('#adm_list');let d;
+  try{d=await api(`/api/admin/members?show=${admShow}&q=${encodeURIComponent($('#adm_q').value||'')}`)}catch(e){box.innerHTML=`<p class="warn small">${esc(e.message)}</p>`;return}
+  $('#adm_total').textContent=`· ${d.total} in total`;
+  if(!d.members.length){box.innerHTML='<p class="muted small">Nobody here.</p>';return}
+  box.innerHTML=table([['Member',m=>`<a href="#@${encodeURIComponent(m.username||'')}">@${esc(m.username||'?')}</a>${m.display_name?`<br><span class="muted small">${esc(m.display_name)}</span>`:''}`],
+    ['Plan',m=>esc(m.plan||'free')+(m.plan_until?`<br><span class="muted small">to ${new Date(m.plan_until*1000).toLocaleDateString()}</span>`:'')],
+    ['Role',m=>esc(m.role||'member')],['Joined',m=>m.joined?new Date(m.joined*1000).toLocaleDateString():''],
+    ['Status',m=>m.banned?`<span class="short">banned${m.banned_until<4e9?' to '+new Date(m.banned_until*1000).toLocaleDateString():''}</span>`:'ok'],
+    ['',m=>m.role==='admin'?'':`<button class="ghost sm" data-role="${m.role==='moderator'?'member':'moderator'}" data-u="${m.id}">${m.role==='moderator'?'Remove moderator':'Make moderator'}</button>`+(m.banned?` <button class="ghost sm" data-unban="${m.id}">Unban</button>`:'')]],d.members,'')}
+$('#adm_q').oninput=()=>{clearTimeout(admT);admT=setTimeout(loadMembers,300)};
+$('#adm_show').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;admShow=b.dataset.s;$('#adm_show').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));loadMembers()};
+$('#adm_list').onclick=async e=>{const r=e.target.closest('[data-role]'),u=e.target.closest('[data-unban]');
+  try{if(r){if(!confirm(r.dataset.role==='moderator'?'Make this member a moderator?':'Remove this moderator?'))return;await post('/api/admin/role',{user_id:r.dataset.u,role:r.dataset.role});toast('Role updated')}
+    else if(u){await post('/api/mod/unban',{user_id:u.dataset.unban});toast('Unbanned')}else return;loadMembers()}catch(err){toast(esc(err.message))}};
 async function loadModlog(){const box=$('#ad_mod');try{const rows=await api('/api/modlog');
   box.innerHTML=rows.length?rows.slice(0,40).map(r=>`<div class="mrow"><span class="pill ${r.action==='blocked'?'':'off'}">${esc(r.action)}</span><div style="flex:1">
     <b>@${esc(r.username||'member')}</b> <span class="muted small">${new Date(r.created_at).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${esc(r.room_id||'')} · ${esc(r.reason)}</span>
@@ -1540,7 +1562,7 @@ $('#myprof').onclick=()=>openProfile(false);
 $('#signout').onclick=()=>window.Sigma?Sigma.signOut():fetch('/api/logout',{method:'POST'}).then(()=>location.href='/login');
 if(window.STORE)document.body.classList.add('store');
 if(window.Sigma)Sigma.me().then(u=>{if(u&&!u.owner&&u.role!=='admin'){document.body.classList.add('member');loadStart();
-    if(['#bot'].includes(location.hash))location.hash='#chat'}
+    if(['#bot','#admin'].includes(location.hash))location.hash='#home'}
   if(u)$('#acctwho').innerHTML=`@${esc(u.username||'trader')}<br>${esc(u.email)}${u.owner?'<br>owner · admin':''}`;
   else $('#acctwho').textContent='Signed in with the device password'});
 

@@ -31,7 +31,19 @@
     sb.auth.onAuthStateChange((_ev, session) => sync(session));
     return { cfg, sb, session: data.session };
   })();
+  async function dropPush() {
+    // this phone must stop getting the signed-out member's private notifications (messages, trade warnings)
+    try {
+      const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+      const sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
+      if (!sub) return;
+      await fetch('/api/push/unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                             body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
+      await sub.unsubscribe().catch(() => {});
+    } catch (e) {}
+  }
   async function signOut() {
+    await dropPush();
     const { sb } = await ready;
     try { if (sb) await sb.auth.signOut(); } catch (e) {}
     setCookie('', 0);

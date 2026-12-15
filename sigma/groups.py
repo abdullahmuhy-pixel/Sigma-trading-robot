@@ -61,10 +61,6 @@ def _code() -> str:
     return "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
 
 
-def _now_sql() -> str:
-    return "now()" if _pg() else "CURRENT_TIMESTAMP"
-
-
 def role(room: str, uid: str | None) -> str | None:
     if not uid:
         return None

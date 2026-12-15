@@ -383,6 +383,3 @@ def set_status(user: dict, tid: int, status: str) -> dict:
         _add(tid, "system", "You're back with the PipsTribe assistant (bot).")
     return staff_thread(user, tid)
 
-
-def waiting_count(user: dict | None) -> int:
-    return db.q1("SELECT COUNT(*) n FROM support_threads WHERE status='human'")["n"] if is_staff(user) else 0

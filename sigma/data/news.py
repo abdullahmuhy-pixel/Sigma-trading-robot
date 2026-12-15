@@ -118,6 +118,7 @@ def calendar() -> list[dict]:
 
 _cal_fail = {"t": 0.0}
 CAL_RETRY = 600          # after a failed download, wait 10 minutes before trying again
+CAL_FRESH = 1800         # a saved copy younger than this is used without downloading (restarts were refused: 429)
 
 
 def _parse_calendar(rows) -> list[dict]:
@@ -140,6 +141,12 @@ def forexfactory_calendar() -> list[dict]:
     from .. import db
 
     def load():
+        try:   # just restarted (a deploy)? the copy saved minutes ago is as good as a new download
+            last = db.kv_get("calendar_last") or {}
+            if last.get("events") and time.time() - float(last.get("at") or 0) < CAL_FRESH:
+                return last["events"]
+        except Exception:
+            pass
         if time.time() - _cal_fail["t"] < CAL_RETRY:
             raise RuntimeError("waiting after a failed calendar download")
         try:

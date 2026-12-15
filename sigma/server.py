@@ -539,6 +539,31 @@ def admin_role(body: RoleIn):
     return {"ok": True}
 
 
+@app.get("/api/admin/members")
+def admin_members(q: str = "", show: str = "all"):
+    """Owner: find members, see who is banned or on the staff."""
+    import time as _t
+    where, params = ["TRUE"], []
+    if q.strip():
+        where.append("(username::text ILIKE ? OR display_name ILIKE ?)")
+        params += [f"%{q.strip()[:40]}%"] * 2
+    if show == "banned":
+        where.append("banned_until > now()")
+    elif show == "staff":
+        where.append("role IN ('admin','moderator')")
+    elif show == "paid":
+        where.append("plan IN ('gold','platinum')")
+    rows = db.q("SELECT id::text id, username::text username, display_name, role, plan, country, "
+                "extract(epoch from created_at) joined, extract(epoch from banned_until) banned_until, "
+                "extract(epoch from plan_until) plan_until FROM public.profiles WHERE " + " AND ".join(where) +
+                " ORDER BY created_at DESC LIMIT 60", tuple(params))
+    now = _t.time()
+    for r in rows:
+        r["banned"] = bool(r.get("banned_until") and float(r["banned_until"]) > now)
+    total = db.q1("SELECT COUNT(*) n FROM public.profiles")["n"]
+    return {"members": rows, "total": total}
+
+
 @app.get("/api/saved")
 def saved_list(hours: float = 24):
     """Analyses you ran recently, newest first, with what happened to their paper trade."""

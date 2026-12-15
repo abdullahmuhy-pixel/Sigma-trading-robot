@@ -103,13 +103,6 @@ def _rows() -> list[dict]:
     return sorted(rows, key=lambda r: r["opened_at"] or 0, reverse=True)
 
 
-def _class(sym: str) -> str:
-    try:
-        return resolve(sym).asset_class
-    except Exception:
-        return "?"
-
-
 def balance() -> float:
     from . import members
     s = settings()

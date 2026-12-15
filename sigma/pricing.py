@@ -110,11 +110,6 @@ def fmt(amount: float, cur: str) -> str:
     return f"{sym}{amount:,.0f}" if amount >= 100 or cur not in ("USD", "EUR", "GBP") else f"{sym}{amount:,.2f}".replace(".00", "")
 
 
-def _convert(amount: float, frm: str, to: str) -> float | None:
-    rf, rt = rate(frm), rate(to)
-    return amount / rf * rt if rf and rt else None
-
-
 def table(cur: str = "USD") -> dict:
     """What the plans page / website shows: dollar prices, plus what Paystack will actually charge."""
     out = {"currency": "USD", "symbol": "$", "plans": {}, "billing_currencies": billing_currencies()}

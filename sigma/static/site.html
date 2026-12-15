@@ -513,13 +513,15 @@ section.tight{padding:36px 0}
 
   <div class="spot">
     <div><h3>Plan watch: a second pair of eyes on every order</h3>
-      <p>A limit order can look perfect when you place it and wrong two hours later. Sigma checks your running paper trades every few minutes and tells you when:</p>
-      <ul><li>price ran most of the way to your target without filling your order, then started coming back</li>
-        <li>price broke through your stop level before the order filled</li>
-        <li>a trade that was well in profit is giving it back, or has closed through the 20 EMA</li>
+      <p>A limit order can look perfect when you place it and wrong two hours later. Sigma checks every watched trade every few minutes, and re-reads its market on every new candle. It tells you when:</p>
+      <ul><li>a take-profit level (TP1, TP2...) is reached - with the level to move your stop to</li>
+        <li>a candle closes through the support, resistance or swing the trade was built on</li>
+        <li>the trend the trade relied on flips, or a trade that was well in profit is giving it back</li>
+        <li>price ran most of the way to your target without filling your order, or broke your stop level first</li>
         <li>Sigma's fresh read of the market now points the other way</li>
-        <li>high-impact news for that market is less than an hour away</li></ul>
-      <p style="margin-top:10px">You get a notification and the warning appears on the trade. Nothing is closed for you - it's analysis, and the decision is always yours.
+        <li>high-impact news is under 45 minutes away (medium-impact under 20), or the weekend close is near</li></ul>
+      <p style="margin-top:10px">Every warning says what happened, which candle to watch and the exact close that would confirm it, with the levels for each option - close, breakeven, a tighter stop or a partial close.
+        You get a notification and the warning appears on the trade. Nothing is closed for you - it's analysis, and the decision is always yours.
         Gold covers trades from Sigma's analyses; Platinum adds your own trade plans.</p></div>
     <div aria-label="Example plan watch notifications">
       <div class="note"><div class="nh"><img src="/brand/favicon-48.png" alt="">PipsTribe · now</div>
@@ -528,7 +530,7 @@ section.tight{padding:36px 0}
         <div class="act"><i>Cancel order</i><i>Keep it</i></div></div>
       <div class="note"><div class="nh"><img src="/brand/favicon-48.png" alt="">PipsTribe · 2h ago</div>
         <b>Plan watch: XAUUSD BUY - consider closing the trade</b>
-        <span>The trade was up 1.4R and has given most of it back (now +0.2R) - momentum is reversing; consider closing or moving the stop to breakeven.</span></div>
+        <span>Two H1 candles closed below the 20 EMA (3,781.40). If the candle that closes at 14:00 also closes below it, consider closing. If it closes back above, keep it and move the stop to breakeven (3,779.00).</span></div>
       <p class="small" style="margin:10px 2px 0">Example notifications. Analysis, not advice.</p></div>
   </div>
 </div></section><section class="tight"><div class="wrap">
