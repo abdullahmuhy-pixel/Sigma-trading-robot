@@ -103,7 +103,8 @@ def check(t: dict, bars, tf_closes: list[float] | None = None, fresh: dict | Non
     return out
 
 
-def message(t: dict, reason: str, fresh: dict | None = None, peak: float = 0, now: float = 0) -> tuple[str, str]:
+def message(t: dict, reason: str, fresh: dict | None = None, peak: float = 0, now: float = 0,
+            extra: str = "") -> tuple[str, str]:
     kind, text = TEXT[reason.split(":")[0]]
     if kind is None:
         kind = "cancel" if t["status"] == "pending" else "close"
@@ -115,7 +116,108 @@ def message(t: dict, reason: str, fresh: dict | None = None, peak: float = 0, no
                        mins=max(0, int(ev.get("minutes") or 0)), ccy=ev.get("currency", ""), event=ev.get("title", ""))
     what = "cancelling the order" if kind == "cancel" else "closing the trade"
     title = f"Plan watch: {t['symbol']} {order} - consider {what}"
-    return title, (body[0].upper() + body[1:] + ". Analysis, not advice - your decision.")
+    return title, (body[0].upper() + body[1:] + "." + (("\n\n" + extra) if extra else "")
+                   + "\n\nAnalysis, not advice - your decision.")
+
+
+# ------------------------------------------------------------------------------------------- the details
+def _p(x: float) -> str:
+    """A price the way traders read it."""
+    a = abs(x)
+    return f"{x:,.2f}" if a >= 100 else f"{x:.3f}" if a >= 10 else f"{x:.5f}"
+
+
+def _clock(ts: float) -> str:
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from . import config
+    return datetime.fromtimestamp(ts, ZoneInfo(config.DISPLAY_TZ)).strftime("%H:%M")
+
+
+def detail(t: dict, reason: str, bars, tf_df, fresh: dict | None = None, peak: float = 0, now: float = 0) -> str:
+    """The concrete follow-up: which candle did what, the exact close that would confirm the warning,
+    when that candle closes, and the levels for each option (close, breakeven stop, tighter stop)."""
+    from .symbols import tf_seconds
+    r = reason.split(":")[0]
+    d, entry, sl, tp = t["direction"], t["entry"], t["sl"], t["tp"]
+    buy = d > 0
+    tf = t.get("timeframe") or "H1"
+    side = "buy" if buy else "sell"
+    lines: list[str] = []
+    last = float(bars["close"].iloc[-1]) if bars is not None and len(bars) else None
+    c = e = swing = back = nxt = None
+    if tf_df is not None and len(tf_df) >= 3:
+        closes = [float(x) for x in tf_df["close"]]
+        c, prev = closes[-1], closes[-2]
+        ema = _ema(closes)
+        e = ema[-1]
+        recent = tf_df.iloc[-5:]
+        swing = float(recent["low"].min() if buy else recent["high"].max())     # where the trade's support is
+        back = float(recent["high"].max() if buy else recent["low"].min())      # where the move would resume
+        nxt = tf_df.index[-1].timestamp() + 2 * tf_seconds(tf)                   # the forming candle closes then
+    when = f"the {tf} candle that closes at {_clock(nxt)}" if nxt else f"the next {tf} candle"
+    under, over = ("below", "above") if buy else ("above", "below")
+    be = f"move the stop to breakeven ({_p(entry)}) so it can't turn into a loss"
+
+    if t["status"] == "open":
+        if last is not None:
+            lines.append(f"Where it stands: price {_p(last)} ({now:+.1f}R). Entry {_p(entry)}, stop {_p(sl)}, target {_p(tp)}.")
+        if r == "ema_break" and c is not None and e is not None:
+            lines.append(f"What happened: the last two {tf} candles closed at {_p(prev)} and {_p(c)}, both {under} the 20 EMA "
+                         f"({_p(e)}). In a {side} the price should hold {over} it.")
+            lines.append(f"What to watch: if {when} also closes {under} {_p(e)}, the trend has turned - consider closing. "
+                         f"If it closes back {over} {_p(e)}, the {side} is holding - keep it, but {be}.")
+            if swing is not None and last is not None and (swing < last if buy else swing > last) and (swing - sl) * d > 0:
+                lines.append(f"Tighter option: put the stop just {under} the last 5 candles' {'low' if buy else 'high'} ({_p(swing)}).")
+        elif r == "giveback":
+            best = entry + d * peak * abs(entry - (t.get("plan_sl") or sl))
+            lines.append(f"What happened: the trade reached {_p(best)} (+{peak:.1f}R) and has fallen back to {now:+.1f}R.")
+            if swing is not None:
+                lines.append(f"What to watch: if {when} closes {under} {_p(swing)} (the {'lowest low' if buy else 'highest high'} "
+                             f"of the last 5 {tf} candles), the pullback is becoming a reversal - consider closing. "
+                             f"If it closes {over} {_p(back)}, the move is resuming.")
+            lines.append(f"Your options: close now and keep {now:+.1f}R, or {be}, or close half and move the stop on the rest.")
+        elif r == "read_flipped":
+            lines.append(f"What happened: on the {tf} candle that just closed ({_p(c) if c is not None else '-'}), "
+                         f"Sigma's new read points {'SELL' if buy else 'BUY'} - the opposite of your trade.")
+            if swing is not None:
+                lines.append(f"What to watch: if {when} closes {under} {_p(swing)}, the reversal is confirmed - consider closing. "
+                             f"If it closes {over} {_p(back)}, your {side} is back in control.")
+            if now > 0:
+                lines.append(f"While it's {now:+.1f}R in profit, you can {be}.")
+        elif r == "news_soon":
+            ev = (fresh or {}).get("event") or {}
+            at = f" at {_clock(ev['time'])}" if ev.get("time") else ""
+            lines.append(f"The release{at} can spike price through your stop ({_p(sl)}) with slippage.")
+            if now > 0:
+                lines.append(f"Your options: close before it and keep {now:+.1f}R, or {be}, or close half.")
+            elif swing is not None:
+                lines.append(f"Your options: close before it, or keep the trade and accept the stop at {_p(sl)}; "
+                             f"the closest structure is {_p(swing)}.")
+    else:   # a waiting order
+        lines.append(f"Your order: {t.get('order_type') or side.upper()} at {_p(entry)}, stop {_p(sl)}, target {_p(tp)}"
+                     + (f". Price now {_p(last)}." if last is not None else "."))
+        if r == "stop_broken" and bars is not None and len(bars):
+            ext = float(bars["low"].min() if buy else bars["high"].max())
+            lines.append(f"What happened: price reached {_p(ext)}, through your stop, before the order filled. "
+                         f"The idea the order was built on has failed - cancel it and wait for a new analysis.")
+        elif r == "ran_away" and bars is not None and len(bars):
+            ext = float(bars["high"].max() if buy else bars["low"].min())
+            lines.append(f"What happened: price went to {_p(ext)} without coming back to your entry, and is now "
+                         f"turning back towards it. A fill now would {'buy into a fall' if buy else 'sell into a rise'}.")
+            if back is not None:
+                lines.append(f"What to watch: keep the order only if {when} closes {over} {_p(back)}; otherwise consider cancelling.")
+        elif r == "target_hit":
+            lines.append("What happened: the move reached your target without filling - the opportunity has passed. "
+                         "Consider cancelling.")
+        elif r == "read_flipped" and swing is not None:
+            lines.append(f"What to watch: if {when} closes {under} {_p(swing)}, cancel. If it closes {over} {_p(back)}, the plan is back on.")
+        elif r == "news_soon":
+            lines.append("A waiting order can be filled by the news spike itself - consider cancelling until it's out.")
+    out = "\n\n".join(lines)          # the app shows alerts as markdown: one paragraph each, labels in bold
+    for label in ("Where it stands:", "What happened:", "What to watch:", "Your options:", "Tighter option:", "Your order:"):
+        out = out.replace(label, f"**{label}**")
+    return out
 
 
 # ------------------------------------------------------------------------------------------- running it
@@ -215,7 +317,7 @@ def _tell(t: dict, reason: str, title: str, body: str) -> None:
     db.insert("alerts", row)
     user = {"id": t["user_id"], "owner": False} if t.get("user_id") else None
     with members.run_as(user):
-        push.notify(title, body, url, tag=f"watch-{t['id']}-{reason}", kind="watch")
+        push.notify(title, body.replace("**", ""), url, tag=f"watch-{t['id']}-{reason}", kind="watch")
 
 
 def run_once(now: float | None = None, reads: int = MAX_READS) -> int:
@@ -227,12 +329,13 @@ def run_once(now: float | None = None, reads: int = MAX_READS) -> int:
         try:
             seen = _seen(t["id"])
             bars = _bars(t, now)
-            tf_closes = None
-            if t["status"] == "open":
-                try:
-                    tf_closes = [float(x) for x in market.closed_candles(t["symbol"], t["timeframe"], 60)["close"]]
-                except Exception:
-                    tf_closes = None
+            tf_closes, tf_df = None, None
+            try:
+                tf_df = market.closed_candles(t["symbol"], t["timeframe"], 60)
+                if t["status"] == "open":
+                    tf_closes = [float(x) for x in tf_df["close"]]
+            except Exception:
+                tf_df = None
             fresh = _read(t["symbol"], t["timeframe"], budget)
             new = [r for r in check(t, bars, tf_closes, fresh) if r not in seen]
             ev = news_soon(t, now)
@@ -248,7 +351,12 @@ def run_once(now: float | None = None, reads: int = MAX_READS) -> int:
                 d = t["direction"]
                 peak = ((bars["high"].max() - t["entry"]) if d > 0 else (t["entry"] - bars["low"].min())) / risk
                 nowr = d * (float(bars["close"].iloc[-1]) - t["entry"]) / risk
-            title, body = message(t, reason, fresh, peak, nowr)
+            try:
+                extra = detail(t, reason, bars, tf_df, fresh, peak, nowr)
+            except Exception as e:
+                log.debug("plan watch detail %s: %s", t.get("id"), e)
+                extra = ""
+            title, body = message(t, reason, fresh, peak, nowr, extra)
             _tell(t, reason, title, body)
             db.kv_set(f"planwatch:{t['id']}", seen + new)
             sent += 1

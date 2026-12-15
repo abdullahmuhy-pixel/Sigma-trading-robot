@@ -235,3 +235,23 @@ def test_paper_trade_from_your_analysis_can_be_closed_by_hand(monkeypatch):
     assert learning.training_rows() == [] and learning.setup_stats() == {}
     with pytest.raises(practice.PracticeError):
         practice.close("m", tid)                                          # already closed
+
+
+def test_warnings_say_which_candle_to_watch_and_the_levels():
+    import pandas as pd
+    idx = pd.date_range("2026-12-15 08:00", periods=30, freq="1h", tz="UTC")
+    closes = [1.0950 + 0.0003 * i for i in range(28)] + [1.0990, 1.0985]
+    df = pd.DataFrame({"high": [c + 0.0006 for c in closes], "low": [c - 0.0006 for c in closes], "close": closes}, index=idx)
+    t = {**BUY_OPEN}
+    txt = planwatch.detail(t, "ema_break", bars([(1.1018, 1.0998, 1.0990)]), df, peak=0.6, now=-0.3)
+    e = planwatch._ema(closes)[-1]
+    assert "1.09900 and 1.09850" in txt and f"({planwatch._p(e)})" in txt            # the two closes and the EMA
+    assert "closes at" in txt and "breakeven (1.10000)" in txt                         # the candle to watch, the level
+    assert f"({planwatch._p(min(df['low'].iloc[-5:]))})" in txt                        # tighter stop at the swing low
+    title, body = planwatch.message(t, "ema_break", extra=txt)
+    assert body.endswith("Analysis, not advice - your decision.") and "What to watch" in body
+    gold = {**BUY_OPEN, "symbol": "XAUUSD", "entry": 2650.0, "sl": 2640.0, "tp": 2670.0, "plan_sl": 2640.0}
+    g = planwatch.detail(gold, "giveback", bars([(2663, 2649, 2651)]), None, peak=1.3, now=0.1)
+    assert "2,663.00 (+1.3R)" in g and "keep +0.1R" in g
+    pend = planwatch.detail(BUY_LIMIT, "stop_broken", bars([(1.1001, 1.0955, 1.0958)]), df)
+    assert "1.09550, through your stop" in pend
