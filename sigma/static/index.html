@@ -526,6 +526,31 @@ button.sm{min-height:30px;padding:4px 10px;font-size:12.5px}
 #ssm li .fl{font-size:18px;width:24px;text-align:center}#ssm .none{padding:18px;color:var(--dim);text-align:center}
 #ssm .grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);padding:10px 10px 4px}
 @media(max-width:560px){#ssm{padding:0;align-items:stretch}#ssm .sheet{width:100%;max-height:none;border-radius:0;border:0}}
+.acv{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:10px;background:var(--panel);border-top:4px solid var(--line)}
+.acv.buy{border-top-color:var(--up)}.acv.sell{border-top-color:var(--down)}
+.acvh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.acside{font-weight:800;font-size:1.05rem;padding:6px 12px;border-radius:10px;color:#fff}
+.acv.buy .acside{background:var(--up)}.acv.sell .acside{background:var(--down)}.acsym{display:flex;flex-direction:column;flex:1;min-width:140px}.acsym b{font-size:1.25rem}.acsym span{color:var(--dim);font-size:.85rem}
+.acpill{font-size:.75rem;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}.acpill.sig{background:var(--up);color:#fff;border-color:transparent}
+.acpill.trial{background:var(--accent);color:var(--on-accent);border-color:transparent}.acpill.lean,.acpill.off{color:var(--dim)}
+.acwhy{margin:10px 0 12px;color:var(--dim);line-height:1.45;font-size:.92rem}
+.acmeter{display:flex;flex-direction:column;gap:8px}.acmh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.acmh>span:first-child{min-width:130px}.acmh b{font-size:1.15rem}
+.acbar{position:relative;height:10px;border-radius:6px;background:var(--line)}.acbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}.acbar i.ok{background:var(--up)}.acbar i.low{background:var(--dim)}
+.acbar b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text)}
+.acl{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.aclr{display:grid;grid-template-columns:minmax(90px,1.3fr) minmax(80px,1fr) 52px minmax(70px,1.2fr);gap:8px;align-items:center;padding:8px 12px;font-size:.92rem}
+.aclr.tp{background:var(--up-bg)}.aclr.tp.main{background:rgba(8,153,129,.18)}.aclr.sl{background:var(--down-bg)}.aclr.entry{background:var(--panel);font-weight:700;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.aclr.now{background:transparent;color:var(--dim);font-size:.82rem;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+.aclp{font-variant-numeric:tabular-nums}.aclr.tp .aclp{color:var(--up)}.aclr.sl .aclp{color:var(--down)}.aclr_r{color:var(--dim);font-size:.82rem;text-align:right}
+.aclb{position:relative;height:16px;border-radius:5px;background:var(--line);overflow:hidden}.aclb.none{background:none}.aclb i{position:absolute;left:0;top:0;bottom:0;background:var(--up);opacity:.55}
+.aclb em{position:absolute;right:6px;top:0;font-style:normal;font-size:.72rem;line-height:16px;font-weight:700}
+.acwhy2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.acwhy2 h5{margin:6px 0}.acr{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}.acr span{color:var(--dim);line-height:1.4}
+.actf{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}.actf span{font-size:.78rem;padding:3px 8px;border-radius:999px;border:1px solid var(--line)}.actf .ok{color:var(--up);border-color:var(--up)}.actf .no{color:var(--down)}
+.acd>summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between}.acd>summary::after{content:'▾';color:var(--dim)}.acd[open]>summary::after{content:'▴'}.acd>summary::-webkit-details-marker{display:none}
+.acbs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.acbsc{border:1px solid var(--line);border-radius:12px;padding:10px}.acbsc.chosen{border-width:2px}.acbsc.buy.chosen{border-color:var(--up)}.acbsc.sell.chosen{border-color:var(--down)}
+.acbsh{display:flex;gap:8px;align-items:center;margin-bottom:6px}.acbsg{display:grid;grid-template-columns:1fr 1fr;gap:4px}.actp{display:inline-block;margin:4px 8px 0 0;white-space:nowrap}
+.acf{margin-top:8px}.acfr{display:grid;grid-template-columns:120px 1fr 48px;gap:8px;align-items:center;padding:3px 0;font-size:.85rem}.acfr em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.acfb{position:relative;height:10px;background:var(--line);border-radius:5px}.acfb::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--dim)}.acfb i{position:absolute;top:0;bottom:0}.acfb i.with{background:var(--up)}.acfb i.vs{background:var(--down)}
+@media(max-width:560px){.acwhy2,.acbs{grid-template-columns:1fr}.aclr{grid-template-columns:minmax(80px,1.2fr) minmax(70px,1fr) 44px minmax(60px,1fr);padding:8px;font-size:.86rem}.acfr{grid-template-columns:96px 1fr 44px}}
 #ccm .sheet{width:min(520px,100%);max-height:min(680px,calc(100dvh - 60px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);overflow:hidden}
 #ccm .bar{padding:12px 14px;border-bottom:1px solid var(--line)}.ccmb{padding:12px 16px 16px;overflow:auto}.ccmb>p:first-child{margin-top:0;line-height:1.5}
 .ccp{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);border-left-width:4px;margin:8px 0}.ccp span{line-height:1.45;color:var(--text)}
@@ -1855,34 +1880,66 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#sh_open')||!S
   if(!['gold','platinum'].includes(document.body.dataset.plan)){toast('Sharing analyses as images is part of Gold and Platinum');location.hash='#plans';return}
   if(!window.PDShare){toast('Still loading - try again in a moment');return}
   try{await PDShare.open(SHARE_A,(PROF&&PROF.username)||'')}catch(err){toast(esc(err.message||'Could not draw the image'))}});
+// ---------------- the analysis result (redesigned Dec 2026: verdict first, a price ladder, reasons, details folded)
+function acStatus(a){const b=a.blocked_reason||'';
+  if(a.is_signal)return['sig','Signal','Passed every check: chance, expected value and Sigma\'s filters.'];
+  if(/^trial:/i.test(b))return['trial','Trial setup','A pullback with the higher timeframe - the setup Sigma is testing. It becomes a signal once the trial proves it.'];
+  if(a.market_closed)return['off','Market closed','The market is closed - this is a read of the last candles, not a trade.'];
+  return['lean','Not a signal',b?b.charAt(0).toUpperCase()+b.slice(1):'The odds are not good enough to trade - treat this as Sigma\'s lean only.']}
+function acLadder(a,buy){const risk=Math.abs(a.entry-a.stop_loss)||1e-12,now=a.live_price||a.price;
+  const tps=(a.take_profits&&a.take_profits.length?a.take_profits:[{name:'TP',price:a.take_profit,r:Math.abs(a.take_profit-a.entry)/risk,main:true}]);
+  const rows=[...tps.map(t=>({k:'tp',label:t.name+(t.main?' · main':''),price:t.price,r:t.r,p:t.p_reach,hits:t.history_hits,main:t.main})),
+    {k:'entry',label:'Entry · '+(a.order_type||''),price:a.entry,r:0},{k:'sl',label:'Stop loss',price:a.stop_loss,r:-1}];
+  if(now&&Math.abs(now-a.entry)/risk>0.02)rows.push({k:'now',label:'Price now',price:now,r:(buy?1:-1)*(now-a.entry)/risk});
+  rows.sort((x,y)=>y.price-x.price);
+  return `<div class="acl ${buy?'buy':'sell'}">${rows.map(r=>`<div class="aclr ${r.k}${r.main?' main':''}">
+    <span class="acll">${esc(r.label)}</span><b class="aclp">${fx(r.price)}</b>
+    <span class="aclr_r">${r.k==='now'?(r.r>0?'+':'')+r.r.toFixed(2)+'R':r.k==='entry'?'':(r.r>0?'+':'')+(+r.r).toFixed(r.k==='tp'?(Number.isInteger(+r.r)?0:1):0)+'R'}</span>
+    ${r.k==='tp'&&r.p!=null?`<span class="aclb" title="Chance to reach before the stop"><i style="width:${Math.round(r.p*100)}%"></i><em>${pct(r.p)}</em></span>`:'<span class="aclb none"></span>'}</div>`).join('')}</div>`}
+function acFactors(a,buy){const d=buy?1:-1,e=Object.entries(a.component_scores||{}).map(([k,v])=>[k,(+v)*d]).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1]));
+  return `<div class="acf">${e.map(([k,v])=>`<div class="acfr"><span>${esc(k.replace(/_/g,' '))}</span><div class="acfb"><i class="${v>=0?'with':'vs'}" style="width:${Math.min(50,Math.abs(v)*50)}%;${v>=0?'left:50%':'right:50%'}"></i></div><em class="${v>0.1?'long':v<-0.1?'short':'muted'}">${v>0?'+':''}${v.toFixed(2)}</em></div>`).join('')}
+    <p class="muted small">Bars to the right support this ${buy?'buy':'sell'}; bars to the left argue against it.</p></div>`}
 function showCard(a){SHARE_A={...a,created_ms:a.created_ms||Date.now()};const ex=a.explanation||{},d=a.deep||{},buy=a.direction==='LONG',look=(d.lookalike_history||{});
-  const rr=a.stop_loss&&a.entry?Math.abs(a.take_profit-a.entry)/Math.abs(a.entry-a.stop_loss):null;
+  const risk=a.stop_loss&&a.entry?Math.abs(a.entry-a.stop_loss):null,rr=risk?Math.abs(a.take_profit-a.entry)/risk:null;
+  const [sk,sl,sw]=acStatus(a),pw=a.p_win_calibrated,be=rr?1/(1+rr):null,er=a.expected_R_after_costs;
+  const tfs=Object.entries(d.timeframes||{});
+  const lead=(ex.summary||'').split(/(?<=\.)\s/)[0];
   $('#card').innerHTML=`
-  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline;margin-top:10px">
-    <div><span class="big ${buy?'long':'short'}">${esc(a.order_type)}</span> <span class="big">${esc(a.symbol)}</span> <span class="muted">${a.timeframe} · ${esc(a.setup_type)} · ${esc(a.regime)}</span></div>
-    <div class="${a.is_signal?'long':'muted'}" style="font-weight:700">${a.is_signal?'CONFIRMED SIGNAL':'NOT A SIGNAL - lean only'}</div></div>
-  ${a.blocked_reason?`<p class="warn">Held back: ${esc(a.blocked_reason)}</p>`:''}
-  ${a.live_price?`<p class="muted">Live price when the analysis finished: <b>${fx(a.live_price)}</b>${a.live_adjustment?` · order ${esc(a.live_adjustment)} to match it`:''}</p>`:''}
-  <div class="grid4">${kv('Entry',fx(a.entry))}${kv('Stop loss',fx(a.stop_loss),'short')}${kv('P(win) at main TP',pct(a.p_win_calibrated))}${kv('Expected R',fx(a.expected_R_after_costs,2),cls(a.expected_R_after_costs))}</div>
-  <div class="sharebar"><button id="sh_comm" class="member-only"><svg class="i"><use href="#i-users"/></svg> Share to community</button><button class="ghost" id="sh_open"><svg class="i"><use href="#i-download"/></svg> Share as image</button>
-    <span class="muted small">${['gold','platinum'].includes(document.body.dataset.plan)?'Post it to a room or one of your groups, or save the PipsTribe card for other apps.':'Post it to a room or one of your groups. Gold and Platinum add the PipsTribe image card.'}</span></div>
+  <div class="acv ${buy?'buy':'sell'} ${sk}">
+    <div class="acvh"><span class="acside">${esc(a.order_type)}</span><div class="acsym"><b>${esc(a.symbol)}</b><span>${esc(a.timeframe)} · ${esc(a.setup_type||'')} · ${esc(a.regime||'')}</span></div>
+      <span class="acpill ${sk}">${sl}</span></div>
+    <p class="acwhy">${esc(sw)}</p>
+    <div class="acmeter" title="Sigma's honest chance this trade reaches its main target before the stop">
+      <div class="acmh"><span>Chance to win</span><b>${pct(pw)}</b><span class="muted">needs ~${be?Math.round(be*100):'–'}% to break even at ${rr?'1:'+rr.toFixed(1):'–'}</span></div>
+      <div class="acbar"><i style="width:${Math.min(100,(pw||0)*100)}%" class="${pw!=null&&be!=null&&pw>be?'ok':'low'}"></i>${be?`<b style="left:${be*100}%"></b>`:''}</div>
+      <div class="acmh"><span>Expected per trade</span><b class="${cls(er)}">${er==null?'–':(er>0?'+':'')+(+er).toFixed(2)+'R'}</b><span class="muted">after costs</span></div></div>
+    ${a.live_price?`<p class="muted small" style="margin:8px 0 0">Live price when the analysis finished: <b>${fx(a.live_price)}</b>${a.live_adjustment?` · order ${esc(a.live_adjustment)} to match it`:''}</p>`:''}
+  </div>
   ${newsHTML(a.upcoming_events,true)}
+  <div class="box acbox"><h4>The plan</h4>${acLadder(a,buy)}
+    <p class="muted small">Chance to reach = how likely price gets to that target before the stop. Further targets pay more but are reached less often.
+    ${a.pending_order_expires_after_candles?` The ${esc(a.order_type)} order is cancelled if it hasn't filled after ${a.pending_order_expires_after_candles} ${esc(a.timeframe)} candles.`:''}</p>
+    <p class="small" style="margin:6px 0 0"><b>Why this order:</b> ${esc((a.order_reason||'').charAt(0).toUpperCase()+(a.order_reason||'').slice(1))}.</p>
+    ${ex.invalidation?`<p class="small" style="margin:6px 0 0"><b>What cancels it:</b> ${esc(ex.invalidation)}</p>`:''}</div>
   ${paperAskHTML(a)}
-  <div class="box"><h4>Take profits - choose where to close</h4><div class="scroll">${table([['TP',t=>`<b>${t.name}</b>${t.main?' <span class="muted">(main)</span>':''}`],['Price',t=>`<span class="long">${fx(t.price)}</span>`],['Reward',t=>t.r+'R'],
-     ['Chance to reach',t=>`<b>${pct(t.p_reach)}</b>`],['Expected R if you close here',t=>`<span class="${cls(t.expected_r_if_closed_here)}">${fx(t.expected_r_if_closed_here,2)}</span>`],['Past look-alikes that got there',t=>t.history_hits||'–']],a.take_profits||[])}</div>
-   <p class="muted">Chance to reach = probability price gets to that level before the stop loss. Further targets pay more but are reached less often.</p></div>
-  ${a.both_sides?`<div class="box"><h4>Buy case vs sell case</h4><div class="scroll">${table([['Side',r=>`<b class="${r[0]==='buy'?'long':'short'}">${r[0].toUpperCase()}</b>${(r[0]==='buy')===buy?' ✓ chosen':''}`],['Order',r=>esc(r[1].order_type)],['Entry',r=>fx(r[1].entry)],['Stop loss',r=>`<span class="short">${fx(r[1].sl)}</span>`],['Take profits (chance to reach)',r=>r[1].tps?r[1].tps.map(t=>`<span style="white-space:nowrap">${t.name} <span class="long">${fx(t.price)}</span> (${pct(t.p_reach)})</span>`).join('<br>'):Object.entries(r[1].tp_odds||{}).map(([k,v])=>k+' '+pct(v)).join(' · ')],['P(win)',r=>pct(r[1].p_win)],['Expected R',r=>`<span class="${cls(r[1].expected_r)}">${fx(r[1].expected_r,2)}</span>`],['Passes checks',r=>r[1].qualifies?'yes':esc(r[1].blocked||'no')]],Object.entries(a.both_sides))}</div>
-   <p class="muted">Sigma builds a complete trade for both directions and picks the one the evidence supports. It never starts from an assumed direction.</p></div>`:''}
-  <div class="box"><h4>Why ${buy?'buy':'sell'}</h4><p>${esc(ex.summary)}</p>
-    ${(ex.for||[]).map(r=>`<div class="reason"><b class="long">+ ${esc(r.factor)}</b><span>${esc(r.detail)}</span></div>`).join('')}
-    ${(ex.against||[]).length?`<h4 style="margin-top:12px">Against it</h4>`+ex.against.map(r=>`<div class="reason"><b class="short">− ${esc(r.factor)}</b><span>${esc(r.detail)}</span></div>`).join(''):''}</div>
-  <div class="box"><h4>Why a ${esc(a.order_type)} order</h4><p>${esc((a.order_reason||'').charAt(0).toUpperCase()+(a.order_reason||'').slice(1))}.${a.pending_order_expires_after_candles?` If it has not filled after ${a.pending_order_expires_after_candles} ${a.timeframe} candles it is cancelled.`:''}</p><p class="muted">${esc(ex.invalidation)}</p></div>
-  ${d.timeframes?`<div class="box"><h4>Deep check (${d.seconds}s)</h4>
-    <p>Higher timeframes agreeing: <b>${esc(d.higher_tf_alignment)}</b> · Look-alike setups in this market's history: <b>${look.found??0}</b>${look.found?`, won <b>${pct(look.win_rate)}</b>, average <b>${fx(look.expectancy_r,2)}R</b>`:''}</p>
-    <p class="muted">Model P(win) ${pct(d.model_p_win)} blended with history gives ${pct(d.blended_p_win)}.</p>
-    ${table([['Timeframe',r=>r[0]],['View',r=>r[1].direction?dirTxt(r[1].direction==='LONG'?1:-1,r[1].direction):esc(r[1].error)],['P(win)',r=>pct(r[1].p_win)],['Regime',r=>esc(r[1].regime||'')],['Agrees',r=>r[1].agrees?'✓':'✗']],Object.entries(d.timeframes))}</div>`:''}
-  <div class="box"><h4>All factors</h4><div class="comps">${Object.entries(a.component_scores||{}).map(([k,v])=>`<span class="comp ${v>0.1?'long':v<-0.1?'short':''}">${k} ${v>0?'+':''}${(+v).toFixed(2)}</span>`).join('')}</div>
-   <p class="muted">${(a.notes||[]).map(esc).join(' · ')}</p>${routesHTML(a)}<p class="disc">Analysis and education only - not financial advice. Trading carries a high risk of loss; your decisions are your own.</p></div>`}
+  <div class="box acbox"><h4>Why ${buy?'buy':'sell'}</h4>${lead?`<p style="margin-top:0">${esc(lead)}</p>`:''}
+    <div class="acwhy2"><div><h5 class="long">For it</h5>${(ex.for||[]).slice(0,4).map(r=>`<div class="acr"><b>${esc(r.factor)}</b><span>${esc(r.detail)}</span></div>`).join('')||'<p class="muted small">Nothing strong.</p>'}</div>
+      <div><h5 class="short">Against it</h5>${(ex.against||[]).slice(0,4).map(r=>`<div class="acr"><b>${esc(r.factor)}</b><span>${esc(r.detail)}</span></div>`).join('')||'<p class="muted small">Nothing strong.</p>'}</div></div>
+    ${tfs.length?`<div class="actf">${tfs.map(([tf,v])=>`<span class="${v.agrees?'ok':'no'}" title="${esc(v.direction||'')} ${pct(v.p_win)}">${esc(tf)} ${v.agrees?'✓':'✗'}</span>`).join('')}<em class="muted small">higher timeframes agreeing: ${esc(d.higher_tf_alignment||'-')}</em></div>`:''}</div>
+  <div class="sharebar"><button id="sh_comm" class="member-only"><svg class="i"><use href="#i-users"/></svg> Share to community</button><button class="ghost" id="sh_open"><svg class="i"><use href="#i-download"/></svg> Share as image</button></div>
+  ${a.both_sides?`<details class="box acd"><summary>Buy case vs sell case</summary><div class="acbs">${Object.entries(a.both_sides).map(([k,v])=>{const chosen=(k==='buy')===buy;return `<div class="acbsc ${k} ${chosen?'chosen':''}">
+      <div class="acbsh"><b class="${k==='buy'?'long':'short'}">${k.toUpperCase()}</b>${chosen?'<span class="acpill sig">chosen</span>':''}${(v.order_type||'').toUpperCase()!==k.toUpperCase()?`<span class="muted small">${esc(v.order_type||'')}</span>`:''}</div>
+      <div class="acbsg">${kv('Entry',fx(v.entry))}${kv('Stop',fx(v.sl),'short')}${kv('Win chance',pct(v.p_win))}${kv('Expected',`${v.expected_r>0?'+':''}${fx(v.expected_r,2)}R`,cls(v.expected_r))}</div>
+      <div class="small">${(v.tps||[]).map(t=>`<span class="actp">${esc(t.name)} <b class="long">${fx(t.price)}</b> ${pct(t.p_reach)}</span>`).join('')}</div>
+      <p class="muted small" style="margin:6px 0 0">${v.qualifies?'Passes every check.':/^trial:/i.test(v.blocked||'')?'Trial setup - held back until the pullback trial passes.':esc(v.blocked?v.blocked.charAt(0).toUpperCase()+v.blocked.slice(1)+'.':'Odds not good enough.')}</p></div>`}).join('')}</div>
+      <p class="muted small">Sigma builds a complete trade for both directions and picks the one the evidence supports.</p></details>`:''}
+  <details class="box acd"><summary>All factors</summary>${acFactors(a,buy)}${(a.notes||[]).length?`<p class="muted small">${(a.notes||[]).map(esc).join(' · ')}</p>`:''}</details>
+  ${d.timeframes||look.found?`<details class="box acd"><summary>Deep check${d.seconds?` · ${d.seconds}s`:''}</summary>
+    <p>Look-alike setups in this market's history: <b>${look.found??0}</b>${look.found?`, won <b>${pct(look.win_rate)}</b>, average <b>${fx(look.expectancy_r,2)}R</b>`:''}.</p>
+    ${d.model_p_win!=null?`<p class="muted small">Model chance ${pct(d.model_p_win)}, blended with that history: ${pct(d.blended_p_win)}.</p>`:''}
+    ${tfs.length?table([['Timeframe',r=>r[0]],['View',r=>r[1].direction?dirTxt(r[1].direction==='LONG'?1:-1,r[1].direction):esc(r[1].error)],['Win chance',r=>pct(r[1].p_win)],['Regime',r=>esc(r[1].regime||'')],['Agrees',r=>r[1].agrees?'✓':'✗']],tfs):''}</details>`:''}
+  ${(a.entry_routes||[]).length?`<details class="box acd"><summary>3 ways in</summary>${routesHTML(a).replace(/<h4[^>]*>3 ways in<\/h4>/,'')}</details>`:''}
+  <p class="disc">Analysis and education only - not financial advice. Trading carries a high risk of loss; your decisions are your own.</p>`}
 
 // ---------------- instrument search
 let SYMS=[],pMarket='',pSel=0,pShown=[];
