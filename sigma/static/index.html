@@ -1435,7 +1435,7 @@ $('#pf_file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const {s
     c.width=c.height=S;c.getContext('2d').drawImage(img,(S-img.width*k)/2,(S-img.height*k)/2,img.width*k,img.height*k);
     const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));const path=`${session.user.id}/avatar-${Date.now()}.jpg`;
     $('#pf_msg').textContent='Uploading photo…';
-    const up=await sb.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;
+    const up=await sb.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000'});if(up.error)throw up.error;
     const url=sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
     const {error}=await sb.from('profiles').update({avatar_url:url}).eq('id',session.user.id);if(error)throw error;
     // tidy up: remove your older photos (best effort)
@@ -1449,6 +1449,17 @@ setTimeout(async()=>{const p=await myProfile();let later=0;try{later=+localStora
   if(p&&!p.experience&&Date.now()-later>3*86400000)openProfile(true)},1500);
 
 // ---------------- menu (phones & tablets)
+// Image links for private buckets, kept on the device for 7 days. Asking Supabase for fresh links on every
+// visit made each picture a "new" URL, so phones downloaded every image again (Supabase egress).
+window.pdSigned=async function(sb,bucket,paths){const K='pd_signed',now=Date.now()/1000,out={};let m={};
+  try{m=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+  const need=[];for(const p of new Set(paths)){const c=m[bucket+'/'+p];if(c&&c.e>now+3600)out[p]=c.u;else need.push(p)}
+  if(need.length){const{data}=await sb.storage.from(bucket).createSignedUrls(need,7*86400);
+    (data||[]).forEach(d=>{if(d.signedUrl){out[d.path]=d.signedUrl;m[bucket+'/'+d.path]={u:d.signedUrl,e:now+7*86400}}});
+    for(const k in m)if(m[k].e<now)delete m[k];
+    const ks=Object.keys(m);if(ks.length>600)ks.sort((a,b)=>m[a].e-m[b].e).slice(0,ks.length-600).forEach(k=>delete m[k]);
+    try{localStorage.setItem(K,JSON.stringify(m))}catch(e){}}
+  return out};
 const openMenu=on=>document.body.classList.toggle('menu',on);
 document.addEventListener('click',e=>{if(e.target.closest('#side a[href^="#"]')&&innerWidth<1024)openMenu(false)});
 // ☰: on phones/tablets it slides the menu out; on laptops/desktops it folds the menu to an icon rail and back

@@ -93,3 +93,24 @@ def test_engine_blocks_chasing_and_holds_trial_setups(monkeypatch):
     learning.trial_state(); db.kv_set(learning.TRIAL_KEY, {"started_at": 1, "promoted_at": 2}); learning._trial_cache["t"] = 0
     r2 = engine.evaluate("EURUSD", "H1", df)
     assert r2["both_sides"]["buy"]["blocked"] is None and r2["is_signal"]
+
+
+def test_learning_downloads_only_new_trades(monkeypatch):
+    """Closed trades never change: after the first download, only trades closed since then are fetched."""
+    now = time.time()
+    def add(k, closed):
+        aid = db.insert("analyses", {"created_at": now, "symbol": "EURUSD", "timeframe": "H1", "source": "live", "price": 1.1,
+                                     "components": {"trend": 0.1}, "regime": "trending"})
+        db.insert("trades", {"analysis_id": aid, "symbol": "EURUSD", "timeframe": "H1", "source": "live", "origin": "robot",
+                             "direction": 1, "entry": 1.1, "sl": 1.09, "tp": 1.12, "opened_at": closed - 600,
+                             "expires_at": closed, "status": "won", "r_multiple": 1.9, "closed_at": closed})
+    for k in range(50):
+        add(k, now - 86400 + k * 1200)          # one every 20 minutes
+    fetched = []
+    real_q = db.q
+    monkeypatch.setattr(db, "q", lambda sql, params=(): fetched.append(len(r := real_q(sql, params))) or r)
+    assert len(learning.training_rows()) == 50 and fetched[-1] == 50
+    add(99, now)
+    rows = learning.training_rows()
+    assert len(rows) == 51 and fetched[-1] <= 5                     # the new trade + the last hour's overlap, not all 51
+    assert len({r["id"] for r in rows}) == 51

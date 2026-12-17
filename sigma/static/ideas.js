@@ -199,10 +199,10 @@
     const url = URL.createObjectURL(file);
     try {
       const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
-      const k = Math.min(1, 1600 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+      const k = Math.min(1, 1280 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
       cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
       cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-      return await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+      return await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8));
     } finally { URL.revokeObjectURL(url); }
   }
   async function pickImg(file) {
@@ -219,7 +219,7 @@
     const { sb, session } = await Sigma.ready;
     if (!sb || !session) throw new Error('Sign in again to attach a chart.');
     const path = `${session.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-    const { error } = await sb.storage.from('idea-charts').upload(path, I.img, { contentType: 'image/jpeg', upsert: false });
+    const { error } = await sb.storage.from('idea-charts').upload(path, I.img, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
     if (error) throw new Error(/row-level|policy/i.test(error.message) ? 'You can\'t post images right now.' : 'Image upload failed: ' + error.message);
     return path;
   }
@@ -232,11 +232,10 @@
     if (need.length) {
       try {
         const { sb } = await Sigma.ready;
-        const { data } = await sb.storage.from('idea-charts').createSignedUrls(need, 3600);
-        (data || []).forEach(d => { if (d.signedUrl) I.urls[d.path] = d.signedUrl; });
+        Object.assign(I.urls, await window.pdSigned(sb, 'idea-charts', need));
       } catch (e) { return; }
     }
-    els.forEach(e => { const u = I.urls[e.dataset.p]; if (u) { e.dataset.done = 1; e.href = u; e.innerHTML = `<img src="${esc(u)}" alt="Chart for this idea" loading="lazy">`; } });
+    els.forEach(e => { const u = I.urls[e.dataset.p]; if (u) { e.dataset.done = 1; e.href = u; e.innerHTML = `<img loading="lazy" decoding="async" src="${esc(u)}" alt="Chart for this idea" loading="lazy">`; } });
   }
   function viewImg(u) {
     let v = $('#imgv');

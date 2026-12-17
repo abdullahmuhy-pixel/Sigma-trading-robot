@@ -357,11 +357,15 @@ def backend() -> str:
     return _backend
 
 
+_target = None        # which database is connected (lets caches notice a switch, e.g. between tests)
+
+
 def connect(path: str | None = None):
-    global _conn, _backend
+    global _conn, _backend, _target
     with _lock:
         if _conn is not None and path is None:
             return _conn
+        _target = path or config.DATABASE_URL or "default"
         if config.DATABASE_URL and path is None:
             import psycopg
             from psycopg.rows import dict_row

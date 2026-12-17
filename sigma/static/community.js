@@ -221,8 +221,7 @@
   async function urlsFor(rows) {
     const need = [...new Set(rows.map(m => m.attachment_path).filter(p => p && !C.urls[p]))];
     if (!need.length) return;
-    const { data } = await C.sb.storage.from('chat-media').createSignedUrls(need, 6 * 3600);
-    (data || []).forEach(x => { if (x.signedUrl) C.urls[x.path] = x.signedUrl; });
+    Object.assign(C.urls, await window.pdSigned(C.sb, 'chat-media', need));
     draw('stay', C.msgs.length >= LIMIT);
   }
   function attHTML(m) {
@@ -243,11 +242,11 @@
       <button class="x" id="cm_unatt">✕</button>`;
     box.style.display = 'flex';
   }
-  async function shrink(file) {          // photos: max 1600 px, JPEG - fast to load on phones
+  async function shrink(file) {          // photos: max 1280 px, JPEG - fast to load on phones
     if (file.type === 'image/gif' || file.size < 400000) return file;
     const img = await createImageBitmap(file).catch(() => null);
     if (!img) return file;
-    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const k = Math.min(1, 1280 / Math.max(img.width, img.height));
     const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     return await new Promise(res => c.toBlob(b => res(b || file), 'image/jpeg', 0.85));
@@ -294,7 +293,7 @@
     const row = { room_id: C.room.id, body, reply_to: C.replyTo };
     if (C.pending) {
       const path = `${C.room.id}/${C.me}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${C.pending.ext}`;
-      const { error: up } = await C.sb.storage.from('chat-media').upload(path, C.pending.blob, { contentType: C.pending.blob.type, upsert: false });
+      const { error: up } = await C.sb.storage.from('chat-media').upload(path, C.pending.blob, { contentType: C.pending.blob.type, upsert: false, cacheControl: '31536000' });
       if (up) { $('#cm_send').disabled = false; return toast(esc(/row-level|policy/i.test(up.message) ? 'You can\'t post here right now.' : 'Upload failed: ' + up.message)); }
       Object.assign(row, { attachment_path: path, attachment_type: C.pending.type });
     }
@@ -483,7 +482,7 @@
           const cv = await PDShare.draw(a, ((window.pdProf && pdProf()) || {}).username || '');
           const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
           const path = `${room}/${C.me}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`;
-          const { error: up } = await C.sb.storage.from('chat-media').upload(path, blob, { contentType: 'image/png', upsert: false });
+          const { error: up } = await C.sb.storage.from('chat-media').upload(path, blob, { contentType: 'image/png', upsert: false, cacheControl: '31536000' });
           if (!up) Object.assign(row, { attachment_path: path, attachment_type: 'image' });
         }
         const { error } = await C.sb.from('messages').insert(row);

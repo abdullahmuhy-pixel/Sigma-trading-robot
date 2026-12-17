@@ -167,16 +167,28 @@ def reset_model() -> None:
 
 
 # --------------------------------------------------------------- dataset ---
+_TRAIN_COLS = ("SELECT t.id, t.direction, t.r_multiple, t.source, t.closed_at, t.opened_at, t.symbol, t.timeframe, "
+               "a.components, a.regime FROM trades t JOIN analyses a ON a.id = t.analysis_id "
+               "WHERE t.status NOT IN ('open','closed') AND t.r_multiple IS NOT NULL AND t.origin = 'robot'")
+# Closed trades never change, so the full history is downloaded once per server start and after that only the
+# trades closed since the last refit (Supabase egress: each full download was ~5 MB).
+_train_cache: dict = {"rows": {}, "upto": 0.0}
+
+
 def training_rows(before: float | None = None) -> list[dict]:
-    sql = ("SELECT t.direction, t.r_multiple, t.source, t.closed_at, t.opened_at, t.symbol, t.timeframe, "
-           "a.components, a.regime, a.raw_probability "
-           "FROM trades t JOIN analyses a ON a.id = t.analysis_id "
-           "WHERE t.status NOT IN ('open','closed') AND t.r_multiple IS NOT NULL AND t.origin = 'robot'")
-    params: list = []
-    if before is not None:
-        sql += " AND t.closed_at < ?"
-        params.append(before)
-    return [db.decode(r) for r in db.q(sql, params)]
+    if before is not None:                         # backtests ask for a cut-off: plain query, no cache
+        return [db.decode(r) for r in db.q(_TRAIN_COLS + " AND t.closed_at < ?", (before,))]
+    c = _train_cache
+    if c.get("db") != db._target:                  # another database: start over
+        c.update(rows={}, upto=0.0, db=db._target)
+    if c["rows"]:
+        new = db.q(_TRAIN_COLS + " AND t.closed_at >= ?", (c["upto"] - 3600,))   # an hour of overlap: late writes
+    else:
+        new = db.q(_TRAIN_COLS)
+    for r in new:
+        c["rows"][r["id"]] = db.decode(r)
+        c["upto"] = max(c["upto"], float(r.get("closed_at") or 0))
+    return list(c["rows"].values())
 
 
 DEDUPE_HOURS = 4
